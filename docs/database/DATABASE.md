@@ -1,0 +1,23 @@
+# DATABASE.md — Banco de Dados, Drizzle e Contrato com FastAPI
+
+## 1. Política Única de Schema e Migrations
+
+- **Fonte única de DDL:** `packages/database` (`drizzle-orm@0.45.4` + `drizzle-kit@0.31.11`).
+- **Proibição:** não introduzir Alembic ou segundo gerenciador de migrations no Python.
+- **Execução controlada:** migrations são aplicadas explicitamente via `pnpm db:migrate` (`packages/database/src/migrate.ts`), nunca por request HTTP.
+- **Acesso:** o frontend Web **não** consulta tabelas de domínio diretamente no Turso; Better Auth gerencia suas tabelas de identidade (`user`, `session`, `account`, `verification`, `jwks`) e o FastAPI gerencia dados de domínio através de repositórios parametrizados.
+
+## 2. Driver Python (`libsql==0.1.11`) e Integridade Local/Remota
+
+- `apps/api/app/core/database.py` suporta `file:` (desenvolvimento/testes locais) e `libsql://` / `https://` (Turso Cloud remoto com `TURSO_AUTH_TOKEN`).
+- Em toda conexão são executados `PRAGMA foreign_keys = ON` e `PRAGMA busy_timeout = 5000`.
+- Em banco local (`file:`), `PRAGMA journal_mode = WAL` e `PRAGMA synchronous = NORMAL` + `run_with_lock_retry` garantem segurança em acessos concorrentes.
+
+## 3. Prova Técnica da Etapa 01
+
+As tabelas `foundation_probe_batches` e `foundation_probe_records` (migration `0000_hot_boomer.sql`) comprovaram em testes automatizados (`Pytest` + `Vitest` integração):
+1. Criação via Drizzle Kit em banco vazio.
+2. Escrita parametrizada via FastAPI (Python) com inteiros monetários (`BRL`, `PYG`, `USD`), taxa de câmbio e timestamps UTC.
+3. Rejeição de chave estrangeira inválida (`HTTP 422 foreign_key_violation`).
+4. Rollback transacional explícito (`POST /api/v1/foundation/rollback-probe` com 0 linhas persistidas).
+5. Escritas concorrentes (4 threads simultâneas) e leitura exata subsequente pelo SDK TypeScript (`@libsql/client` + Drizzle ORM).

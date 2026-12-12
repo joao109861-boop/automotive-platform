@@ -1,0 +1,37 @@
+{
+  "name": "@automotive-platform/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@automotive-platform/api-client": "workspace:*",
+    "@automotive-platform/authentication": "workspace:*",
+    "@automotive-platform/database": "workspace:*",
+    "@automotive-platform/design-tokens": "workspace:*",
+    "@automotive-platform/translations": "workspace:*",
+    "@automotive-platform/types": "workspace:*",
+    "@automotive-platform/validation": "workspace:*",
+    "better-auth": "1.7.30",
+    "next": "16.5.1",
+    "next-intl": "4.17.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.15.3",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.8.3"
+  }
+}

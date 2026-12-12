@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop, "feature/**", "fix/**"]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-tests:
+    name: Quality, Contracts, Integration & E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      NODE_ENV: test
+      APP_ENV: test
+      TURSO_DATABASE_URL: file:./.local/ci.db
+      TURSO_AUTH_TOKEN: ""
+      BETTER_AUTH_SECRET: ci-ephemeral-test-secret-minimum-32-characters
+      BETTER_AUTH_URL: http://127.0.0.1:3000
+      AUTH_ISSUER: http://127.0.0.1:3000
+      AUTH_AUDIENCE: automotive-platform-api
+      AUTH_JWKS_URL: http://127.0.0.1:3000/api/auth/jwks
+      API_BASE_URL: http://127.0.0.1:8000
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8000
+      AI_PAID_CALLS_ENABLED: "false"
+      NOTIFICATIONS_TEST_MODE: "true"
+      PAYMENTS_TEST_MODE: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Security hygiene check (no committed .env or private keys)
+        run: |
+          if [ -f ".env" ]; then
+            echo "::error::Tracked .env file detected in repository!"
+            exit 1
+          fi
+          ! git grep -nE "(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|AIza[0-9A-Za-z_-]{35}|gsk_[0-9A-Za-z]{20,})" -- ':!packages/database/tests' ':!apps/api/tests'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Setup uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install JS/TS dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Python dependencies (frozen lockfile)
+        run: uv sync --directory apps/api --frozen
+
+      - name: Lint TypeScript & Python
+        run: |
+          pnpm lint
+          uv run --directory apps/api ruff check .
+
+      - name: Typecheck TypeScript packages
+        run: pnpm typecheck
+
+      - name: Run Python unit & DB proof tests (Pytest)
+        run: uv run --directory apps/api pytest -v
+
+      - name: Run TypeScript unit tests (Vitest)
+        run: pnpm test:unit
+
+      - name: Apply Drizzle migrations to isolated CI database
+        run: pnpm db:migrate
+
+      - name: Run OpenAPI contract & cross-stack integration tests
+        run: |
+          pnpm test:contract
+          pnpm test:integration
+
+      - name: Build Next.js application
+        run: pnpm build
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

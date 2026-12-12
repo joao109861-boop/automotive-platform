@@ -1,0 +1,666 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Automotive Platform API",
+    "description": "API REST /api/v1 da Plataforma Automotiva Inteligente",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "foundation"
+        ],
+        "summary": "Read Health",
+        "operationId": "read_health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/db": {
+      "get": {
+        "tags": [
+          "foundation"
+        ],
+        "summary": "Read Database Health",
+        "operationId": "read_database_health_api_v1_health_db_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseHealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foundation/batches": {
+      "post": {
+        "tags": [
+          "foundation"
+        ],
+        "summary": "Create Foundation Batch",
+        "operationId": "create_foundation_batch_api_v1_foundation_batches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoundationBatchCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundationBatchRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foundation/records": {
+      "post": {
+        "tags": [
+          "foundation"
+        ],
+        "summary": "Create Foundation Record",
+        "operationId": "create_foundation_record_api_v1_foundation_records_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoundationRecordCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundationRecordRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foundation/batches/{batch_id}": {
+      "get": {
+        "tags": [
+          "foundation"
+        ],
+        "summary": "Read Foundation Batch",
+        "operationId": "read_foundation_batch_api_v1_foundation_batches__batch_id__get",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundationBatchWithRecords"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foundation/rollback-probe": {
+      "post": {
+        "tags": [
+          "foundation"
+        ],
+        "summary": "Run Rollback Probe",
+        "operationId": "run_rollback_probe_api_v1_foundation_rollback_probe_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RollbackProbeResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/jwks-check": {
+      "get": {
+        "tags": [
+          "foundation"
+        ],
+        "summary": "Verify Jwks Token",
+        "operationId": "verify_jwks_token_api_v1_auth_jwks_check_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JwksCheckResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DatabaseHealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "databaseMode": {
+            "type": "string",
+            "enum": [
+              "local-libsql",
+              "remote-turso"
+            ],
+            "title": "Databasemode"
+          },
+          "foreignKeysEnabled": {
+            "type": "boolean",
+            "title": "Foreignkeysenabled"
+          },
+          "drizzleTablesReady": {
+            "type": "boolean",
+            "title": "Drizzletablesready"
+          },
+          "probeTablesFound": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Probetablesfound"
+          },
+          "timestampUtc": {
+            "type": "string",
+            "title": "Timestamputc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "databaseMode",
+          "foreignKeysEnabled",
+          "drizzleTablesReady",
+          "probeTablesFound",
+          "timestampUtc"
+        ],
+        "title": "DatabaseHealthResponse"
+      },
+      "FoundationBatchCreate": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Label"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "countryCode"
+        ],
+        "title": "FoundationBatchCreate"
+      },
+      "FoundationBatchRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "countryCode",
+          "createdAt"
+        ],
+        "title": "FoundationBatchRead"
+      },
+      "FoundationBatchWithRecords": {
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/FoundationBatchRead"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/FoundationRecordRead"
+            },
+            "type": "array",
+            "title": "Records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch",
+          "records"
+        ],
+        "title": "FoundationBatchWithRecords"
+      },
+      "FoundationRecordCreate": {
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 32,
+            "title": "Batchid"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "fxRateMicros": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fxratemicros"
+          },
+          "fxQuotedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fxquotedat"
+          },
+          "sourceWriter": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Sourcewriter",
+            "default": "fastapi-python"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batchId",
+          "amountMinor",
+          "currencyCode"
+        ],
+        "title": "FoundationRecordCreate"
+      },
+      "FoundationRecordRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "batchId": {
+            "type": "string",
+            "title": "Batchid"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "fxRateMicros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fxratemicros"
+          },
+          "fxQuotedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fxquotedat"
+          },
+          "recordedAt": {
+            "type": "string",
+            "title": "Recordedat"
+          },
+          "sourceWriter": {
+            "type": "string",
+            "title": "Sourcewriter"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "batchId",
+          "amountMinor",
+          "currencyCode",
+          "recordedAt",
+          "sourceWriter"
+        ],
+        "title": "FoundationRecordRead"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "timestampUtc": {
+            "type": "string",
+            "title": "Timestamputc"
+          },
+          "databaseMode": {
+            "type": "string",
+            "enum": [
+              "local-libsql",
+              "remote-turso"
+            ],
+            "title": "Databasemode"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/OperationalFlags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version",
+          "environment",
+          "timestampUtc",
+          "databaseMode",
+          "flags"
+        ],
+        "title": "HealthResponse"
+      },
+      "JwksCheckResponse": {
+        "properties": {
+          "authenticated": {
+            "type": "boolean",
+            "title": "Authenticated"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Audience"
+          }
+        },
+        "type": "object",
+        "required": [
+          "authenticated",
+          "subject",
+          "issuer",
+          "audience"
+        ],
+        "title": "JwksCheckResponse"
+      },
+      "OperationalFlags": {
+        "properties": {
+          "aiPaidCallsEnabled": {
+            "type": "boolean",
+            "title": "Aipaidcallsenabled"
+          },
+          "notificationsTestMode": {
+            "type": "boolean",
+            "title": "Notificationstestmode"
+          },
+          "paymentsTestMode": {
+            "type": "boolean",
+            "title": "Paymentstestmode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "aiPaidCallsEnabled",
+          "notificationsTestMode",
+          "paymentsTestMode"
+        ],
+        "title": "OperationalFlags"
+      },
+      "RollbackProbeResult": {
+        "properties": {
+          "rolledBack": {
+            "type": "boolean",
+            "title": "Rolledback"
+          },
+          "persistedRowsAfterRollback": {
+            "type": "integer",
+            "title": "Persistedrowsafterrollback"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rolledBack",
+          "persistedRowsAfterRollback"
+        ],
+        "title": "RollbackProbeResult"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

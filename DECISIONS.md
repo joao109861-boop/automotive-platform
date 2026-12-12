@@ -1,0 +1,50 @@
+# DECISIONS.md — Decisões Arquiteturais (ADRs) e Pendências
+
+## 1. Registro de Decisões Arquiteturais (ADRs)
+
+### ADR-001 — Raiz do Monorepo e Isolamento do Diretório Pai
+- **Data:** 2026-12-11 | **Status:** Aprovado pelo proprietário
+- **Contexto:** `d:\ANTIGRAVITY-PROJETOS\AutoFacil` reside dentro de `d:\ANTIGRAVITY-PROJETOS`, que possui um `package.json` e `node_modules` próprios.
+- **Decisão:** Inicializar o repositório Git e o monorepo `automotive-platform` diretamente em `d:\ANTIGRAVITY-PROJETOS\AutoFacil`, preservando os três arquivos normativos originais intactos e copiando-os para `docs/implementation/`. Configurar `outputFileTracingRoot` e `turbopack.root` em `apps/web/next.config.ts` apontando para a raiz do monorepo para evitar vazamento de resolução de pacotes.
+
+### ADR-002 — Drizzle Kit como Fonte Única de DDL e Driver `libsql` no FastAPI
+- **Data:** 2026-12-11 | **Status:** Aprovado e validado na Etapa 01
+- **Contexto:** O Plano 02 proíbe segunda ferramenta de migrations (como Alembic) e exige prova prática de integração Drizzle (TS) ↔ Turso/libSQL ↔ FastAPI (Python).
+- **Decisão:** Adotar `drizzle-orm@0.45.4`, `drizzle-kit@0.31.11` e `@libsql/client@0.18.0` no workspace TS como fonte única de DDL, e `libsql==0.1.11` no Python 3.12 (`apps/api`). Durante os testes concorrentes no Windows (`ThreadPoolExecutor` com 4 workers), `libsql` local lançou `ValueError: database is locked` no modo `DELETE`; habilitamos `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA foreign_keys = ON`, `PRAGMA busy_timeout = 5000` e retry curto (`run_with_lock_retry`), resolvendo 100% das escritas concorrentes.
+
+### ADR-003 — Better Auth + Plugin JWT/JWKS (`EdDSA` / `Ed25519`)
+- **Data:** 2026-12-11 | **Status:** Aprovado e validado na Etapa 01
+- **Contexto:** O Next.js executa Better Auth com adaptador Drizzle SQLite, enquanto o FastAPI valida tokens de forma stateless via JWKS.
+- **Decisão:** Utilizar `better-auth@1.7.30` com `drizzleAdapter(..., { provider: "sqlite" })` e plugin `jwt()` usando `EdDSA` (`Ed25519`). Foi necessário incluir explicitamente as colunas `alg` e `crv` na tabela `jwks` do schema Drizzle para compatibilidade exata com `better-auth@1.7.30`. No FastAPI, `PyJWT[crypto]` aceita estritamente `EdDSA`, `RS256` e `ES256`, exigindo `exp`, `iss`, `aud` e `sub`.
+
+### ADR-004 — Execução 100% Local na Etapa 01 (Sem Serviços Remotos/Pagos)
+- **Data:** 2026-12-11 | **Status:** Aprovado pelo proprietário
+- **Contexto:** Não há credenciais configuradas para GitHub, Turso Cloud ou Vercel neste ambiente.
+- **Decisão:** Executar e comprovar toda a Etapa 01 localmente (`file:./.local/dev.db`, Git local em `feature/etapa-01-fundacao`, servidores locais no Playwright), mantendo configurações de CI (`.github/workflows/ci.yml`) e Vercel (`apps/web/vercel.json`, `apps/api/vercel.json`) prontas e documentando as validações remotas como pendências explícitas.
+
+### ADR-005 — Complementos Técnicos Leves e Scaffolds Reservados
+- **Data:** 2026-12-11 | **Status:** Aprovado pelo proprietário
+- **Contexto:** Máquina local com 7,9 GB de RAM; Etapa 01 foca fundação tecnológica.
+- **Decisão:** Adotar `Pydantic`, `Pytest`, `Ruff`, `Tailwind CSS v4`, `next-intl`, `openapi-typescript`/`openapi-fetch`, `Vitest` e `Playwright` (Chromium). Manter `apps/mobile` (Expo) e `services/*` (`media-worker-python`, `media-worker-node`, `background-jobs`) como scaffolds leves sem instalar binários pesados de ML (`rembg`/`opencv`/`onnxruntime`) ou SDKs nativos mobile até suas respectivas etapas.
+
+### ADR-006 — Compatibilidade com Node.js v25.9.0 e ESLint 9.39.5
+- **Data:** 2026-12-11 | **Status:** Verificado em execução
+- **Contexto:** O ambiente possui `Node.js v25.9.0` (Current). `eslint@10.17.0` gerou conflito de peer dependency com plugins do `eslint-config-next@16.5.1` (`eslint-plugin-import`, `eslint-plugin-jsx-a11y`, `eslint-plugin-react` exigem `eslint <= 9`).
+- **Decisão:** Manter `Node.js v25.9.0` (aprovado em todos os testes, builds e Playwright), fixar `eslint@9.39.5` em `apps/web`, configurar `allowBuilds` em `pnpm-workspace.yaml` para `pnpm@12.29.0` (`@parcel/watcher`, `@swc/core`, `esbuild`) e usar `vitest.workspace.ts` para `vitest@3.1.3`.
+
+---
+
+## 2. Pendências Comerciais e Técnicas em Aberto (Não Decididas)
+
+As pendências abaixo permanecem abertas conforme Planos 01, 02 e 03 e **não** devem ser decididas unilateralmente pelos agentes:
+
+1. Nome comercial definitivo e logotipo oficial da plataforma.
+2. Preços, durações de pacotes para particulares, valores de assinaturas modulares (lojas/autopeças/oficinas/PRO) e tabela de créditos.
+3. Política jurídica e autoral para manuais técnicos e documentos veiculares.
+4. Seleção definitiva e licenciamento das APIs automotivas (cobertura Brasil, Paraguai e importados do Japão).
+5. Provedores regionais de pagamento da plataforma (Brasil e Paraguai), regras exatas de vencimento/cancelamento/retirada e provedor de e-mail transacional.
+6. Modelo jurídico e remuneração de seguros (Brasil e Paraguai) com corretora parceira habilitada (Modelo B → Modelo C).
+7. Infraestrutura dedicada de produção para workers pesados (Rembg/OpenCV/Sharp) e fila distribuída (QStash/Redis vs alternativa).
+8. Política formal de retenção, RPO/RTO, backup/restore e adequação LGPD (Brasil) + legislação paraguaia.
+9. Modelo definitivo de detecção/anonimização de placas e moderação visual (Etapa 05).
+10. Contratação/verificação de plano comercial da Vercel e publicação das lojas mobile após homologação Web.

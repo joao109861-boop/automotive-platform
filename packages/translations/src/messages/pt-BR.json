@@ -1,0 +1,41 @@
+{
+  "foundation": {
+    "badge": "Etapa 01 — Fundação Tecnológica",
+    "title": "Plataforma Automotiva Inteligente",
+    "subtitle": "Diagnóstico local de infraestrutura, contratos e prova técnica Drizzle · libSQL · FastAPI · Better Auth.",
+    "sandboxNotice": "Ambiente local de fundação (dados sintéticos de prova; sem marca comercial, cobranças ou serviços externos publicados).",
+    "languageLabel": "Idioma",
+    "status": {
+      "ok": "Operacional",
+      "degraded": "Degradado",
+      "offline": "Indisponível",
+      "pending": "Pendente"
+    },
+    "cards": {
+      "webTitle": "Frontend Web (Next.js)",
+      "webDescription": "Healthcheck local e manifesto PWA base.",
+      "apiTitle": "Backend API (FastAPI)",
+      "apiDescription": "Serviço REST /api/v1 desacoplado com OpenAPI.",
+      "dbTitle": "Banco (Drizzle + libSQL)",
+      "dbDescription": "Migrations únicas via Drizzle Kit e leitura/escrita parametrizada.",
+      "authTitle": "Autenticação (Better Auth JWKS)",
+      "authDescription": "Emissor JWT/JWKS local sem credenciais de produção."
+    },
+    "pendingServices": {
+      "title": "Serviços Externos Pendentes de Conexão",
+      "github": "GitHub privado remoto (CI pronto em .github/workflows/ci.yml)",
+      "turso": "Turso Cloud remoto (executando em libSQL local compatível)",
+      "vercel": "Vercel staging/produção (configs preparados, sem deploy)"
+    },
+    "labels": {
+      "mode": "Modo",
+      "databaseMode": "Modo do banco",
+      "environment": "Ambiente",
+      "timestamp": "Timestamp UTC",
+      "jwksKeys": "Chaves JWKS ativas",
+      "paidAi": "Chamadas pagas de IA",
+      "disabled": "Bloqueadas (false)",
+      "enabled": "Ativas"
+    }
+  }
+}

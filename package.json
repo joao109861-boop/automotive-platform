@@ -1,0 +1,36 @@
+{
+  "name": "automotive-platform",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Plataforma Automotiva Inteligente (Etapa 01 — Fundação Tecnológica)",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @automotive-platform/web dev",
+    "dev:api": "uv run --directory apps/api uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
+    "build": "pnpm --filter @automotive-platform/web build",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "vitest run --project unit --project contract --project integration",
+    "test:unit": "vitest run --project unit",
+    "test:contract": "vitest run --project contract",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "db:generate": "pnpm --filter @automotive-platform/database db:generate",
+    "db:migrate": "pnpm --filter @automotive-platform/database db:migrate",
+    "openapi:generate": "pnpm --filter @automotive-platform/api-client generate",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@automotive-platform/api-client": "workspace:*",
+    "@automotive-platform/database": "workspace:*",
+    "@playwright/test": "1.52.0",
+    "@types/node": "22.15.3",
+    "drizzle-orm": "0.45.4",
+    "tsx": "4.19.4",
+    "typescript": "5.8.3",
+    "vitest": "3.1.3"
+  }
+}

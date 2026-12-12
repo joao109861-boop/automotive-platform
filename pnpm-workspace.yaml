@@ -1,0 +1,10 @@
+packages:
+  - "apps/web"
+  - "packages/*"
+  - "services/media-worker-node"
+  - "services/background-jobs"
+
+allowBuilds:
+  "@parcel/watcher": true
+  "@swc/core": true
+  esbuild: true

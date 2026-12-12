@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "automotive-platform",
+    "slug": "automotive-platform",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "automotive-platform",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#121416",
+    "platforms": ["ios", "android"],
+    "extra": {
+      "stage": "foundation-scaffold-only"
+    }
+  }
+}

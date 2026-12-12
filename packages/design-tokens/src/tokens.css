@@ -1,0 +1,15 @@
+:root {
+  --ap-bg-canvas: #121416;
+  --ap-bg-nav: #1C1F23;
+  --ap-bg-card: #282C31;
+  --ap-bg-card-elevated: #30353B;
+  --ap-border-subtle: #363B42;
+  --ap-accent-action: #FF6B00;
+  --ap-accent-highlight: #FF9140;
+  --ap-text-primary: #F4F5F7;
+  --ap-text-secondary: #969DA6;
+  --ap-status-ok: #22C55E;
+  --ap-status-warning: #F59E0B;
+  --ap-status-error: #EF4444;
+  --ap-font-sans: "Inter", "Manrope", system-ui, -apple-system, sans-serif;
+}

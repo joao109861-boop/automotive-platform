@@ -1,0 +1,16 @@
+{
+  "name": "Plataforma Automotiva Inteligente",
+  "short_name": "AutoPlatform",
+  "description": "Fundação Web/PWA — Plataforma Automotiva Inteligente (Brasil & Paraguai)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121416",
+  "theme_color": "#FF6B00",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

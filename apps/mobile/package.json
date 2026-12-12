@@ -1,0 +1,9 @@
+{
+  "name": "@automotive-platform/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scaffold leve React Native + Expo reservado para pós-validação Web (Etapa 12+)",
+  "scripts": {
+    "typecheck": "echo \"Mobile scaffold: typecheck nativo habilitado após instalação Expo na fase mobile\""
+  }
+}

@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@import "@automotive-platform/design-tokens/css";
+
+@layer base {
+  html,
+  body {
+    background-color: var(--ap-bg-canvas);
+    color: var(--ap-text-primary);
+    font-family: var(--ap-font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ap-accent-highlight);
+    outline-offset: 2px;
+  }
+}
