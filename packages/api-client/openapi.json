@@ -1063,6 +1063,946 @@
         }
       }
     },
+    "/api/v1/showrooms/templates": {
+      "get": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "List Showroom Templates",
+        "operationId": "list_showroom_templates_api_v1_showrooms_templates_get",
+        "parameters": [
+          {
+            "name": "bodyStyle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bodystyle"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShowroomTemplateRead"
+                  },
+                  "title": "Response List Showroom Templates Api V1 Showrooms Templates Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/showrooms/branding/{org_id}": {
+      "put": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Upsert Showroom Branding",
+        "operationId": "upsert_showroom_branding_api_v1_showrooms_branding__org_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowroomBrandingUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowroomBrandingRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/capture-steps": {
+      "get": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "List Media Capture Steps",
+        "operationId": "list_media_capture_steps_api_v1_media_capture_steps_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PhotoCaptureStepRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Media Capture Steps Api V1 Media Capture Steps Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/credits/account": {
+      "get": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Read Credit Account",
+        "operationId": "read_credit_account_api_v1_credits_account_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Organizationid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditAccountRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/autostudio/drafts": {
+      "get": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "List Autostudio Drafts",
+        "operationId": "list_autostudio_drafts_api_v1_autostudio_drafts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DraftSummaryRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Autostudio Drafts Api V1 Autostudio Drafts Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Create Autostudio Draft",
+        "operationId": "create_autostudio_draft_api_v1_autostudio_drafts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftSummaryRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/autostudio/drafts/{draft_id}": {
+      "get": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Get Autostudio Draft",
+        "operationId": "get_autostudio_draft_api_v1_autostudio_drafts__draft_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftDetailRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Update Autostudio Draft",
+        "operationId": "update_autostudio_draft_api_v1_autostudio_drafts__draft_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftSummaryRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/upload-sessions": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Create Media Upload Session",
+        "operationId": "create_media_upload_session_api_v1_media_upload_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadSessionCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadSessionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/media/uploads/{asset_id}": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Upload Media Binary",
+        "operationId": "upload_media_binary_api_v1_media_uploads__asset_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_media_binary_api_v1_media_uploads__asset_id__post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAssetRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/versions/{version_id}/content": {
+      "get": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Get Media Version Content",
+        "operationId": "get_media_version_content_api_v1_media_versions__version_id__content_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/quote": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Quote Autostudio Job",
+        "operationId": "quote_autostudio_job_api_v1_jobs_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobQuoteRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/jobs": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Create Autostudio Job",
+        "operationId": "create_autostudio_job_api_v1_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessingJobCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessingJobRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/run": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Run Autostudio Job",
+        "operationId": "run_autostudio_job_api_v1_jobs__job_id__run_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessingJobRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/approvals": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Approve Autostudio Media",
+        "operationId": "approve_autostudio_media_api_v1_media_approvals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalRecordRead"
+                  },
+                  "type": "array",
+                  "title": "Response Approve Autostudio Media Api V1 Media Approvals Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/moderation/cases": {
+      "get": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "List Moderation Cases",
+        "operationId": "list_moderation_cases_api_v1_moderation_cases_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Draftid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModerationCaseRead"
+                  },
+                  "title": "Response List Moderation Cases Api V1 Moderation Cases Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/cases/{case_id}/review": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Review Moderation Case",
+        "operationId": "review_moderation_case_api_v1_moderation_cases__case_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationCaseRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/presale/drafts/{draft_id}/report": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Generate Presale Report",
+        "operationId": "generate_presale_report_api_v1_presale_drafts__draft_id__report_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresaleReportRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/presale/recommendations/{rec_id}": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Update Presale Recommendation",
+        "operationId": "update_presale_recommendation_api_v1_presale_recommendations__rec_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rec_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rec Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresaleRecommendationUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresaleRecommendationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -1279,6 +2219,51 @@
   },
   "components": {
     "schemas": {
+      "ApprovalRecordRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "draftId": {
+            "type": "string",
+            "title": "Draftid"
+          },
+          "mediaVersionId": {
+            "type": "string",
+            "title": "Mediaversionid"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "draftId",
+          "mediaVersionId",
+          "decision",
+          "notes",
+          "createdAt"
+        ],
+        "title": "ApprovalRecordRead"
+      },
       "AreaSummaryResponse": {
         "properties": {
           "profileType": {
@@ -1337,6 +2322,49 @@
           "allowedPermissions"
         ],
         "title": "AreaSummaryResponse"
+      },
+      "Body_upload_media_binary_api_v1_media_uploads__asset_id__post": {
+        "properties": {
+          "uploadToken": {
+            "type": "string",
+            "title": "Uploadtoken"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "plateDetected": {
+            "type": "boolean",
+            "title": "Platedetected",
+            "default": false
+          },
+          "plateBboxJson": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platebboxjson"
+          },
+          "vehiclesOfferedForSale": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Vehiclesofferedforsale",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "uploadToken",
+          "file"
+        ],
+        "title": "Body_upload_media_binary_api_v1_media_uploads__asset_id__post"
       },
       "BranchCreateRequest": {
         "properties": {
@@ -1919,6 +2947,100 @@
         ],
         "title": "ConsentRead"
       },
+      "CreditAccountRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "ownerType": {
+            "type": "string",
+            "title": "Ownertype"
+          },
+          "ownerId": {
+            "type": "string",
+            "title": "Ownerid"
+          },
+          "availableCredits": {
+            "type": "integer",
+            "title": "Availablecredits"
+          },
+          "reservedCredits": {
+            "type": "integer",
+            "title": "Reservedcredits"
+          },
+          "isSandbox": {
+            "type": "boolean",
+            "title": "Issandbox"
+          },
+          "recentLedger": {
+            "items": {
+              "$ref": "#/components/schemas/CreditLedgerEntryRead"
+            },
+            "type": "array",
+            "title": "Recentledger"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ownerType",
+          "ownerId",
+          "availableCredits",
+          "reservedCredits",
+          "isSandbox",
+          "recentLedger"
+        ],
+        "title": "CreditAccountRead"
+      },
+      "CreditLedgerEntryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "entryType": {
+            "type": "string",
+            "title": "Entrytype"
+          },
+          "deltaAvailable": {
+            "type": "integer",
+            "title": "Deltaavailable"
+          },
+          "deltaReserved": {
+            "type": "integer",
+            "title": "Deltareserved"
+          },
+          "balanceAvailableAfter": {
+            "type": "integer",
+            "title": "Balanceavailableafter"
+          },
+          "balanceReservedAfter": {
+            "type": "integer",
+            "title": "Balancereservedafter"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "entryType",
+          "deltaAvailable",
+          "deltaReserved",
+          "balanceAvailableAfter",
+          "balanceReservedAfter",
+          "description",
+          "createdAt"
+        ],
+        "title": "CreditLedgerEntryRead"
+      },
       "DatabaseHealthResponse": {
         "properties": {
           "status": {
@@ -1967,6 +3089,376 @@
           "timestampUtc"
         ],
         "title": "DatabaseHealthResponse"
+      },
+      "DraftCreateRequest": {
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Vehicleid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "askingPriceMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Askingpriceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "selectedTemplateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selectedtemplateid"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "title"
+        ],
+        "title": "DraftCreateRequest"
+      },
+      "DraftDetailRead": {
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/DraftSummaryRead"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/MediaAssetRead"
+            },
+            "type": "array",
+            "title": "Assets"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/ProcessingJobRead"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "moderationCases": {
+            "items": {
+              "$ref": "#/components/schemas/ModerationCaseRead"
+            },
+            "type": "array",
+            "title": "Moderationcases"
+          },
+          "approvals": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalRecordRead"
+            },
+            "type": "array",
+            "title": "Approvals"
+          },
+          "latestPresaleReport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PresaleReportRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statusHistory": {
+            "items": {
+              "$ref": "#/components/schemas/DraftStatusHistoryRead"
+            },
+            "type": "array",
+            "title": "Statushistory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draft",
+          "assets",
+          "jobs",
+          "moderationCases",
+          "approvals",
+          "latestPresaleReport",
+          "statusHistory"
+        ],
+        "title": "DraftDetailRead"
+      },
+      "DraftStatusHistoryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "fromStatus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fromstatus"
+          },
+          "toStatus": {
+            "type": "string",
+            "title": "Tostatus"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fromStatus",
+          "toStatus",
+          "reason",
+          "createdAt"
+        ],
+        "title": "DraftStatusHistoryRead"
+      },
+      "DraftSummaryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "title": "Owneruserid"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "askingPriceMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Askingpriceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "selectedTemplateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selectedtemplateid"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "autoSavedAt": {
+            "type": "string",
+            "title": "Autosavedat"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicleId",
+          "ownerUserId",
+          "organizationId",
+          "title",
+          "status",
+          "askingPriceMinor",
+          "currencyCode",
+          "selectedTemplateId",
+          "notes",
+          "autoSavedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "DraftSummaryRead"
+      },
+      "DraftUpdateRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "askingPriceMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Askingpriceminor"
+          },
+          "currencyCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "BRL",
+                  "PYG",
+                  "USD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currencycode"
+          },
+          "selectedTemplateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selectedtemplateid"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "transitionReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transitionreason"
+          }
+        },
+        "type": "object",
+        "title": "DraftUpdateRequest"
       },
       "EntitlementRead": {
         "properties": {
@@ -2353,6 +3845,102 @@
         ],
         "title": "IdentityMeResponse"
       },
+      "JobQuoteRead": {
+        "properties": {
+          "jobType": {
+            "type": "string",
+            "title": "Jobtype"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          },
+          "quotedCredits": {
+            "type": "integer",
+            "title": "Quotedcredits"
+          },
+          "availableCredits": {
+            "type": "integer",
+            "title": "Availablecredits"
+          },
+          "reservedCredits": {
+            "type": "integer",
+            "title": "Reservedcredits"
+          },
+          "sufficient": {
+            "type": "boolean",
+            "title": "Sufficient"
+          },
+          "isSandbox": {
+            "type": "boolean",
+            "title": "Issandbox"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobType",
+          "templateId",
+          "quotedCredits",
+          "availableCredits",
+          "reservedCredits",
+          "sufficient",
+          "isSandbox",
+          "notice"
+        ],
+        "title": "JobQuoteRead"
+      },
+      "JobQuoteRequest": {
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Draftid"
+          },
+          "mediaAssetId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Mediaassetid"
+          },
+          "jobType": {
+            "type": "string",
+            "enum": [
+              "anonymize_original",
+              "showroom_compose"
+            ],
+            "title": "Jobtype",
+            "default": "showroom_compose"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid",
+            "default": "tpl-neutral-studio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draftId",
+          "mediaAssetId"
+        ],
+        "title": "JobQuoteRequest"
+      },
       "JwksCheckResponse": {
         "properties": {
           "authenticated": {
@@ -2459,6 +4047,254 @@
         ],
         "title": "MarketRead"
       },
+      "MediaApprovalRequest": {
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Draftid"
+          },
+          "mediaVersionIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Mediaversionids"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Decision"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draftId",
+          "mediaVersionIds",
+          "decision"
+        ],
+        "title": "MediaApprovalRequest"
+      },
+      "MediaAssetRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "draftId": {
+            "type": "string",
+            "title": "Draftid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "captureStepCode": {
+            "type": "string",
+            "title": "Capturestepcode"
+          },
+          "storageScope": {
+            "type": "string",
+            "title": "Storagescope"
+          },
+          "storageBackend": {
+            "type": "string",
+            "title": "Storagebackend"
+          },
+          "originalFilename": {
+            "type": "string",
+            "title": "Originalfilename"
+          },
+          "mimeType": {
+            "type": "string",
+            "title": "Mimetype"
+          },
+          "byteSize": {
+            "type": "integer",
+            "title": "Bytesize"
+          },
+          "widthPx": {
+            "type": "integer",
+            "title": "Widthpx"
+          },
+          "heightPx": {
+            "type": "integer",
+            "title": "Heightpx"
+          },
+          "exifStripped": {
+            "type": "boolean",
+            "title": "Exifstripped"
+          },
+          "uploadStatus": {
+            "type": "string",
+            "title": "Uploadstatus"
+          },
+          "moderationStatus": {
+            "type": "string",
+            "title": "Moderationstatus"
+          },
+          "detectedVehicleCount": {
+            "type": "integer",
+            "title": "Detectedvehiclecount"
+          },
+          "plateDetected": {
+            "type": "boolean",
+            "title": "Platedetected"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/MediaVersionRead"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "draftId",
+          "vehicleId",
+          "captureStepCode",
+          "storageScope",
+          "storageBackend",
+          "originalFilename",
+          "mimeType",
+          "byteSize",
+          "widthPx",
+          "heightPx",
+          "exifStripped",
+          "uploadStatus",
+          "moderationStatus",
+          "detectedVehicleCount",
+          "plateDetected",
+          "versions",
+          "createdAt"
+        ],
+        "title": "MediaAssetRead"
+      },
+      "MediaVersionRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "mediaAssetId": {
+            "type": "string",
+            "title": "Mediaassetid"
+          },
+          "versionKind": {
+            "type": "string",
+            "title": "Versionkind"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          },
+          "jobId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobid"
+          },
+          "storageScope": {
+            "type": "string",
+            "title": "Storagescope"
+          },
+          "mimeType": {
+            "type": "string",
+            "title": "Mimetype"
+          },
+          "byteSize": {
+            "type": "integer",
+            "title": "Bytesize"
+          },
+          "widthPx": {
+            "type": "integer",
+            "title": "Widthpx"
+          },
+          "heightPx": {
+            "type": "integer",
+            "title": "Heightpx"
+          },
+          "isVirtualEnvironment": {
+            "type": "boolean",
+            "title": "Isvirtualenvironment"
+          },
+          "plateAnonymized": {
+            "type": "boolean",
+            "title": "Plateanonymized"
+          },
+          "vehiclePreservationScore": {
+            "type": "integer",
+            "title": "Vehiclepreservationscore"
+          },
+          "approvalStatus": {
+            "type": "string",
+            "title": "Approvalstatus"
+          },
+          "contentUrl": {
+            "type": "string",
+            "title": "Contenturl"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mediaAssetId",
+          "versionKind",
+          "templateId",
+          "jobId",
+          "storageScope",
+          "mimeType",
+          "byteSize",
+          "widthPx",
+          "heightPx",
+          "isVirtualEnvironment",
+          "plateAnonymized",
+          "vehiclePreservationScore",
+          "approvalStatus",
+          "contentUrl",
+          "createdAt"
+        ],
+        "title": "MediaVersionRead"
+      },
       "MemberAddRequest": {
         "properties": {
           "email": {
@@ -2548,6 +4384,108 @@
           "status"
         ],
         "title": "MemberRead"
+      },
+      "ModerationCaseRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "draftId": {
+            "type": "string",
+            "title": "Draftid"
+          },
+          "mediaAssetId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mediaassetid"
+          },
+          "caseType": {
+            "type": "string",
+            "title": "Casetype"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "suggestedAction": {
+            "type": "string",
+            "title": "Suggestedaction"
+          },
+          "reviewNotes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewnotes"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "draftId",
+          "mediaAssetId",
+          "caseType",
+          "severity",
+          "status",
+          "summary",
+          "suggestedAction",
+          "reviewNotes",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "ModerationCaseRead"
+      },
+      "ModerationReviewRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "resolved",
+              "rejected"
+            ],
+            "title": "Decision"
+          },
+          "reviewNotes": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 3,
+            "title": "Reviewnotes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "reviewNotes"
+        ],
+        "title": "ModerationReviewRequest"
       },
       "OperationalFlags": {
         "properties": {
@@ -2871,6 +4809,455 @@
         ],
         "title": "OrganizationVerificationRequest"
       },
+      "PhotoCaptureStepRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "title": "Sortorder"
+          },
+          "isRequired": {
+            "type": "boolean",
+            "title": "Isrequired"
+          },
+          "angleGroup": {
+            "type": "string",
+            "title": "Anglegroup"
+          },
+          "titlePt": {
+            "type": "string",
+            "title": "Titlept"
+          },
+          "titleEs": {
+            "type": "string",
+            "title": "Titlees"
+          },
+          "guidePt": {
+            "type": "string",
+            "title": "Guidept"
+          },
+          "guideEs": {
+            "type": "string",
+            "title": "Guidees"
+          },
+          "silhouetteKey": {
+            "type": "string",
+            "title": "Silhouettekey"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "sortOrder",
+          "isRequired",
+          "angleGroup",
+          "titlePt",
+          "titleEs",
+          "guidePt",
+          "guideEs",
+          "silhouetteKey"
+        ],
+        "title": "PhotoCaptureStepRead"
+      },
+      "PresaleRecommendationRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "reportId": {
+            "type": "string",
+            "title": "Reportid"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "priority": {
+            "type": "string",
+            "title": "Priority"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "title": "Evidenceref"
+          },
+          "serviceLinkType": {
+            "type": "string",
+            "title": "Servicelinktype"
+          },
+          "isOptional": {
+            "type": "boolean",
+            "title": "Isoptional"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reportId",
+          "category",
+          "priority",
+          "title",
+          "description",
+          "evidenceRef",
+          "serviceLinkType",
+          "isOptional",
+          "status",
+          "updatedAt"
+        ],
+        "title": "PresaleRecommendationRead"
+      },
+      "PresaleRecommendationUpdateRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "resolved",
+              "awaiting_proof",
+              "verified",
+              "not_applicable",
+              "dismissed"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "PresaleRecommendationUpdateRequest"
+      },
+      "PresaleReportRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "draftId": {
+            "type": "string",
+            "title": "Draftid"
+          },
+          "versionNumber": {
+            "type": "integer",
+            "title": "Versionnumber"
+          },
+          "completenessScore": {
+            "type": "integer",
+            "title": "Completenessscore"
+          },
+          "photoCoveragePct": {
+            "type": "integer",
+            "title": "Photocoveragepct"
+          },
+          "priceGuidanceStatus": {
+            "type": "string",
+            "title": "Priceguidancestatus"
+          },
+          "priceMinMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priceminminor"
+          },
+          "priceMaxMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricemaxminor"
+          },
+          "priceAvgMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priceavgminor"
+          },
+          "priceMedianMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricemedianminor"
+          },
+          "priceSampleSize": {
+            "type": "integer",
+            "title": "Pricesamplesize"
+          },
+          "priceCurrencyCode": {
+            "type": "string",
+            "title": "Pricecurrencycode"
+          },
+          "priceRegionLabel": {
+            "type": "string",
+            "title": "Priceregionlabel"
+          },
+          "priceObservedAt": {
+            "type": "string",
+            "title": "Priceobservedat"
+          },
+          "disclaimerText": {
+            "type": "string",
+            "title": "Disclaimertext"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/PresaleRecommendationRead"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "draftId",
+          "versionNumber",
+          "completenessScore",
+          "photoCoveragePct",
+          "priceGuidanceStatus",
+          "priceMinMinor",
+          "priceMaxMinor",
+          "priceAvgMinor",
+          "priceMedianMinor",
+          "priceSampleSize",
+          "priceCurrencyCode",
+          "priceRegionLabel",
+          "priceObservedAt",
+          "disclaimerText",
+          "recommendations",
+          "createdAt"
+        ],
+        "title": "PresaleReportRead"
+      },
+      "ProcessingJobCreateRequest": {
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Draftid"
+          },
+          "mediaAssetId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Mediaassetid"
+          },
+          "jobType": {
+            "type": "string",
+            "enum": [
+              "anonymize_original",
+              "showroom_compose"
+            ],
+            "title": "Jobtype",
+            "default": "showroom_compose"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid",
+            "default": "tpl-neutral-studio"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 4,
+            "title": "Idempotencykey"
+          },
+          "simulateFailure": {
+            "type": "boolean",
+            "title": "Simulatefailure",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "draftId",
+          "mediaAssetId",
+          "idempotencyKey"
+        ],
+        "title": "ProcessingJobCreateRequest"
+      },
+      "ProcessingJobRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "draftId": {
+            "type": "string",
+            "title": "Draftid"
+          },
+          "mediaAssetId": {
+            "type": "string",
+            "title": "Mediaassetid"
+          },
+          "jobType": {
+            "type": "string",
+            "title": "Jobtype"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "title": "Idempotencykey"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateid"
+          },
+          "reservationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservationid"
+          },
+          "quotedCredits": {
+            "type": "integer",
+            "title": "Quotedcredits"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "progressPct": {
+            "type": "integer",
+            "title": "Progresspct"
+          },
+          "simulateFailure": {
+            "type": "boolean",
+            "title": "Simulatefailure"
+          },
+          "errorCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errorcode"
+          },
+          "errorMessageSanitized": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errormessagesanitized"
+          },
+          "resultVersionId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resultversionid"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "draftId",
+          "mediaAssetId",
+          "jobType",
+          "status",
+          "idempotencyKey",
+          "templateId",
+          "reservationId",
+          "quotedCredits",
+          "attempts",
+          "progressPct",
+          "simulateFailure",
+          "errorCode",
+          "errorMessageSanitized",
+          "resultVersionId",
+          "createdAt",
+          "completedAt"
+        ],
+        "title": "ProcessingJobRead"
+      },
       "ProfileActivateRequest": {
         "properties": {
           "profileType": {
@@ -3036,6 +5423,169 @@
           "persistedRowsAfterRollback"
         ],
         "title": "RollbackProbeResult"
+      },
+      "ShowroomBrandingRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "type": "string",
+            "title": "Organizationid"
+          },
+          "brandLabel": {
+            "type": "string",
+            "title": "Brandlabel"
+          },
+          "primaryColorHex": {
+            "type": "string",
+            "title": "Primarycolorhex"
+          },
+          "accentColorHex": {
+            "type": "string",
+            "title": "Accentcolorhex"
+          },
+          "logoTextOverride": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logotextoverride"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "brandLabel",
+          "primaryColorHex",
+          "accentColorHex",
+          "logoTextOverride",
+          "updatedAt"
+        ],
+        "title": "ShowroomBrandingRead"
+      },
+      "ShowroomBrandingUpsertRequest": {
+        "properties": {
+          "brandLabel": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Brandlabel"
+          },
+          "primaryColorHex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Primarycolorhex"
+          },
+          "accentColorHex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Accentcolorhex"
+          },
+          "logoTextOverride": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logotextoverride"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brandLabel",
+          "primaryColorHex",
+          "accentColorHex"
+        ],
+        "title": "ShowroomBrandingUpsertRequest"
+      },
+      "ShowroomTemplateRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "namePt": {
+            "type": "string",
+            "title": "Namept"
+          },
+          "nameEs": {
+            "type": "string",
+            "title": "Namees"
+          },
+          "categoryTags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categorytags"
+          },
+          "supportedAngles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supportedangles"
+          },
+          "paletteTopHex": {
+            "type": "string",
+            "title": "Palettetophex"
+          },
+          "paletteBottomHex": {
+            "type": "string",
+            "title": "Palettebottomhex"
+          },
+          "floorHex": {
+            "type": "string",
+            "title": "Floorhex"
+          },
+          "accentHex": {
+            "type": "string",
+            "title": "Accenthex"
+          },
+          "licenseStatus": {
+            "type": "string",
+            "title": "Licensestatus"
+          },
+          "isRecommended": {
+            "type": "boolean",
+            "title": "Isrecommended",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "namePt",
+          "nameEs",
+          "categoryTags",
+          "supportedAngles",
+          "paletteTopHex",
+          "paletteBottomHex",
+          "floorHex",
+          "accentHex",
+          "licenseStatus"
+        ],
+        "title": "ShowroomTemplateRead"
       },
       "SpecificationOverrideRequest": {
         "properties": {
@@ -3226,6 +5776,89 @@
           "isEditorialOverride"
         ],
         "title": "SpecificationProvenanceRead"
+      },
+      "UploadSessionCreateRequest": {
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Draftid"
+          },
+          "captureStepCode": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Capturestepcode"
+          },
+          "originalFilename": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 1,
+            "title": "Originalfilename"
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "title": "Mimetype"
+          },
+          "expectedByteSize": {
+            "type": "integer",
+            "maximum": 8388608.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Expectedbytesize"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draftId",
+          "captureStepCode",
+          "originalFilename",
+          "mimeType",
+          "expectedByteSize"
+        ],
+        "title": "UploadSessionCreateRequest"
+      },
+      "UploadSessionRead": {
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "title": "Assetid"
+          },
+          "draftId": {
+            "type": "string",
+            "title": "Draftid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "title": "Uploadurl"
+          },
+          "uploadToken": {
+            "type": "string",
+            "title": "Uploadtoken"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
+          },
+          "maxByteSize": {
+            "type": "integer",
+            "title": "Maxbytesize"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assetId",
+          "draftId",
+          "uploadUrl",
+          "uploadToken",
+          "expiresAt",
+          "maxByteSize"
+        ],
+        "title": "UploadSessionRead"
       },
       "UserSummaryRead": {
         "properties": {

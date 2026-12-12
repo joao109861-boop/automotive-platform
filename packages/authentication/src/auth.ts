@@ -192,11 +192,20 @@ export async function createAuthInstance(
     "automotive-platform-api";
 
   const trustedOrigins = resolveTrustedOrigins(baseURL);
+  const appEnv = resolveAppEnvironment();
 
   const auth = betterAuth({
     secret,
     baseURL,
     trustedOrigins,
+    rateLimit: {
+      enabled: appEnv !== "test"
+    },
+    advanced: {
+      ipAddress: {
+        ipAddressHeaders: ["x-forwarded-for", "x-real-ip"]
+      }
+    },
     database: drizzleAdapter(bundle.db, {
       provider: "sqlite",
       schema: {

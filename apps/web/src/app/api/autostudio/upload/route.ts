@@ -1,0 +1,83 @@
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  callFastApiAuthenticated,
+  getApiBaseUrl,
+  getServerAuthenticatedSession
+} from "@/lib/server-identity";
+
+export const dynamic = "force-dynamic";
+
+interface UploadSessionResponse {
+  assetId: string;
+  draftId: string;
+  uploadUrl: string;
+  uploadToken: string;
+}
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const session = await getServerAuthenticatedSession(request.headers);
+  if (!session) {
+    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  }
+
+  const incoming = await request.formData().catch(() => null);
+  if (!incoming) {
+    return NextResponse.json({ error: "invalid_multipart_form" }, { status: 400 });
+  }
+
+  const file = incoming.get("file");
+  const draftId = String(incoming.get("draftId") ?? "").trim();
+  const captureStepCode = String(incoming.get("captureStepCode") ?? "front_left_34").trim();
+  const plateDetected = String(incoming.get("plateDetected") ?? "false");
+  const vehiclesOfferedForSale = String(incoming.get("vehiclesOfferedForSale") ?? "1");
+  const plateBboxJson = incoming.get("plateBboxJson");
+
+  if (!(file instanceof File) || !draftId) {
+    return NextResponse.json({ error: "missing_file_or_draft" }, { status: 400 });
+  }
+
+  const sessionRes = await callFastApiAuthenticated<UploadSessionResponse>(
+    "/api/v1/media/upload-sessions",
+    {
+      method: "POST",
+      token: session.token,
+      body: {
+        draftId,
+        captureStepCode,
+        originalFilename: file.name || "vehicle-photo.png",
+        mimeType: file.type || "image/png",
+        expectedByteSize: file.size
+      }
+    }
+  );
+
+  if (!sessionRes.data) {
+    return NextResponse.json(sessionRes.error, { status: sessionRes.status });
+  }
+
+  const upstreamForm = new FormData();
+  upstreamForm.append("uploadToken", sessionRes.data.uploadToken);
+  upstreamForm.append("plateDetected", plateDetected);
+  upstreamForm.append("vehiclesOfferedForSale", vehiclesOfferedForSale);
+  if (typeof plateBboxJson === "string" && plateBboxJson.trim()) {
+    upstreamForm.append("plateBboxJson", plateBboxJson.trim());
+  }
+  const bytes = await file.arrayBuffer();
+  upstreamForm.append(
+    "file",
+    new Blob([bytes], { type: file.type || "image/png" }),
+    file.name || "vehicle-photo.png"
+  );
+
+  const uploadRes = await fetch(`${getApiBaseUrl()}${sessionRes.data.uploadUrl}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${session.token}`
+    },
+    body: upstreamForm,
+    cache: "no-store"
+  });
+
+  const payload = await uploadRes.json().catch(() => null);
+  return NextResponse.json(payload, { status: uploadRes.status });
+}

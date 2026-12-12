@@ -63,18 +63,23 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Python dependencies (frozen lockfile)
-        run: uv sync --directory apps/api --frozen
+        run: |
+          uv sync --directory apps/api --frozen
+          uv sync --directory services/media-worker-python --frozen
 
       - name: Lint TypeScript & Python
         run: |
           pnpm lint
           uv run --directory apps/api ruff check .
+          uv run --directory services/media-worker-python ruff check .
 
       - name: Typecheck TypeScript packages
         run: pnpm typecheck
 
       - name: Run Python unit & DB proof tests (Pytest)
-        run: uv run --directory apps/api pytest -v
+        run: |
+          uv run --directory apps/api pytest -v
+          uv run --directory services/media-worker-python pytest -v
 
       - name: Run TypeScript unit tests (Vitest)
         run: pnpm test:unit

@@ -34,6 +34,36 @@ export type SteeringConversionStatus =
   | "converted_unverified";
 export type VehicleIdentifierType = "vin_iso17" | "chassis_jdm" | "chassis_non_standard";
 
+export type DraftStatus =
+  | "draft"
+  | "under_review"
+  | "report_available"
+  | "in_preparation"
+  | "re_evaluating"
+  | "ready"
+  | "blocked";
+
+export type ProcessingJobStatus =
+  | "queued"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+
+export type ModerationStatus =
+  | "pending"
+  | "approved"
+  | "split_suggested"
+  | "rejected";
+
+export type PresaleRecommendationStatus =
+  | "pending"
+  | "resolved"
+  | "awaiting_proof"
+  | "verified"
+  | "not_applicable"
+  | "dismissed";
+
 /**
  * Monetary amounts are always stored in integer minor units of the original currency
  * (e.g., centavos for BRL/USD, guaraníes for PYG), preserving original currency and optional FX quote.

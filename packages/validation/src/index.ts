@@ -107,3 +107,31 @@ export const foundationRecordInputSchema = z.object({
   fxQuotedAt: z.string().datetime({ offset: true }).nullable().optional(),
   sourceWriter: z.string().trim().min(2).max(40)
 });
+
+export const draftStatusSchema = z.enum([
+  "draft",
+  "under_review",
+  "report_available",
+  "in_preparation",
+  "re_evaluating",
+  "ready",
+  "blocked"
+]);
+
+export const listingDraftCreateSchema = z.object({
+  vehicleId: z.string().min(1),
+  title: z.string().trim().min(3).max(160),
+  askingPriceMinor: z.number().int().nonnegative().nullable().optional(),
+  currencyCode: currencyCodeSchema.default("BRL"),
+  selectedTemplateId: z.string().min(1).nullable().optional(),
+  notes: z.string().trim().max(1000).nullable().optional()
+});
+
+export const presaleRecommendationStatusSchema = z.enum([
+  "pending",
+  "resolved",
+  "awaiting_proof",
+  "verified",
+  "not_applicable",
+  "dismissed"
+]);

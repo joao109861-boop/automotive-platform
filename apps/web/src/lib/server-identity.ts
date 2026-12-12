@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import {
   getSessionAndJwtFromHeaders,
@@ -21,7 +22,7 @@ export async function getServerAuthenticatedSession(
 export async function callFastApiAuthenticated<T>(
   path: string,
   options: {
-    method?: "GET" | "POST" | "PATCH" | "DELETE";
+    method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
     body?: unknown;
     token: string;
   }
@@ -50,4 +51,24 @@ export async function callFastApiAuthenticated<T>(
     return { status: response.status, data: null, error: parsed };
   }
   return { status: response.status, data: parsed as T, error: null };
+}
+
+export async function proxyFastApiJson(
+  incomingHeaders: Headers,
+  fastApiPath: string,
+  options: {
+    method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+    body?: unknown;
+  }
+): Promise<NextResponse> {
+  const session = await getServerAuthenticatedSession(incomingHeaders);
+  if (!session) {
+    return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  }
+  const res = await callFastApiAuthenticated(fastApiPath, {
+    method: options.method,
+    body: options.body,
+    token: session.token
+  });
+  return NextResponse.json(res.data ?? res.error, { status: res.status });
 }

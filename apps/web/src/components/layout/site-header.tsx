@@ -80,21 +80,21 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
       </a>
 
       <header className="z-40 border-b border-[#363B42] bg-[#1C1F23]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label={tCommon("menu")}
               data-testid="mobile-menu-button"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#363B42] bg-[#282C31] text-[#F4F5F7] hover:border-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#363B42] bg-[#282C31] text-[#F4F5F7] hover:border-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] lg:hidden"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <Link
               href="/"
-              className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+              className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
             >
               <span
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FF6B00] text-sm font-extrabold text-[#121416]"
@@ -102,8 +102,8 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
               >
                 AP
               </span>
-              <span className="flex flex-col">
-                <span className="text-sm font-bold tracking-tight text-[#F4F5F7] sm:text-base">
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm font-bold tracking-tight text-[#F4F5F7] sm:text-base">
                   {tCommon("brandProvisional")}
                 </span>
                 <span className="hidden text-[10px] text-[#969DA6] sm:block">
@@ -133,7 +133,7 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <div
               className="hidden items-center gap-1 sm:flex"
               role="group"
@@ -180,10 +180,12 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
                 <Link
                   href="/app"
                   data-testid="header-my-account-link"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#FF6B00]/40 bg-[#282C31] px-2.5 text-xs font-semibold text-[#FF9140] hover:border-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#FF6B00]/40 bg-[#282C31] px-2 text-xs font-semibold text-[#FF9140] hover:border-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] sm:px-2.5"
                 >
-                  <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="max-w-[96px] truncate">{initialUser.name}</span>
+                  <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="max-w-[64px] truncate sm:max-w-[110px]">
+                    {initialUser.name}
+                  </span>
                 </Link>
                 <Button
                   variant="outline"

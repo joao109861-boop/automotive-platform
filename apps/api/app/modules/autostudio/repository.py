@@ -1,0 +1,2134 @@
+"""Repositório SQL parametrizado do módulo AutoStudio (Etapa 05)."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import time
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import uuid4
+
+from app.core.database import run_with_lock_retry
+from app.modules.autostudio.constants import (
+    ALLOWED_DRAFT_STATUSES,
+    BLOCKED_STAGE05_STATUSES,
+    INITIAL_SANDBOX_CREDITS,
+    JOB_CREDIT_COSTS,
+    PHOTO_CAPTURE_STEPS,
+    SHOWROOM_TEMPLATES,
+)
+from app.modules.autostudio.pipeline import (
+    BrandingSpec,
+    MediaValidationError,
+    ShowroomSpec,
+    compose_virtual_showroom,
+    create_public_anonymized_original,
+    validate_and_strip_exif,
+)
+from app.modules.autostudio.schemas import (
+    ApprovalRecordRead,
+    CreditAccountRead,
+    CreditLedgerEntryRead,
+    DraftCreateRequest,
+    DraftDetailRead,
+    DraftStatusHistoryRead,
+    DraftSummaryRead,
+    DraftUpdateRequest,
+    JobQuoteRead,
+    JobQuoteRequest,
+    MediaApprovalRequest,
+    MediaAssetRead,
+    MediaVersionRead,
+    ModerationCaseRead,
+    ModerationReviewRequest,
+    PhotoCaptureStepRead,
+    PresaleRecommendationRead,
+    PresaleRecommendationUpdateRequest,
+    PresaleReportRead,
+    ProcessingJobCreateRequest,
+    ProcessingJobRead,
+    ShowroomBrandingRead,
+    ShowroomBrandingUpsertRequest,
+    ShowroomTemplateRead,
+    UploadSessionCreateRequest,
+    UploadSessionRead,
+)
+from app.modules.autostudio.storage import MediaStorage
+from app.modules.identity.repository import (
+    BusinessRuleError,
+    IdentityRepository,
+    PermissionDeniedError,
+    ResourceNotFoundError,
+)
+
+
+def _utc_now() -> str:
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _upload_hmac_key() -> bytes:
+    seed = (
+        os.environ.get("BETTER_AUTH_SECRET", "").strip()
+        or os.environ.get("TURSO_AUTH_TOKEN", "").strip()
+        or "autostudio-ephemeral-local-upload-hmac-key"
+    )
+    return hashlib.sha256(f"upload:{seed}".encode()).digest()
+
+
+def _sign_upload_token(asset_id: str, user_id: str, expires_epoch: int) -> str:
+    msg = f"{asset_id}:{user_id}:{expires_epoch}".encode()
+    sig = hmac.new(_upload_hmac_key(), msg, hashlib.sha256).hexdigest()
+    return f"{expires_epoch}.{sig}"
+
+
+def _verify_upload_token(asset_id: str, user_id: str, token: str) -> bool:
+    parts = token.strip().split(".")
+    if len(parts) != 2:
+        return False
+    try:
+        expires_epoch = int(parts[0])
+    except ValueError:
+        return False
+    if expires_epoch < int(time.time()):
+        return False
+    expected = _sign_upload_token(asset_id, user_id, expires_epoch)
+    return hmac.compare_digest(expected, token.strip())
+
+
+class AutoStudioRepository:
+    """Orquestra persistência, créditos sandbox, moderação e pré-venda do AutoStudio."""
+
+    def __init__(self, conn: Any) -> None:
+        self.conn = conn
+        self.storage = MediaStorage(conn)
+
+    def ensure_catalog_seeded(self) -> None:
+        """Popula cenários showroom e passos de captura guiada de forma idempotente."""
+        existing_tpl = self.conn.execute("SELECT COUNT(*) FROM showroom_templates").fetchone()
+        existing_steps = self.conn.execute("SELECT COUNT(*) FROM photo_capture_steps").fetchone()
+        if (
+            existing_tpl
+            and int(existing_tpl[0]) >= len(SHOWROOM_TEMPLATES)
+            and existing_steps
+            and int(existing_steps[0]) >= len(PHOTO_CAPTURE_STEPS)
+        ):
+            return
+
+        now = _utc_now()
+
+        def _seed() -> None:
+            for tpl in SHOWROOM_TEMPLATES:
+                self.conn.execute(
+                    """
+                    INSERT OR IGNORE INTO showroom_templates (
+                        id, slug, name_pt, name_es, category_tags_json, supported_angles_json,
+                        palette_top_hex, palette_bottom_hex, floor_hex, accent_hex,
+                        license_status, is_active, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'licensed_internal', 1, ?)
+                    """,
+                    (
+                        tpl["id"],
+                        tpl["slug"],
+                        tpl["name_pt"],
+                        tpl["name_es"],
+                        json.dumps(tpl["category_tags"]),
+                        json.dumps(tpl["supported_angles"]),
+                        tpl["palette_top_hex"],
+                        tpl["palette_bottom_hex"],
+                        tpl["floor_hex"],
+                        tpl["accent_hex"],
+                        now,
+                    ),
+                )
+            for step in PHOTO_CAPTURE_STEPS:
+                self.conn.execute(
+                    """
+                    INSERT OR IGNORE INTO photo_capture_steps (
+                        code, sort_order, is_required, angle_group,
+                        title_pt, title_es, guide_pt, guide_es, silhouette_key
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        step["code"],
+                        int(step["sort_order"]),
+                        1 if step["is_required"] else 0,
+                        step["angle_group"],
+                        step["title_pt"],
+                        step["title_es"],
+                        step["guide_pt"],
+                        step["guide_es"],
+                        step["silhouette_key"],
+                    ),
+                )
+            self.conn.commit()
+
+        run_with_lock_retry(_seed)
+
+    def _is_admin(self, user_id: str) -> bool:
+        row = self.conn.execute(
+            """
+            SELECT 1 FROM profiles
+            WHERE user_id = ? AND profile_type = 'admin' AND status = 'active'
+            """,
+            (user_id,),
+        ).fetchone()
+        return row is not None
+
+    def _has_org_membership(
+        self,
+        organization_id: str,
+        user_id: str,
+        roles: tuple[str, ...] | None = None,
+    ) -> bool:
+        if roles:
+            placeholders = ", ".join("?" for _ in roles)
+            row = self.conn.execute(
+                f"""
+                SELECT 1 FROM memberships
+                WHERE organization_id = ? AND user_id = ?
+                  AND status = 'active' AND role_id IN ({placeholders})
+                """,
+                (organization_id, user_id, *roles),
+            ).fetchone()
+        else:
+            row = self.conn.execute(
+                """
+                SELECT 1 FROM memberships
+                WHERE organization_id = ? AND user_id = ? AND status = 'active'
+                """,
+                (organization_id, user_id),
+            ).fetchone()
+        return row is not None
+
+    def _assert_draft_access(self, draft_id: str, user_id: str) -> tuple[Any, ...]:
+        row = self.conn.execute(
+            """
+            SELECT id, vehicle_id, owner_user_id, organization_id, title, status,
+                   asking_price_minor, currency_code, selected_template_id,
+                   notes, auto_saved_at, created_at, updated_at
+            FROM listing_drafts
+            WHERE id = ?
+            """,
+            (draft_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("Listing draft not found.")
+        owner_id = str(row[2])
+        org_id = str(row[3]) if row[3] is not None else None
+        if owner_id == user_id or self._is_admin(user_id):
+            return tuple(row)
+        if org_id and self._has_org_membership(org_id, user_id):
+            return tuple(row)
+        raise PermissionDeniedError("You do not have access to this AutoStudio draft.")
+
+    def _record_status_history(
+        self,
+        draft_id: str,
+        from_status: str | None,
+        to_status: str,
+        actor_user_id: str,
+        reason: str,
+    ) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO listing_draft_status_history (
+                id, draft_id, from_status, to_status, actor_user_id, reason, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (str(uuid4()), draft_id, from_status, to_status, actor_user_id, reason, _utc_now()),
+        )
+
+    def _resolve_credit_owner(
+        self, user_id: str, organization_id: str | None
+    ) -> tuple[str, str]:
+        if organization_id:
+            if not self._has_org_membership(organization_id, user_id) and not self._is_admin(
+                user_id
+            ):
+                raise PermissionDeniedError("No active membership in organization.")
+            return ("organization", organization_id)
+        return ("user", user_id)
+
+    def get_or_create_credit_account(
+        self, user_id: str, organization_id: str | None = None
+    ) -> CreditAccountRead:
+        owner_type, owner_id = self._resolve_credit_owner(user_id, organization_id)
+        row = self.conn.execute(
+            """
+            SELECT id, owner_type, owner_id, available_credits, reserved_credits, is_sandbox
+            FROM credit_accounts
+            WHERE owner_type = ? AND owner_id = ?
+            """,
+            (owner_type, owner_id),
+        ).fetchone()
+
+        if row is None:
+            account_id = str(uuid4())
+            now = _utc_now()
+            grant_key = f"grant:{owner_type}:{owner_id}"
+
+            def _init_account() -> None:
+                self.conn.execute(
+                    """
+                    INSERT OR IGNORE INTO credit_accounts (
+                        id, owner_type, owner_id, available_credits, reserved_credits,
+                        is_sandbox, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, 0, 1, ?, ?)
+                    """,
+                    (account_id, owner_type, owner_id, INITIAL_SANDBOX_CREDITS, now, now),
+                )
+                acct_row = self.conn.execute(
+                    "SELECT id FROM credit_accounts WHERE owner_type = ? AND owner_id = ?",
+                    (owner_type, owner_id),
+                ).fetchone()
+                real_id = str(acct_row[0]) if acct_row else account_id
+                self.conn.execute(
+                    """
+                    INSERT OR IGNORE INTO credit_ledger (
+                        id, account_id, reservation_id, entry_type,
+                        delta_available, delta_reserved,
+                        balance_available_after, balance_reserved_after,
+                        idempotency_key, description, created_at
+                    ) VALUES (?, ?, NULL, 'sandbox_grant', ?, 0, ?, 0, ?, ?, ?)
+                    """,
+                    (
+                        str(uuid4()),
+                        real_id,
+                        INITIAL_SANDBOX_CREDITS,
+                        INITIAL_SANDBOX_CREDITS,
+                        grant_key,
+                        "Saldo inicial sandbox AutoStudio (Etapa 05 — sem cobrança real)",
+                        now,
+                    ),
+                )
+                self.conn.commit()
+
+            run_with_lock_retry(_init_account)
+            row = self.conn.execute(
+                """
+                SELECT id, owner_type, owner_id, available_credits, reserved_credits, is_sandbox
+                FROM credit_accounts
+                WHERE owner_type = ? AND owner_id = ?
+                """,
+                (owner_type, owner_id),
+            ).fetchone()
+
+        account_id = str(row[0])
+        ledger_rows = self.conn.execute(
+            """
+            SELECT id, entry_type, delta_available, delta_reserved,
+                   balance_available_after, balance_reserved_after, description, created_at
+            FROM credit_ledger
+            WHERE account_id = ?
+            ORDER BY created_at DESC, rowid DESC
+            LIMIT 20
+            """,
+            (account_id,),
+        ).fetchall()
+
+        return CreditAccountRead(
+            id=account_id,
+            ownerType=str(row[1]),
+            ownerId=str(row[2]),
+            availableCredits=int(row[3]),
+            reservedCredits=int(row[4]),
+            isSandbox=bool(row[5]),
+            recentLedger=[
+                CreditLedgerEntryRead(
+                    id=str(lr[0]),
+                    entryType=str(lr[1]),
+                    deltaAvailable=int(lr[2]),
+                    deltaReserved=int(lr[3]),
+                    balanceAvailableAfter=int(lr[4]),
+                    balanceReservedAfter=int(lr[5]),
+                    description=str(lr[6]),
+                    createdAt=str(lr[7]),
+                )
+                for lr in ledger_rows
+            ],
+        )
+
+    def list_showroom_templates(self, body_style: str | None = None) -> list[ShowroomTemplateRead]:
+        self.ensure_catalog_seeded()
+        rows = self.conn.execute(
+            """
+            SELECT id, slug, name_pt, name_es, category_tags_json, supported_angles_json,
+                   palette_top_hex, palette_bottom_hex, floor_hex, accent_hex, license_status
+            FROM showroom_templates
+            WHERE is_active = 1
+            ORDER BY rowid ASC
+            """
+        ).fetchall()
+        normalized_style = body_style.strip().lower() if body_style else None
+        items: list[ShowroomTemplateRead] = []
+        for row in rows:
+            tags = [str(tag) for tag in json.loads(str(row[4]))]
+            angles = [str(ang) for ang in json.loads(str(row[5]))]
+            recommended = bool(
+                normalized_style and (normalized_style in tags or "all" in tags)
+            )
+            items.append(
+                ShowroomTemplateRead(
+                    id=str(row[0]),
+                    slug=str(row[1]),
+                    namePt=str(row[2]),
+                    nameEs=str(row[3]),
+                    categoryTags=tags,
+                    supportedAngles=angles,
+                    paletteTopHex=str(row[6]),
+                    paletteBottomHex=str(row[7]),
+                    floorHex=str(row[8]),
+                    accentHex=str(row[9]),
+                    licenseStatus=str(row[10]),
+                    isRecommended=recommended,
+                )
+            )
+        items.sort(key=lambda item: (0 if item.is_recommended else 1))
+        return items
+
+    def upsert_showroom_branding(
+        self, user_id: str, org_id: str, payload: ShowroomBrandingUpsertRequest
+    ) -> ShowroomBrandingRead:
+        if not self._has_org_membership(org_id, user_id, roles=("owner", "manager")) and not (
+            self._is_admin(user_id)
+        ):
+            raise PermissionDeniedError("Organization owner or manager role is required.")
+        org_row = self.conn.execute(
+            "SELECT id FROM organizations WHERE id = ?",
+            (org_id,),
+        ).fetchone()
+        if org_row is None:
+            raise ResourceNotFoundError("Organization not found.")
+
+        now = _utc_now()
+        existing = self.conn.execute(
+            "SELECT id FROM showroom_branding WHERE organization_id = ?",
+            (org_id,),
+        ).fetchone()
+        branding_id = str(existing[0]) if existing else str(uuid4())
+
+        def _save() -> None:
+            if existing:
+                self.conn.execute(
+                    """
+                    UPDATE showroom_branding
+                    SET brand_label = ?, primary_color_hex = ?, accent_color_hex = ?,
+                        logo_text_override = ?, updated_by_user_id = ?, updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        payload.brand_label.strip(),
+                        payload.primary_color_hex,
+                        payload.accent_color_hex,
+                        payload.logo_text_override,
+                        user_id,
+                        now,
+                        branding_id,
+                    ),
+                )
+            else:
+                self.conn.execute(
+                    """
+                    INSERT INTO showroom_branding (
+                        id, organization_id, brand_label, primary_color_hex,
+                        accent_color_hex, logo_text_override, updated_by_user_id, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        branding_id,
+                        org_id,
+                        payload.brand_label.strip(),
+                        payload.primary_color_hex,
+                        payload.accent_color_hex,
+                        payload.logo_text_override,
+                        user_id,
+                        now,
+                    ),
+                )
+            self.conn.commit()
+
+        run_with_lock_retry(_save)
+        return ShowroomBrandingRead(
+            id=branding_id,
+            organizationId=org_id,
+            brandLabel=payload.brand_label.strip(),
+            primaryColorHex=payload.primary_color_hex,
+            accentColorHex=payload.accent_color_hex,
+            logoTextOverride=payload.logo_text_override,
+            updatedAt=now,
+        )
+
+    def list_capture_steps(self) -> list[PhotoCaptureStepRead]:
+        self.ensure_catalog_seeded()
+        rows = self.conn.execute(
+            """
+            SELECT code, sort_order, is_required, angle_group,
+                   title_pt, title_es, guide_pt, guide_es, silhouette_key
+            FROM photo_capture_steps
+            ORDER BY sort_order ASC
+            """
+        ).fetchall()
+        return [
+            PhotoCaptureStepRead(
+                code=str(r[0]),
+                sortOrder=int(r[1]),
+                isRequired=bool(r[2]),
+                angleGroup=str(r[3]),
+                titlePt=str(r[4]),
+                titleEs=str(r[5]),
+                guidePt=str(r[6]),
+                guideEs=str(r[7]),
+                silhouetteKey=str(r[8]),
+            )
+            for r in rows
+        ]
+
+    def _row_to_draft_summary(self, row: tuple[Any, ...]) -> DraftSummaryRead:
+        return DraftSummaryRead(
+            id=str(row[0]),
+            vehicleId=str(row[1]),
+            ownerUserId=str(row[2]),
+            organizationId=str(row[3]) if row[3] is not None else None,
+            title=str(row[4]),
+            status=str(row[5]),
+            askingPriceMinor=int(row[6]) if row[6] is not None else None,
+            currencyCode=row[7],
+            selectedTemplateId=str(row[8]) if row[8] is not None else None,
+            notes=str(row[9]) if row[9] is not None else None,
+            autoSavedAt=str(row[10]),
+            createdAt=str(row[11]),
+            updatedAt=str(row[12]),
+        )
+
+    def create_draft(self, user_id: str, payload: DraftCreateRequest) -> DraftSummaryRead:
+        self.ensure_catalog_seeded()
+        veh_row = self.conn.execute(
+            "SELECT id, owner_user_id, organization_id FROM vehicles WHERE id = ?",
+            (payload.vehicle_id,),
+        ).fetchone()
+        if veh_row is None:
+            raise ResourceNotFoundError("Physical vehicle not found.")
+
+        veh_owner = str(veh_row[1])
+        veh_org = str(veh_row[2]) if veh_row[2] is not None else None
+        if veh_owner != user_id and not (
+            veh_org and self._has_org_membership(veh_org, user_id)
+        ):
+            raise PermissionDeniedError("You do not have permission for this vehicle.")
+
+        tpl_id = payload.selected_template_id or "tpl-neutral-studio"
+        tpl_row = self.conn.execute(
+            "SELECT id FROM showroom_templates WHERE id = ? AND is_active = 1",
+            (tpl_id,),
+        ).fetchone()
+        if tpl_row is None:
+            raise BusinessRuleError("Selected showroom template does not exist.")
+
+        draft_id = str(uuid4())
+        now = _utc_now()
+
+        def _insert() -> None:
+            self.conn.execute(
+                """
+                INSERT INTO listing_drafts (
+                    id, vehicle_id, owner_user_id, organization_id, title, status,
+                    asking_price_minor, currency_code, selected_template_id,
+                    notes, auto_saved_at, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    draft_id,
+                    payload.vehicle_id,
+                    user_id,
+                    veh_org,
+                    payload.title.strip(),
+                    payload.asking_price_minor,
+                    payload.currency_code,
+                    tpl_id,
+                    payload.notes,
+                    now,
+                    now,
+                    now,
+                ),
+            )
+            self._record_status_history(draft_id, None, "draft", user_id, "draft_created")
+            self.conn.commit()
+
+        run_with_lock_retry(_insert)
+        self.get_or_create_credit_account(user_id, veh_org)
+        return self._row_to_draft_summary(
+            (
+                draft_id,
+                payload.vehicle_id,
+                user_id,
+                veh_org,
+                payload.title.strip(),
+                "draft",
+                payload.asking_price_minor,
+                payload.currency_code,
+                tpl_id,
+                payload.notes,
+                now,
+                now,
+                now,
+            )
+        )
+
+    def list_drafts(self, user_id: str) -> list[DraftSummaryRead]:
+        rows = self.conn.execute(
+            """
+            SELECT DISTINCT d.id, d.vehicle_id, d.owner_user_id, d.organization_id, d.title,
+                   d.status, d.asking_price_minor, d.currency_code, d.selected_template_id,
+                   d.notes, d.auto_saved_at, d.created_at, d.updated_at
+            FROM listing_drafts d
+            LEFT JOIN memberships m
+              ON m.organization_id = d.organization_id
+             AND m.user_id = ? AND m.status = 'active'
+            WHERE d.owner_user_id = ? OR m.user_id IS NOT NULL
+            ORDER BY d.updated_at DESC
+            """,
+            (user_id, user_id),
+        ).fetchall()
+        return [self._row_to_draft_summary(tuple(r)) for r in rows]
+
+    def update_draft(
+        self, user_id: str, draft_id: str, payload: DraftUpdateRequest
+    ) -> DraftSummaryRead:
+        current = self._assert_draft_access(draft_id, user_id)
+        current_status = str(current[5])
+        next_status = current_status
+
+        if payload.status is not None and payload.status != current_status:
+            if payload.status in BLOCKED_STAGE05_STATUSES:
+                raise BusinessRuleError(
+                    "Direct publication is blocked until Stage 06/07 package & approval gate."
+                )
+            if payload.status not in ALLOWED_DRAFT_STATUSES:
+                raise BusinessRuleError(f"Unsupported draft status: {payload.status}.")
+            if payload.status == "ready":
+                open_cases = self.conn.execute(
+                    """
+                    SELECT COUNT(*) FROM moderation_cases
+                    WHERE draft_id = ? AND status IN ('open', 'split_suggested', 'rejected')
+                    """,
+                    (draft_id,),
+                ).fetchone()
+                if open_cases and int(open_cases[0]) > 0:
+                    raise BusinessRuleError(
+                        "Cannot mark draft ready while moderation cases remain unresolved."
+                    )
+                approved_cnt = self.conn.execute(
+                    """
+                    SELECT COUNT(*) FROM media_versions v
+                    JOIN media_assets a ON a.id = v.media_asset_id
+                    WHERE a.draft_id = ?
+                      AND v.version_kind != 'original_private'
+                      AND v.approval_status = 'approved'
+                    """,
+                    (draft_id,),
+                ).fetchone()
+                if not approved_cnt or int(approved_cnt[0]) == 0:
+                    raise BusinessRuleError(
+                        "At least one approved public image version is required before ready."
+                    )
+            next_status = payload.status
+
+        if payload.selected_template_id is not None:
+            tpl_ok = self.conn.execute(
+                "SELECT 1 FROM showroom_templates WHERE id = ? AND is_active = 1",
+                (payload.selected_template_id,),
+            ).fetchone()
+            if tpl_ok is None:
+                raise BusinessRuleError("Selected showroom template does not exist.")
+
+        now = _utc_now()
+        title = payload.title.strip() if payload.title is not None else str(current[4])
+        asking_price = (
+            payload.asking_price_minor
+            if "asking_price_minor" in payload.model_fields_set
+            else (int(current[6]) if current[6] is not None else None)
+        )
+        currency = payload.currency_code or current[7]
+        tpl_id = (
+            payload.selected_template_id
+            if payload.selected_template_id is not None
+            else (str(current[8]) if current[8] is not None else None)
+        )
+        notes = (
+            payload.notes
+            if "notes" in payload.model_fields_set
+            else (str(current[9]) if current[9] is not None else None)
+        )
+
+        def _update() -> None:
+            self.conn.execute(
+                """
+                UPDATE listing_drafts
+                SET title = ?, status = ?, asking_price_minor = ?, currency_code = ?,
+                    selected_template_id = ?, notes = ?, auto_saved_at = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (title, next_status, asking_price, currency, tpl_id, notes, now, now, draft_id),
+            )
+            if next_status != current_status:
+                self._record_status_history(
+                    draft_id,
+                    current_status,
+                    next_status,
+                    user_id,
+                    payload.transition_reason or "manual_draft_update",
+                )
+            self.conn.commit()
+
+        run_with_lock_retry(_update)
+        updated = self._assert_draft_access(draft_id, user_id)
+        return self._row_to_draft_summary(updated)
+
+    def create_upload_session(
+        self, user_id: str, payload: UploadSessionCreateRequest
+    ) -> UploadSessionRead:
+        self.ensure_catalog_seeded()
+        draft = self._assert_draft_access(payload.draft_id, user_id)
+        step_row = self.conn.execute(
+            "SELECT code FROM photo_capture_steps WHERE code = ?",
+            (payload.capture_step_code,),
+        ).fetchone()
+        if step_row is None:
+            raise BusinessRuleError(f"Unknown capture step code: {payload.capture_step_code}.")
+
+        asset_id = str(uuid4())
+        now = _utc_now()
+        exp_dt = datetime.now(UTC) + timedelta(minutes=15)
+        exp_epoch = int(exp_dt.timestamp())
+        token = _sign_upload_token(asset_id, user_id, exp_epoch)
+        placeholder_key = f"private/drafts/{payload.draft_id}/{asset_id}/pending"
+
+        def _insert() -> None:
+            self.conn.execute(
+                """
+                INSERT INTO media_assets (
+                    id, draft_id, vehicle_id, owner_user_id, organization_id,
+                    capture_step_code, storage_scope, storage_backend, storage_key,
+                    original_filename, mime_type, byte_size, width_px, height_px,
+                    sha256_hash, exif_stripped, upload_status, moderation_status,
+                    detected_vehicle_count, plate_detected, plate_bbox_json,
+                    created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 'private', 'pending', ?, ?, ?, ?, 0, 0,
+                          'pending', 1, 'pending_upload', 'pending', 1, 0, NULL, ?, ?)
+                """,
+                (
+                    asset_id,
+                    payload.draft_id,
+                    str(draft[1]),
+                    user_id,
+                    str(draft[3]) if draft[3] is not None else None,
+                    payload.capture_step_code,
+                    placeholder_key,
+                    payload.original_filename.strip()[:180],
+                    payload.mime_type,
+                    payload.expected_byte_size,
+                    now,
+                    now,
+                ),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_insert)
+        return UploadSessionRead(
+            assetId=asset_id,
+            draftId=payload.draft_id,
+            uploadUrl=f"/api/v1/media/uploads/{asset_id}",
+            uploadToken=token,
+            expiresAt=exp_dt.isoformat().replace("+00:00", "Z"),
+            maxByteSize=8_388_608,
+        )
+
+    def complete_media_upload(
+        self,
+        *,
+        user_id: str,
+        asset_id: str,
+        upload_token: str,
+        raw_bytes: bytes,
+        plate_detected: bool,
+        plate_bbox: tuple[float, float, float, float] | None,
+        vehicles_offered_for_sale: int,
+    ) -> MediaAssetRead:
+        asset_row = self.conn.execute(
+            """
+            SELECT id, draft_id, vehicle_id, owner_user_id, organization_id,
+                   capture_step_code, original_filename, upload_status
+            FROM media_assets
+            WHERE id = ?
+            """,
+            (asset_id,),
+        ).fetchone()
+        if asset_row is None:
+            raise ResourceNotFoundError("Media upload session not found.")
+
+        draft_id = str(asset_row[1])
+        draft = self._assert_draft_access(draft_id, user_id)
+        if not _verify_upload_token(asset_id, user_id, upload_token):
+            raise PermissionDeniedError("Invalid or expired upload session token.")
+        if str(asset_row[7]) == "uploaded":
+            raise BusinessRuleError("Upload session has already been completed.")
+
+        try:
+            validated = validate_and_strip_exif(raw_bytes)
+        except MediaValidationError as exc:
+            raise BusinessRuleError(str(exc)) from exc
+
+        ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[validated.output_format]
+        priv_key = f"private/drafts/{draft_id}/{asset_id}/original_private.{ext}"
+        priv_backend = self.storage.put_bytes(
+            storage_key=priv_key,
+            storage_scope="private",
+            mime_type=validated.mime_type,
+            content=validated.sanitized_bytes,
+        )
+
+        anon_res = create_public_anonymized_original(
+            validated.sanitized_bytes,
+            plate_detected=plate_detected,
+            plate_bbox=plate_bbox,
+        )
+        anon_key = f"private/drafts/{draft_id}/{asset_id}/public_anonymized.webp"
+        self.storage.put_bytes(
+            storage_key=anon_key,
+            storage_scope="private",
+            mime_type=anon_res.mime_type,
+            content=anon_res.output_bytes,
+        )
+
+        now = _utc_now()
+        priv_version_id = str(uuid4())
+        anon_version_id = str(uuid4())
+        mod_status = "split_suggested" if vehicles_offered_for_sale >= 2 else "approved"
+        bbox_json = json.dumps(list(plate_bbox)) if plate_bbox else None
+
+        def _commit_upload() -> None:
+            self.conn.execute(
+                """
+                UPDATE media_assets
+                SET storage_backend = ?, storage_key = ?, mime_type = ?, byte_size = ?,
+                    width_px = ?, height_px = ?, sha256_hash = ?, exif_stripped = 1,
+                    upload_status = 'uploaded', moderation_status = ?,
+                    detected_vehicle_count = ?, plate_detected = ?, plate_bbox_json = ?,
+                    updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    priv_backend,
+                    priv_key,
+                    validated.mime_type,
+                    validated.byte_size,
+                    validated.width_px,
+                    validated.height_px,
+                    validated.sha256_hash,
+                    mod_status,
+                    vehicles_offered_for_sale,
+                    1 if plate_detected else 0,
+                    bbox_json,
+                    now,
+                    asset_id,
+                ),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO media_versions (
+                    id, media_asset_id, version_kind, template_id, job_id, storage_scope,
+                    storage_key, mime_type, byte_size, width_px, height_px, sha256_hash,
+                    is_virtual_environment, plate_anonymized, vehicle_preservation_score,
+                    approval_status, approved_by_user_id, approved_at, created_at
+                ) VALUES (?, ?, 'original_private', NULL, NULL, 'private', ?, ?, ?, ?, ?, ?,
+                          0, 0, 10000, 'approved', ?, ?, ?)
+                """,
+                (
+                    priv_version_id,
+                    asset_id,
+                    priv_key,
+                    validated.mime_type,
+                    validated.byte_size,
+                    validated.width_px,
+                    validated.height_px,
+                    validated.sha256_hash,
+                    user_id,
+                    now,
+                    now,
+                ),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO media_versions (
+                    id, media_asset_id, version_kind, template_id, job_id, storage_scope,
+                    storage_key, mime_type, byte_size, width_px, height_px, sha256_hash,
+                    is_virtual_environment, plate_anonymized, vehicle_preservation_score,
+                    approval_status, approved_by_user_id, approved_at, created_at
+                ) VALUES (?, ?, 'public_original_anonymized', NULL, NULL, 'private',
+                          ?, ?, ?, ?, ?, ?, 0, ?, ?, 'pending_approval', NULL, NULL, ?)
+                """,
+                (
+                    anon_version_id,
+                    asset_id,
+                    anon_key,
+                    anon_res.mime_type,
+                    anon_res.byte_size,
+                    anon_res.width_px,
+                    anon_res.height_px,
+                    anon_res.sha256_hash,
+                    1 if plate_detected else 0,
+                    anon_res.vehicle_preservation_score,
+                    now,
+                ),
+            )
+            if vehicles_offered_for_sale >= 2:
+                self.conn.execute(
+                    """
+                    INSERT INTO moderation_cases (
+                        id, draft_id, media_asset_id, case_type, severity, status,
+                        summary, suggested_action, reviewed_by_user_id, review_notes,
+                        created_at, updated_at
+                    ) VALUES (?, ?, ?, 'multi_vehicle_detected', 'warning', 'split_suggested',
+                              ?, ?, NULL, NULL, ?, ?)
+                    """,
+                    (
+                        str(uuid4()),
+                        draft_id,
+                        asset_id,
+                        (
+                            f"Detectados {vehicles_offered_for_sale} veículos oferecidos na mesma "
+                            "imagem. Regra comercial permite apenas uma unidade por anúncio."
+                        ),
+                        "Separe cada veículo em um rascunho próprio para seguir com a publicação.",
+                        now,
+                        now,
+                    ),
+                )
+                prev_status = str(draft[5])
+                if prev_status != "under_review":
+                    self.conn.execute(
+                        "UPDATE listing_drafts SET status = 'under_review', updated_at = ? "
+                        "WHERE id = ?",
+                        (now, draft_id),
+                    )
+                    self._record_status_history(
+                        draft_id,
+                        prev_status,
+                        "under_review",
+                        user_id,
+                        "multi_vehicle_moderation_triggered",
+                    )
+            self.conn.commit()
+
+        run_with_lock_retry(_commit_upload)
+        return self._load_media_asset(asset_id)
+
+    def _load_media_asset(self, asset_id: str) -> MediaAssetRead:
+        row = self.conn.execute(
+            """
+            SELECT id, draft_id, vehicle_id, capture_step_code, storage_scope,
+                   storage_backend, original_filename, mime_type, byte_size,
+                   width_px, height_px, exif_stripped, upload_status, moderation_status,
+                   detected_vehicle_count, plate_detected, created_at
+            FROM media_assets
+            WHERE id = ?
+            """,
+            (asset_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("Media asset not found.")
+        version_rows = self.conn.execute(
+            """
+            SELECT id, media_asset_id, version_kind, template_id, job_id, storage_scope,
+                   mime_type, byte_size, width_px, height_px, is_virtual_environment,
+                   plate_anonymized, vehicle_preservation_score, approval_status, created_at
+            FROM media_versions
+            WHERE media_asset_id = ?
+            ORDER BY created_at ASC, rowid ASC
+            """,
+            (asset_id,),
+        ).fetchall()
+        versions = [
+            MediaVersionRead(
+                id=str(v[0]),
+                mediaAssetId=str(v[1]),
+                versionKind=str(v[2]),
+                templateId=str(v[3]) if v[3] is not None else None,
+                jobId=str(v[4]) if v[4] is not None else None,
+                storageScope=str(v[5]),
+                mimeType=str(v[6]),
+                byteSize=int(v[7]),
+                widthPx=int(v[8]),
+                heightPx=int(v[9]),
+                isVirtualEnvironment=bool(v[10]),
+                plateAnonymized=bool(v[11]),
+                vehiclePreservationScore=int(v[12]),
+                approvalStatus=str(v[13]),
+                contentUrl=f"/api/v1/media/versions/{v[0]}/content",
+                createdAt=str(v[14]),
+            )
+            for v in version_rows
+        ]
+        return MediaAssetRead(
+            id=str(row[0]),
+            draftId=str(row[1]),
+            vehicleId=str(row[2]),
+            captureStepCode=str(row[3]),
+            storageScope=str(row[4]),
+            storageBackend=str(row[5]),
+            originalFilename=str(row[6]),
+            mimeType=str(row[7]),
+            byteSize=int(row[8]),
+            widthPx=int(row[9]),
+            heightPx=int(row[10]),
+            exifStripped=bool(row[11]),
+            uploadStatus=str(row[12]),
+            moderationStatus=str(row[13]),
+            detectedVehicleCount=int(row[14]),
+            plateDetected=bool(row[15]),
+            versions=versions,
+            createdAt=str(row[16]),
+        )
+
+    def read_version_content(self, user_id: str, version_id: str) -> tuple[bytes, str]:
+        row = self.conn.execute(
+            """
+            SELECT v.storage_key, v.mime_type, v.version_kind, v.storage_scope, a.draft_id
+            FROM media_versions v
+            JOIN media_assets a ON a.id = v.media_asset_id
+            WHERE v.id = ?
+            """,
+            (version_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("Media version not found.")
+        self._assert_draft_access(str(row[4]), user_id)
+        data = self.storage.get_bytes(str(row[0]))
+        if data is None:
+            raise ResourceNotFoundError("Stored media binary not found.")
+        return data, str(row[1])
+
+    def quote_job(self, user_id: str, payload: JobQuoteRequest) -> JobQuoteRead:
+        self.ensure_catalog_seeded()
+        draft = self._assert_draft_access(payload.draft_id, user_id)
+        asset_row = self.conn.execute(
+            "SELECT id, upload_status FROM media_assets WHERE id = ? AND draft_id = ?",
+            (payload.media_asset_id, payload.draft_id),
+        ).fetchone()
+        if asset_row is None:
+            raise ResourceNotFoundError("Media asset not found in draft.")
+        if str(asset_row[1]) != "uploaded":
+            raise BusinessRuleError("Complete image upload before quoting processing job.")
+
+        if payload.job_type == "showroom_compose":
+            tpl_id = payload.template_id or "tpl-neutral-studio"
+            tpl_ok = self.conn.execute(
+                "SELECT 1 FROM showroom_templates WHERE id = ? AND is_active = 1",
+                (tpl_id,),
+            ).fetchone()
+            if tpl_ok is None:
+                raise BusinessRuleError("Showroom template not found.")
+        else:
+            tpl_id = None
+
+        quoted = JOB_CREDIT_COSTS[payload.job_type]
+        org_id = str(draft[3]) if draft[3] is not None else None
+        acct = self.get_or_create_credit_account(user_id, org_id)
+        return JobQuoteRead(
+            jobType=payload.job_type,
+            templateId=tpl_id,
+            quotedCredits=quoted,
+            availableCredits=acct.available_credits,
+            reservedCredits=acct.reserved_credits,
+            sufficient=acct.available_credits >= quoted,
+            isSandbox=True,
+            notice=(
+                f"Orçamento explícito: {quoted} crédito(s) sandbox reservado(s) na fila e "
+                "debitado(s) somente após conclusão bem-sucedida."
+            ),
+        )
+
+    def _row_to_job(self, row: tuple[Any, ...]) -> ProcessingJobRead:
+        return ProcessingJobRead(
+            id=str(row[0]),
+            draftId=str(row[1]),
+            mediaAssetId=str(row[2]),
+            jobType=str(row[3]),
+            status=str(row[4]),
+            idempotencyKey=str(row[5]),
+            templateId=str(row[6]) if row[6] is not None else None,
+            reservationId=str(row[7]) if row[7] is not None else None,
+            quotedCredits=int(row[8]),
+            attempts=int(row[9]),
+            progressPct=int(row[10]),
+            simulateFailure=bool(row[11]),
+            errorCode=str(row[12]) if row[12] is not None else None,
+            errorMessageSanitized=str(row[13]) if row[13] is not None else None,
+            resultVersionId=str(row[14]) if row[14] is not None else None,
+            createdAt=str(row[15]),
+            completedAt=str(row[16]) if row[16] is not None else None,
+        )
+
+    def _load_job(self, job_id: str) -> ProcessingJobRead:
+        row = self.conn.execute(
+            """
+            SELECT id, draft_id, media_asset_id, job_type, status, idempotency_key,
+                   template_id, reservation_id, quoted_credits, attempts, progress_pct,
+                   simulate_failure, error_code, error_message_sanitized, result_version_id,
+                   created_at, completed_at
+            FROM processing_jobs
+            WHERE id = ?
+            """,
+            (job_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("Processing job not found.")
+        return self._row_to_job(tuple(row))
+
+    def create_job(
+        self, user_id: str, payload: ProcessingJobCreateRequest, *, app_env: str
+    ) -> ProcessingJobRead:
+        self.ensure_catalog_seeded()
+        draft = self._assert_draft_access(payload.draft_id, user_id)
+
+        existing = self.conn.execute(
+            """
+            SELECT id, owner_user_id, draft_id FROM processing_jobs WHERE idempotency_key = ?
+            """,
+            (payload.idempotency_key,),
+        ).fetchone()
+        if existing is not None:
+            if str(existing[1]) != user_id and not self._is_admin(user_id):
+                raise PermissionDeniedError("Idempotency key belongs to another owner.")
+            if str(existing[2]) != payload.draft_id:
+                raise BusinessRuleError("Idempotency key already used for another draft.")
+            return self._load_job(str(existing[0]))
+
+        if payload.simulate_failure and app_env == "production":
+            raise BusinessRuleError("Simulated worker failures are disabled in production.")
+
+        asset_row = self.conn.execute(
+            "SELECT id, upload_status FROM media_assets WHERE id = ? AND draft_id = ?",
+            (payload.media_asset_id, payload.draft_id),
+        ).fetchone()
+        if asset_row is None:
+            raise ResourceNotFoundError("Media asset not found in draft.")
+        if str(asset_row[1]) != "uploaded":
+            raise BusinessRuleError("Upload must be completed before queuing processing.")
+
+        tpl_id = payload.template_id or "tpl-neutral-studio"
+        if payload.job_type == "showroom_compose":
+            tpl_ok = self.conn.execute(
+                "SELECT 1 FROM showroom_templates WHERE id = ? AND is_active = 1",
+                (tpl_id,),
+            ).fetchone()
+            if tpl_ok is None:
+                raise BusinessRuleError("Showroom template not found.")
+        else:
+            tpl_id = None
+
+        quoted = JOB_CREDIT_COSTS[payload.job_type]
+        org_id = str(draft[3]) if draft[3] is not None else None
+        acct = self.get_or_create_credit_account(user_id, org_id)
+        if acct.available_credits < quoted:
+            raise BusinessRuleError("Insufficient sandbox credits for processing quote.")
+
+        job_id = str(uuid4())
+        res_id = str(uuid4())
+        now = _utc_now()
+
+        def _reserve_and_queue() -> None:
+            acct_row = self.conn.execute(
+                "SELECT available_credits, reserved_credits FROM credit_accounts WHERE id = ?",
+                (acct.id,),
+            ).fetchone()
+            avail = int(acct_row[0])
+            resvd = int(acct_row[1])
+            if avail < quoted:
+                raise BusinessRuleError("Insufficient sandbox credits.")
+
+            new_avail = avail - quoted
+            new_resvd = resvd + quoted
+            self.conn.execute(
+                """
+                UPDATE credit_accounts
+                SET available_credits = ?, reserved_credits = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (new_avail, new_resvd, now, acct.id),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO credit_reservations (
+                    id, account_id, idempotency_key, amount_credits, status,
+                    reason, reference_type, reference_id, created_at, resolved_at
+                ) VALUES (?, ?, ?, ?, 'reserved', ?, 'processing_job', ?, ?, NULL)
+                """,
+                (
+                    res_id,
+                    acct.id,
+                    f"res:{payload.idempotency_key}",
+                    quoted,
+                    payload.job_type,
+                    job_id,
+                    now,
+                ),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO credit_ledger (
+                    id, account_id, reservation_id, entry_type,
+                    delta_available, delta_reserved,
+                    balance_available_after, balance_reserved_after,
+                    idempotency_key, description, created_at
+                ) VALUES (?, ?, ?, 'reserve', ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(uuid4()),
+                    acct.id,
+                    res_id,
+                    -quoted,
+                    quoted,
+                    new_avail,
+                    new_resvd,
+                    f"ledger:reserve:{payload.idempotency_key}",
+                    f"Reserva atômica ({payload.job_type}) job {job_id[:8]}",
+                    now,
+                ),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO processing_jobs (
+                    id, draft_id, media_asset_id, owner_user_id, organization_id,
+                    job_type, status, idempotency_key, template_id, reservation_id,
+                    quoted_credits, attempts, max_attempts, lease_owner, lease_expires_at,
+                    heartbeat_at, progress_pct, simulate_failure, error_code,
+                    error_message_sanitized, result_version_id, created_at, updated_at, completed_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, 0, 3, NULL, NULL,
+                          NULL, 0, ?, NULL, NULL, NULL, ?, ?, NULL)
+                """,
+                (
+                    job_id,
+                    payload.draft_id,
+                    payload.media_asset_id,
+                    user_id,
+                    org_id,
+                    payload.job_type,
+                    payload.idempotency_key,
+                    tpl_id,
+                    res_id,
+                    quoted,
+                    1 if payload.simulate_failure else 0,
+                    now,
+                    now,
+                ),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_reserve_and_queue)
+        return self._load_job(job_id)
+
+    def run_job(self, user_id: str, job_id: str) -> ProcessingJobRead:
+        row = self.conn.execute(
+            """
+            SELECT id, draft_id, media_asset_id, job_type, status, template_id,
+                   reservation_id, quoted_credits, attempts, simulate_failure, organization_id
+            FROM processing_jobs
+            WHERE id = ?
+            """,
+            (job_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("Processing job not found.")
+
+        draft_id = str(row[1])
+        draft = self._assert_draft_access(draft_id, user_id)
+        status_now = str(row[4])
+        if status_now in ("succeeded", "failed", "cancelled"):
+            return self._load_job(job_id)
+
+        asset_id = str(row[2])
+        job_type = str(row[3])
+        tpl_id = str(row[5]) if row[5] is not None else "tpl-neutral-studio"
+        res_id = str(row[6]) if row[6] is not None else None
+        quoted = int(row[7])
+        attempts = int(row[8]) + 1
+        simulate_failure = bool(row[9])
+        org_id = str(row[10]) if row[10] is not None else None
+
+        now_start = _utc_now()
+        lease_exp = (datetime.now(UTC) + timedelta(seconds=60)).isoformat().replace("+00:00", "Z")
+
+        def _claim() -> None:
+            self.conn.execute(
+                """
+                UPDATE processing_jobs
+                SET status = 'running', attempts = ?, lease_owner = 'autostudio-worker-local',
+                    lease_expires_at = ?, heartbeat_at = ?, progress_pct = 35, updated_at = ?
+                WHERE id = ?
+                """,
+                (attempts, lease_exp, now_start, now_start, job_id),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_claim)
+
+        if simulate_failure:
+            self._fail_and_refund_job(job_id, res_id, quoted)
+            return self._load_job(job_id)
+
+        asset_row = self.conn.execute(
+            """
+            SELECT storage_key, plate_detected, plate_bbox_json
+            FROM media_assets
+            WHERE id = ?
+            """,
+            (asset_id,),
+        ).fetchone()
+        raw_bytes = self.storage.get_bytes(str(asset_row[0])) if asset_row else None
+        if asset_row is None or raw_bytes is None:
+            self._fail_and_refund_job(
+                job_id,
+                res_id,
+                quoted,
+                error_code="source_binary_missing",
+                error_message="Original private image could not be loaded; credits refunded.",
+            )
+            return self._load_job(job_id)
+
+        plate_detected = bool(asset_row[1])
+        plate_bbox: tuple[float, float, float, float] | None = None
+        if asset_row[2]:
+            coords = json.loads(str(asset_row[2]))
+            if len(coords) == 4:
+                plate_bbox = (
+                    float(coords[0]),
+                    float(coords[1]),
+                    float(coords[2]),
+                    float(coords[3]),
+                )
+
+        if job_type == "anonymize_original":
+            processed = create_public_anonymized_original(
+                raw_bytes, plate_detected=plate_detected, plate_bbox=plate_bbox
+            )
+            version_kind = "public_original_anonymized"
+            out_key = f"private/drafts/{draft_id}/{asset_id}/anonymized_{job_id}.webp"
+            tpl_ref = None
+        else:
+            tpl_row = self.conn.execute(
+                """
+                SELECT slug, name_pt, palette_top_hex, palette_bottom_hex, floor_hex, accent_hex
+                FROM showroom_templates WHERE id = ?
+                """,
+                (tpl_id,),
+            ).fetchone()
+            tpl_spec = ShowroomSpec(
+                slug=str(tpl_row[0]),
+                name_label=str(tpl_row[1]),
+                palette_top_hex=str(tpl_row[2]),
+                palette_bottom_hex=str(tpl_row[3]),
+                floor_hex=str(tpl_row[4]),
+                accent_hex=str(tpl_row[5]),
+            )
+            branding_spec: BrandingSpec | None = None
+            if org_id:
+                b_row = self.conn.execute(
+                    """
+                    SELECT brand_label, primary_color_hex, accent_color_hex
+                    FROM showroom_branding WHERE organization_id = ?
+                    """,
+                    (org_id,),
+                ).fetchone()
+                if b_row is not None:
+                    branding_spec = BrandingSpec(
+                        brand_label=str(b_row[0]),
+                        primary_color_hex=str(b_row[1]),
+                        accent_color_hex=str(b_row[2]),
+                    )
+            processed = compose_virtual_showroom(
+                raw_bytes,
+                tpl_spec,
+                plate_detected=plate_detected,
+                plate_bbox=plate_bbox,
+                branding=branding_spec,
+            )
+            version_kind = "showroom_virtual"
+            out_key = f"private/drafts/{draft_id}/{asset_id}/showroom_{job_id}.webp"
+            tpl_ref = tpl_id
+
+        self.storage.put_bytes(
+            storage_key=out_key,
+            storage_scope="private",
+            mime_type=processed.mime_type,
+            content=processed.output_bytes,
+        )
+
+        version_id = str(uuid4())
+        now_done = _utc_now()
+
+        def _settle_and_complete() -> None:
+            self.conn.execute(
+                """
+                INSERT INTO media_versions (
+                    id, media_asset_id, version_kind, template_id, job_id, storage_scope,
+                    storage_key, mime_type, byte_size, width_px, height_px, sha256_hash,
+                    is_virtual_environment, plate_anonymized, vehicle_preservation_score,
+                    approval_status, approved_by_user_id, approved_at, created_at
+                ) VALUES (?, ?, ?, ?, ?, 'private', ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                          'pending_approval', NULL, NULL, ?)
+                """,
+                (
+                    version_id,
+                    asset_id,
+                    version_kind,
+                    tpl_ref,
+                    job_id,
+                    out_key,
+                    processed.mime_type,
+                    processed.byte_size,
+                    processed.width_px,
+                    processed.height_px,
+                    processed.sha256_hash,
+                    1 if processed.is_virtual_environment else 0,
+                    1 if processed.plate_anonymized else 0,
+                    processed.vehicle_preservation_score,
+                    now_done,
+                ),
+            )
+            if res_id:
+                res_row = self.conn.execute(
+                    "SELECT account_id, status FROM credit_reservations WHERE id = ?",
+                    (res_id,),
+                ).fetchone()
+                if res_row is not None and str(res_row[1]) == "reserved":
+                    acct_id = str(res_row[0])
+                    acct_row = self.conn.execute(
+                        "SELECT available_credits, reserved_credits FROM credit_accounts "
+                        "WHERE id = ?",
+                        (acct_id,),
+                    ).fetchone()
+                    avail = int(acct_row[0])
+                    new_resvd = max(0, int(acct_row[1]) - quoted)
+                    self.conn.execute(
+                        """
+                        UPDATE credit_accounts
+                        SET reserved_credits = ?, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (new_resvd, now_done, acct_id),
+                    )
+                    self.conn.execute(
+                        """
+                        UPDATE credit_reservations
+                        SET status = 'settled', resolved_at = ?
+                        WHERE id = ?
+                        """,
+                        (now_done, res_id),
+                    )
+                    self.conn.execute(
+                        """
+                        INSERT INTO credit_ledger (
+                            id, account_id, reservation_id, entry_type,
+                            delta_available, delta_reserved,
+                            balance_available_after, balance_reserved_after,
+                            idempotency_key, description, created_at
+                        ) VALUES (?, ?, ?, 'debit_confirm', 0, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            str(uuid4()),
+                            acct_id,
+                            res_id,
+                            -quoted,
+                            avail,
+                            new_resvd,
+                            f"ledger:debit:{job_id}",
+                            f"Débito confirmado ({job_type}) job {job_id[:8]}",
+                            now_done,
+                        ),
+                    )
+            self.conn.execute(
+                """
+                UPDATE processing_jobs
+                SET status = 'succeeded', progress_pct = 100, result_version_id = ?,
+                    updated_at = ?, completed_at = ?
+                WHERE id = ?
+                """,
+                (version_id, now_done, now_done, job_id),
+            )
+            prev_status = str(draft[5])
+            if prev_status == "draft":
+                self.conn.execute(
+                    "UPDATE listing_drafts SET status = 'in_preparation', updated_at = ? "
+                    "WHERE id = ?",
+                    (now_done, draft_id),
+                )
+                self._record_status_history(
+                    draft_id,
+                    prev_status,
+                    "in_preparation",
+                    user_id,
+                    "showroom_processing_succeeded",
+                )
+            self.conn.commit()
+
+        run_with_lock_retry(_settle_and_complete)
+        return self._load_job(job_id)
+
+    def _fail_and_refund_job(
+        self,
+        job_id: str,
+        res_id: str | None,
+        quoted: int,
+        *,
+        error_code: str = "simulated_worker_failure",
+        error_message: str = "Simulated technical failure; reserved sandbox credits refunded.",
+    ) -> None:
+        now = _utc_now()
+
+        def _refund() -> None:
+            if res_id:
+                res_row = self.conn.execute(
+                    "SELECT account_id, status FROM credit_reservations WHERE id = ?",
+                    (res_id,),
+                ).fetchone()
+                if res_row is not None and str(res_row[1]) == "reserved":
+                    acct_id = str(res_row[0])
+                    acct_row = self.conn.execute(
+                        "SELECT available_credits, reserved_credits FROM credit_accounts "
+                        "WHERE id = ?",
+                        (acct_id,),
+                    ).fetchone()
+                    new_avail = int(acct_row[0]) + quoted
+                    new_resvd = max(0, int(acct_row[1]) - quoted)
+                    self.conn.execute(
+                        """
+                        UPDATE credit_accounts
+                        SET available_credits = ?, reserved_credits = ?, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (new_avail, new_resvd, now, acct_id),
+                    )
+                    self.conn.execute(
+                        """
+                        UPDATE credit_reservations
+                        SET status = 'released', resolved_at = ?
+                        WHERE id = ?
+                        """,
+                        (now, res_id),
+                    )
+                    self.conn.execute(
+                        """
+                        INSERT INTO credit_ledger (
+                            id, account_id, reservation_id, entry_type,
+                            delta_available, delta_reserved,
+                            balance_available_after, balance_reserved_after,
+                            idempotency_key, description, created_at
+                        ) VALUES (?, ?, ?, 'refund_release', ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            str(uuid4()),
+                            acct_id,
+                            res_id,
+                            quoted,
+                            -quoted,
+                            new_avail,
+                            new_resvd,
+                            f"ledger:refund:{job_id}",
+                            f"Restituição integral por falha técnica job {job_id[:8]}",
+                            now,
+                        ),
+                    )
+            self.conn.execute(
+                """
+                UPDATE processing_jobs
+                SET status = 'failed', progress_pct = 0, error_code = ?,
+                    error_message_sanitized = ?, updated_at = ?, completed_at = ?
+                WHERE id = ?
+                """,
+                (error_code, error_message, now, now, job_id),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_refund)
+
+    def approve_media_versions(
+        self, user_id: str, payload: MediaApprovalRequest
+    ) -> list[ApprovalRecordRead]:
+        draft = self._assert_draft_access(payload.draft_id, user_id)
+        placeholders = ", ".join("?" for _ in payload.media_version_ids)
+        rows = self.conn.execute(
+            f"""
+            SELECT v.id, v.version_kind
+            FROM media_versions v
+            JOIN media_assets a ON a.id = v.media_asset_id
+            WHERE a.draft_id = ? AND v.id IN ({placeholders})
+            """,
+            (payload.draft_id, *payload.media_version_ids),
+        ).fetchall()
+        found_map = {str(r[0]): str(r[1]) for r in rows}
+        if len(found_map) != len(set(payload.media_version_ids)):
+            raise ResourceNotFoundError("One or more media versions do not belong to this draft.")
+
+        for vid, kind in found_map.items():
+            if kind == "original_private":
+                raise BusinessRuleError(
+                    f"Version {vid} is original_private and cannot be approved for public exposure."
+                )
+
+        now = _utc_now()
+        next_scope = "public_approved" if payload.decision == "approved" else "private"
+        created_records: list[ApprovalRecordRead] = []
+
+        def _apply_approvals() -> None:
+            for vid in dict.fromkeys(payload.media_version_ids):
+                app_id = str(uuid4())
+                self.conn.execute(
+                    """
+                    UPDATE media_versions
+                    SET approval_status = ?, storage_scope = ?,
+                        approved_by_user_id = ?, approved_at = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        payload.decision,
+                        next_scope,
+                        user_id if payload.decision == "approved" else None,
+                        now if payload.decision == "approved" else None,
+                        vid,
+                    ),
+                )
+                self.conn.execute(
+                    """
+                    INSERT INTO approvals (
+                        id, draft_id, media_version_id, actor_user_id, decision, notes, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (app_id, payload.draft_id, vid, user_id, payload.decision, payload.notes, now),
+                )
+                created_records.append(
+                    ApprovalRecordRead(
+                        id=app_id,
+                        draftId=payload.draft_id,
+                        mediaVersionId=vid,
+                        decision=payload.decision,
+                        notes=payload.notes,
+                        createdAt=now,
+                    )
+                )
+
+            if payload.decision == "approved":
+                open_mod = self.conn.execute(
+                    """
+                    SELECT COUNT(*) FROM moderation_cases
+                    WHERE draft_id = ? AND status IN ('open', 'split_suggested', 'rejected')
+                    """,
+                    (payload.draft_id,),
+                ).fetchone()
+                prev_status = str(draft[5])
+                if open_mod and int(open_mod[0]) == 0 and prev_status != "ready":
+                    self.conn.execute(
+                        "UPDATE listing_drafts SET status = 'ready', updated_at = ? WHERE id = ?",
+                        (now, payload.draft_id),
+                    )
+                    self._record_status_history(
+                        payload.draft_id,
+                        prev_status,
+                        "ready",
+                        user_id,
+                        "media_versions_approved",
+                    )
+            self.conn.commit()
+
+        run_with_lock_retry(_apply_approvals)
+        return created_records
+
+    def list_moderation_cases(
+        self, user_id: str, draft_id: str | None = None
+    ) -> list[ModerationCaseRead]:
+        is_admin = self._is_admin(user_id)
+        if draft_id is not None:
+            self._assert_draft_access(draft_id, user_id)
+            rows = self.conn.execute(
+                """
+                SELECT id, draft_id, media_asset_id, case_type, severity, status,
+                       summary, suggested_action, review_notes, created_at, updated_at
+                FROM moderation_cases
+                WHERE draft_id = ?
+                ORDER BY created_at DESC
+                """,
+                (draft_id,),
+            ).fetchall()
+        elif is_admin:
+            rows = self.conn.execute(
+                """
+                SELECT id, draft_id, media_asset_id, case_type, severity, status,
+                       summary, suggested_action, review_notes, created_at, updated_at
+                FROM moderation_cases
+                ORDER BY created_at DESC
+                """
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                """
+                SELECT c.id, c.draft_id, c.media_asset_id, c.case_type, c.severity, c.status,
+                       c.summary, c.suggested_action, c.review_notes, c.created_at, c.updated_at
+                FROM moderation_cases c
+                JOIN listing_drafts d ON d.id = c.draft_id
+                LEFT JOIN memberships m
+                  ON m.organization_id = d.organization_id
+                 AND m.user_id = ? AND m.status = 'active'
+                WHERE d.owner_user_id = ? OR m.user_id IS NOT NULL
+                ORDER BY c.created_at DESC
+                """,
+                (user_id, user_id),
+            ).fetchall()
+
+        return [
+            ModerationCaseRead(
+                id=str(r[0]),
+                draftId=str(r[1]),
+                mediaAssetId=str(r[2]) if r[2] is not None else None,
+                caseType=str(r[3]),
+                severity=str(r[4]),
+                status=str(r[5]),
+                summary=str(r[6]),
+                suggestedAction=str(r[7]),
+                reviewNotes=str(r[8]) if r[8] is not None else None,
+                createdAt=str(r[9]),
+                updatedAt=str(r[10]),
+            )
+            for r in rows
+        ]
+
+    def review_moderation_case(
+        self, user_id: str, case_id: str, payload: ModerationReviewRequest
+    ) -> ModerationCaseRead:
+        IdentityRepository(self.conn)._require_admin(user_id)
+        row = self.conn.execute(
+            """
+            SELECT id, draft_id, media_asset_id, case_type, severity, status,
+                   summary, suggested_action, created_at
+            FROM moderation_cases
+            WHERE id = ?
+            """,
+            (case_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("Moderation case not found.")
+
+        draft_id = str(row[1])
+        asset_id = str(row[2]) if row[2] is not None else None
+        now = _utc_now()
+
+        def _review() -> None:
+            self.conn.execute(
+                """
+                UPDATE moderation_cases
+                SET status = ?, reviewed_by_user_id = ?, review_notes = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (payload.decision, user_id, payload.review_notes.strip(), now, case_id),
+            )
+            if asset_id:
+                asset_mod = "rejected" if payload.decision == "rejected" else "approved"
+                self.conn.execute(
+                    "UPDATE media_assets SET moderation_status = ?, updated_at = ? WHERE id = ?",
+                    (asset_mod, now, asset_id),
+                )
+            draft_row = self.conn.execute(
+                "SELECT status FROM listing_drafts WHERE id = ?", (draft_id,)
+            ).fetchone()
+            prev_status = str(draft_row[0]) if draft_row else "under_review"
+            next_status = "blocked" if payload.decision == "rejected" else "in_preparation"
+            self.conn.execute(
+                "UPDATE listing_drafts SET status = ?, updated_at = ? WHERE id = ?",
+                (next_status, now, draft_id),
+            )
+            self._record_status_history(
+                draft_id,
+                prev_status,
+                next_status,
+                user_id,
+                f"moderation_case_{payload.decision}",
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_review)
+        return ModerationCaseRead(
+            id=str(row[0]),
+            draftId=draft_id,
+            mediaAssetId=asset_id,
+            caseType=str(row[3]),
+            severity=str(row[4]),
+            status=payload.decision,
+            summary=str(row[6]),
+            suggestedAction=str(row[7]),
+            reviewNotes=payload.review_notes.strip(),
+            createdAt=str(row[8]),
+            updatedAt=now,
+        )
+
+    def generate_presale_report(self, user_id: str, draft_id: str) -> PresaleReportRead:
+        draft = self._assert_draft_access(draft_id, user_id)
+        veh_row = self.conn.execute(
+            """
+            SELECT configuration_id, current_odometer_km, sale_country_code, exterior_color
+            FROM vehicles WHERE id = ?
+            """,
+            (str(draft[1]),),
+        ).fetchone()
+        uploaded_steps = {
+            str(r[0])
+            for r in self.conn.execute(
+                """
+                SELECT DISTINCT capture_step_code FROM media_assets
+                WHERE draft_id = ? AND upload_status = 'uploaded'
+                """,
+                (draft_id,),
+            ).fetchall()
+        }
+        required_total = sum(1 for s in PHOTO_CAPTURE_STEPS if s["is_required"])
+        required_covered = sum(
+            1 for s in PHOTO_CAPTURE_STEPS if s["is_required"] and s["code"] in uploaded_steps
+        )
+        photo_pct = int(round((required_covered / max(1, required_total)) * 100))
+
+        completeness = int(round(photo_pct * 0.5))
+        if veh_row and veh_row[0]:
+            completeness += 20
+        if veh_row and veh_row[1] is not None:
+            completeness += 15
+        if draft[6] is not None:
+            completeness += 15
+
+        ver_row = self.conn.execute(
+            "SELECT COALESCE(MAX(version_number), 0) FROM presale_reports WHERE draft_id = ?",
+            (draft_id,),
+        ).fetchone()
+        version_number = int(ver_row[0]) + 1 if ver_row else 1
+
+        report_id = str(uuid4())
+        now = _utc_now()
+        region_label = f"{veh_row[2]}-synthetic-pilot" if veh_row else "BR-synthetic-pilot"
+        disclaimer = (
+            "Relatório informativo de pré-venda AutoStudio. Não constitui diagnóstico mecânico "
+            "por imagem; melhorias estéticas sugeridas são opcionais e não condicionam publicação."
+        )
+
+        missing_required = [
+            str(s["title_pt"])
+            for s in PHOTO_CAPTURE_STEPS
+            if s["is_required"] and s["code"] not in uploaded_steps
+        ]
+        recs: list[tuple[str, str, str, str, str, str]] = []
+        if missing_required:
+            sample_missing = ", ".join(missing_required[:4])
+            recs.append(
+                (
+                    "photos_coverage",
+                    "high",
+                    "Completar ângulos guiados obrigatórios",
+                    f"Faltam {len(missing_required)} passos fotográficos ({sample_missing}).",
+                    f"required_steps:{required_covered}/{required_total}",
+                    "autostudio_capture",
+                )
+            )
+        if not veh_row or veh_row[1] is None:
+            recs.append(
+                (
+                    "odometer_documentation",
+                    "medium",
+                    "Informar quilometragem e foto do odômetro",
+                    "Aumenta transparência técnica e pontuação de qualidade sem inventar dados.",
+                    "vehicle.current_odometer_km=null",
+                    "passport_update",
+                )
+            )
+        recs.append(
+            (
+                "interior_detailing",
+                "low",
+                "Higienização interna opcional (estética)",
+                "Sugestão opcional pré-sessão; pode dispensar sem bloquear o anúncio.",
+                "presale_checklist:interior_appearance",
+                "workshop_detailing",
+            )
+        )
+        recs.append(
+            (
+                "tires_inspection",
+                "medium",
+                "Verificação visual e registro de pneus",
+                "Fotografar sulcos e verificar desgaste presencialmente antes de ofertas.",
+                "capture_step:wheels_tires",
+                "workshop_tires",
+            )
+        )
+
+        rec_models: list[PresaleRecommendationRead] = []
+
+        def _persist() -> None:
+            self.conn.execute(
+                """
+                INSERT INTO presale_reports (
+                    id, draft_id, version_number, completeness_score, photo_coverage_pct,
+                    price_guidance_status, price_min_minor, price_max_minor, price_avg_minor,
+                    price_median_minor, price_sample_size, price_currency_code,
+                    price_region_label, price_observed_at, disclaimer_text, created_at
+                ) VALUES (?, ?, ?, ?, ?, 'insufficient_sample', NULL, NULL, NULL, NULL,
+                          0, ?, ?, ?, ?, ?)
+                """,
+                (
+                    report_id,
+                    draft_id,
+                    version_number,
+                    min(100, completeness),
+                    photo_pct,
+                    str(draft[7]),
+                    region_label,
+                    now,
+                    disclaimer,
+                    now,
+                ),
+            )
+            for cat, prio, title, desc, ev_ref, svc_type in recs:
+                rec_id = str(uuid4())
+                self.conn.execute(
+                    """
+                    INSERT INTO presale_recommendations (
+                        id, report_id, category, priority, title, description,
+                        evidence_ref, service_link_type, is_optional, status, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending', ?)
+                    """,
+                    (rec_id, report_id, cat, prio, title, desc, ev_ref, svc_type, now),
+                )
+                rec_models.append(
+                    PresaleRecommendationRead(
+                        id=rec_id,
+                        reportId=report_id,
+                        category=cat,
+                        priority=prio,
+                        title=title,
+                        description=desc,
+                        evidenceRef=ev_ref,
+                        serviceLinkType=svc_type,
+                        isOptional=True,
+                        status="pending",
+                        updatedAt=now,
+                    )
+                )
+            prev_status = str(draft[5])
+            if prev_status in ("draft", "in_preparation"):
+                self.conn.execute(
+                    "UPDATE listing_drafts SET status = 'report_available', updated_at = ? "
+                    "WHERE id = ?",
+                    (now, draft_id),
+                )
+                self._record_status_history(
+                    draft_id,
+                    prev_status,
+                    "report_available",
+                    user_id,
+                    "presale_report_generated",
+                )
+            self.conn.commit()
+
+        run_with_lock_retry(_persist)
+        return PresaleReportRead(
+            id=report_id,
+            draftId=draft_id,
+            versionNumber=version_number,
+            completenessScore=min(100, completeness),
+            photoCoveragePct=photo_pct,
+            priceGuidanceStatus="insufficient_sample",
+            priceMinMinor=None,
+            priceMaxMinor=None,
+            priceAvgMinor=None,
+            priceMedianMinor=None,
+            priceSampleSize=0,
+            priceCurrencyCode=str(draft[7]),
+            priceRegionLabel=region_label,
+            priceObservedAt=now,
+            disclaimerText=disclaimer,
+            recommendations=rec_models,
+            createdAt=now,
+        )
+
+    def update_presale_recommendation(
+        self, user_id: str, rec_id: str, payload: PresaleRecommendationUpdateRequest
+    ) -> PresaleRecommendationRead:
+        row = self.conn.execute(
+            """
+            SELECT rc.id, rc.report_id, rp.draft_id, rc.category, rc.priority,
+                   rc.title, rc.description, rc.evidence_ref, rc.service_link_type, rc.is_optional
+            FROM presale_recommendations rc
+            JOIN presale_reports rp ON rp.id = rc.report_id
+            WHERE rc.id = ?
+            """,
+            (rec_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("Pre-sale recommendation not found.")
+
+        self._assert_draft_access(str(row[2]), user_id)
+        now = _utc_now()
+
+        def _update() -> None:
+            self.conn.execute(
+                "UPDATE presale_recommendations SET status = ?, updated_at = ? WHERE id = ?",
+                (payload.status, now, rec_id),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_update)
+        return PresaleRecommendationRead(
+            id=str(row[0]),
+            reportId=str(row[1]),
+            category=str(row[3]),
+            priority=str(row[4]),
+            title=str(row[5]),
+            description=str(row[6]),
+            evidenceRef=str(row[7]),
+            serviceLinkType=str(row[8]),
+            isOptional=bool(row[9]),
+            status=payload.status,
+            updatedAt=now,
+        )
+
+    def get_draft_detail(self, user_id: str, draft_id: str) -> DraftDetailRead:
+        draft_row = self._assert_draft_access(draft_id, user_id)
+        asset_ids = [
+            str(r[0])
+            for r in self.conn.execute(
+                "SELECT id FROM media_assets WHERE draft_id = ? ORDER BY created_at ASC",
+                (draft_id,),
+            ).fetchall()
+        ]
+        assets = [self._load_media_asset(aid) for aid in asset_ids]
+        job_rows = self.conn.execute(
+            """
+            SELECT id, draft_id, media_asset_id, job_type, status, idempotency_key,
+                   template_id, reservation_id, quoted_credits, attempts, progress_pct,
+                   simulate_failure, error_code, error_message_sanitized, result_version_id,
+                   created_at, completed_at
+            FROM processing_jobs
+            WHERE draft_id = ?
+            ORDER BY created_at DESC, rowid DESC
+            """,
+            (draft_id,),
+        ).fetchall()
+        jobs = [self._row_to_job(tuple(r)) for r in job_rows]
+        mod_cases = self.list_moderation_cases(user_id, draft_id=draft_id)
+        app_rows = self.conn.execute(
+            """
+            SELECT id, draft_id, media_version_id, decision, notes, created_at
+            FROM approvals
+            WHERE draft_id = ?
+            ORDER BY created_at DESC
+            """,
+            (draft_id,),
+        ).fetchall()
+        approvals = [
+            ApprovalRecordRead(
+                id=str(r[0]),
+                draftId=str(r[1]),
+                mediaVersionId=str(r[2]),
+                decision=str(r[3]),
+                notes=str(r[4]) if r[4] is not None else None,
+                createdAt=str(r[5]),
+            )
+            for r in app_rows
+        ]
+        hist_rows = self.conn.execute(
+            """
+            SELECT id, from_status, to_status, reason, created_at
+            FROM listing_draft_status_history
+            WHERE draft_id = ?
+            ORDER BY created_at DESC, rowid DESC
+            """,
+            (draft_id,),
+        ).fetchall()
+        history = [
+            DraftStatusHistoryRead(
+                id=str(r[0]),
+                fromStatus=str(r[1]) if r[1] is not None else None,
+                toStatus=str(r[2]),
+                reason=str(r[3]),
+                createdAt=str(r[4]),
+            )
+            for r in hist_rows
+        ]
+
+        rp_row = self.conn.execute(
+            """
+            SELECT id, draft_id, version_number, completeness_score, photo_coverage_pct,
+                   price_guidance_status, price_min_minor, price_max_minor, price_avg_minor,
+                   price_median_minor, price_sample_size, price_currency_code,
+                   price_region_label, price_observed_at, disclaimer_text, created_at
+            FROM presale_reports
+            WHERE draft_id = ?
+            ORDER BY version_number DESC
+            LIMIT 1
+            """,
+            (draft_id,),
+        ).fetchone()
+        latest_report: PresaleReportRead | None = None
+        if rp_row is not None:
+            rec_rows = self.conn.execute(
+                """
+                SELECT id, report_id, category, priority, title, description,
+                       evidence_ref, service_link_type, is_optional, status, updated_at
+                FROM presale_recommendations
+                WHERE report_id = ?
+                ORDER BY rowid ASC
+                """,
+                (str(rp_row[0]),),
+            ).fetchall()
+            latest_report = PresaleReportRead(
+                id=str(rp_row[0]),
+                draftId=str(rp_row[1]),
+                versionNumber=int(rp_row[2]),
+                completenessScore=int(rp_row[3]),
+                photoCoveragePct=int(rp_row[4]),
+                priceGuidanceStatus=str(rp_row[5]),
+                priceMinMinor=int(rp_row[6]) if rp_row[6] is not None else None,
+                priceMaxMinor=int(rp_row[7]) if rp_row[7] is not None else None,
+                priceAvgMinor=int(rp_row[8]) if rp_row[8] is not None else None,
+                priceMedianMinor=int(rp_row[9]) if rp_row[9] is not None else None,
+                priceSampleSize=int(rp_row[10]),
+                priceCurrencyCode=str(rp_row[11]),
+                priceRegionLabel=str(rp_row[12]),
+                priceObservedAt=str(rp_row[13]),
+                disclaimerText=str(rp_row[14]),
+                recommendations=[
+                    PresaleRecommendationRead(
+                        id=str(rc[0]),
+                        reportId=str(rc[1]),
+                        category=str(rc[2]),
+                        priority=str(rc[3]),
+                        title=str(rc[4]),
+                        description=str(rc[5]),
+                        evidenceRef=str(rc[6]),
+                        serviceLinkType=str(rc[7]),
+                        isOptional=bool(rc[8]),
+                        status=str(rc[9]),
+                        updatedAt=str(rc[10]),
+                    )
+                    for rc in rec_rows
+                ],
+                createdAt=str(rp_row[15]),
+            )
+
+        return DraftDetailRead(
+            draft=self._row_to_draft_summary(draft_row),
+            assets=assets,
+            jobs=jobs,
+            moderationCases=mod_cases,
+            approvals=approvals,
+            latestPresaleReport=latest_report,
+            statusHistory=history,
+        )

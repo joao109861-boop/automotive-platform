@@ -75,6 +75,7 @@
     "permissionsTitle": "Permissões Autorizadas no Servidor",
     "entitlementStatusLabel": "Estado do Entitlement",
     "branchesCountLabel": "Filiais vinculadas",
+    "vehiclesShortcut": "Minhas Unidades",
     "profiles": {
       "buyer": "Comprador",
       "private_seller": "Vendedor Particular",
@@ -305,5 +306,34 @@
       "disabled": "Bloqueadas (false)",
       "enabled": "Ativas"
     }
+  },
+  "autostudio": {
+    "badge": "Etapa 05 — AutoStudio & Preparação Comercial",
+    "title": "AutoStudio · Fotos Guiadas, Showroom Virtual e Pré-Venda",
+    "subtitle": "Capture ou envie fotos preservando 100% da carroceria real, oculte placas nas versões públicas, componha cenários sob orçamento sandbox transparente e gere seu relatório informativo pré-venda.",
+    "sandboxNotice": "Ambiente sandbox da Etapa 05: créditos e processamento local sem cobrança real; publicação direta permanece bloqueada até a Etapa 06.",
+    "openStudioBtn": "Abrir AutoStudio",
+    "createDraftTitle": "1. Rascunho de Anúncio (Auto-Save)",
+    "draftTitleLabel": "Título do rascunho",
+    "vehicleLabel": "Unidade física vinculada",
+    "priceLabel": "Preço pretendido (opcional, em centavos/guaranis)",
+    "createDraftBtn": "Criar rascunho no AutoStudio",
+    "captureTitle": "2. Fotos Guiadas (16 passos) & Upload Privado",
+    "stepLabel": "Passo fotográfico",
+    "plateToggle": "Placa visível (ocultar com placa AutoPlatform nas versões públicas)",
+    "multiVehicleToggle": "Simular 2 veículos à venda na foto (teste de moderação)",
+    "uploadBtn": "Enviar foto para cofre privado",
+    "showroomTitle": "3. Cenário Virtual & Orçamento Explícito (Créditos Sandbox)",
+    "quoteBtn": "Consultar orçamento (créditos)",
+    "runShowroomBtn": "Confirmar reserva e gerar Showroom",
+    "simulateFailureBtn": "Testar falha técnica (restituição)",
+    "comparatorTitle": "4. Comparação Antes / Depois & Aprovação do Anunciante",
+    "approveBtn": "Aprovar versão",
+    "approveAllBtn": "Aprovar pendentes em lote",
+    "rejectBtn": "Rejeitar",
+    "moderationTitle": "5. Moderação Visual & Integridade",
+    "presaleTitle": "6. Relatório Pré-Venda F1",
+    "generateReportBtn": "Gerar relatório pré-venda",
+    "creditsTitle": "Carteira Sandbox & Ledger"
   }
 }

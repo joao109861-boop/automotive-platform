@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
+## [0.5.0] — 2026-12-12 — Etapa 05: AutoStudio (Fotos, Showroom Virtual, Créditos Sandbox e Pré-Venda)
+
+### Adicionado
+- Schema Drizzle incremental (`0003_noisy_swordsman.sql`, total 47 tabelas): `showroom_templates`, `showroom_branding`, `photo_capture_steps`, `listing_drafts`, `listing_draft_status_history`, `media_blobs`, `media_assets`, `credit_accounts`, `credit_reservations`, `credit_ledger`, `processing_jobs`, `media_versions`, `moderation_cases`, `approvals`, `presale_reports`, `presale_recommendations`.
+- Engine determinístico com `pillow==11.3.0` (`apps/api/app/modules/autostudio/pipeline.py` re-exportado em `services/media-worker-python/worker/processor.py`): validação de magic bytes, remoção integral de EXIF, placa digital publicitária na região detectada e composição em 9 cenários showroom com preservação de pixels do veículo (`>= 99.5%`) e selo `"Ambiente virtual"`.
+- Módulo FastAPI `app/modules/autostudio` com uploads assinados HMAC, isolamento `original_private` vs `public_approved`, reserva atômica e idempotência de créditos sandbox com restituição em falha técnica simulada, moderação multi-veículo (`split_suggested`) e relatório pré-venda F1 sem diagnóstico mecânico automático.
+- Página `/app/autostudio`, 11 rotas BFF `/api/autostudio/*`, traduções `pt-BR`/`es-PY` e suítes `test_autostudio.py`, `test_processor.py` e `tests/e2e/autostudio.spec.ts` com evidências em `docs/evidence/etapa-05/`.
+
 ## [0.4.1] — 2026-12-12 — Integração Remota Técnica (GitHub + Turso Cloud `dev` + Vercel Preview)
 
 ### Alterado / Validado

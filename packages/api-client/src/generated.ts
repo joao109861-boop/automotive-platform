@@ -314,6 +314,297 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/showrooms/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Showroom Templates */
+        get: operations["list_showroom_templates_api_v1_showrooms_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/showrooms/branding/{org_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upsert Showroom Branding */
+        put: operations["upsert_showroom_branding_api_v1_showrooms_branding__org_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/capture-steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Media Capture Steps */
+        get: operations["list_media_capture_steps_api_v1_media_capture_steps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credits/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Credit Account */
+        get: operations["read_credit_account_api_v1_credits_account_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/autostudio/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Autostudio Drafts */
+        get: operations["list_autostudio_drafts_api_v1_autostudio_drafts_get"];
+        put?: never;
+        /** Create Autostudio Draft */
+        post: operations["create_autostudio_draft_api_v1_autostudio_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/autostudio/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Autostudio Draft */
+        get: operations["get_autostudio_draft_api_v1_autostudio_drafts__draft_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Autostudio Draft */
+        patch: operations["update_autostudio_draft_api_v1_autostudio_drafts__draft_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/media/upload-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Media Upload Session */
+        post: operations["create_media_upload_session_api_v1_media_upload_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/uploads/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Media Binary */
+        post: operations["upload_media_binary_api_v1_media_uploads__asset_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/versions/{version_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Media Version Content */
+        get: operations["get_media_version_content_api_v1_media_versions__version_id__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quote Autostudio Job */
+        post: operations["quote_autostudio_job_api_v1_jobs_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Autostudio Job */
+        post: operations["create_autostudio_job_api_v1_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Autostudio Job */
+        post: operations["run_autostudio_job_api_v1_jobs__job_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Autostudio Media */
+        post: operations["approve_autostudio_media_api_v1_media_approvals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Moderation Cases */
+        get: operations["list_moderation_cases_api_v1_moderation_cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/cases/{case_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Moderation Case */
+        post: operations["review_moderation_case_api_v1_moderation_cases__case_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/presale/drafts/{draft_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate Presale Report */
+        post: operations["generate_presale_report_api_v1_presale_drafts__draft_id__report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/presale/recommendations/{rec_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Presale Recommendation */
+        patch: operations["update_presale_recommendation_api_v1_presale_recommendations__rec_id__patch"];
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -437,6 +728,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ApprovalRecordRead */
+        ApprovalRecordRead: {
+            /** Id */
+            id: string;
+            /** Draftid */
+            draftId: string;
+            /** Mediaversionid */
+            mediaVersionId: string;
+            /** Decision */
+            decision: string;
+            /** Notes */
+            notes: string | null;
+            /** Createdat */
+            createdAt: string;
+        };
         /** AreaSummaryResponse */
         AreaSummaryResponse: {
             /**
@@ -455,6 +761,28 @@ export interface components {
             organizations?: components["schemas"]["OrganizationRead"][];
             /** Branches */
             branches?: components["schemas"]["BranchRead"][];
+        };
+        /** Body_upload_media_binary_api_v1_media_uploads__asset_id__post */
+        Body_upload_media_binary_api_v1_media_uploads__asset_id__post: {
+            /** Uploadtoken */
+            uploadToken: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Platedetected
+             * @default false
+             */
+            plateDetected: boolean;
+            /** Platebboxjson */
+            plateBboxJson?: string | null;
+            /**
+             * Vehiclesofferedforsale
+             * @default 1
+             */
+            vehiclesOfferedForSale: number;
         };
         /** BranchCreateRequest */
         BranchCreateRequest: {
@@ -653,6 +981,42 @@ export interface components {
             /** Recordedat */
             recordedAt: string;
         };
+        /** CreditAccountRead */
+        CreditAccountRead: {
+            /** Id */
+            id: string;
+            /** Ownertype */
+            ownerType: string;
+            /** Ownerid */
+            ownerId: string;
+            /** Availablecredits */
+            availableCredits: number;
+            /** Reservedcredits */
+            reservedCredits: number;
+            /** Issandbox */
+            isSandbox: boolean;
+            /** Recentledger */
+            recentLedger: components["schemas"]["CreditLedgerEntryRead"][];
+        };
+        /** CreditLedgerEntryRead */
+        CreditLedgerEntryRead: {
+            /** Id */
+            id: string;
+            /** Entrytype */
+            entryType: string;
+            /** Deltaavailable */
+            deltaAvailable: number;
+            /** Deltareserved */
+            deltaReserved: number;
+            /** Balanceavailableafter */
+            balanceAvailableAfter: number;
+            /** Balancereservedafter */
+            balanceReservedAfter: number;
+            /** Description */
+            description: string;
+            /** Createdat */
+            createdAt: string;
+        };
         /** DatabaseHealthResponse */
         DatabaseHealthResponse: {
             /**
@@ -673,6 +1037,102 @@ export interface components {
             probeTablesFound: string[];
             /** Timestamputc */
             timestampUtc: string;
+        };
+        /** DraftCreateRequest */
+        DraftCreateRequest: {
+            /** Vehicleid */
+            vehicleId: string;
+            /** Title */
+            title: string;
+            /** Askingpriceminor */
+            askingPriceMinor?: number | null;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Selectedtemplateid */
+            selectedTemplateId?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** DraftDetailRead */
+        DraftDetailRead: {
+            draft: components["schemas"]["DraftSummaryRead"];
+            /** Assets */
+            assets: components["schemas"]["MediaAssetRead"][];
+            /** Jobs */
+            jobs: components["schemas"]["ProcessingJobRead"][];
+            /** Moderationcases */
+            moderationCases: components["schemas"]["ModerationCaseRead"][];
+            /** Approvals */
+            approvals: components["schemas"]["ApprovalRecordRead"][];
+            latestPresaleReport: components["schemas"]["PresaleReportRead"] | null;
+            /** Statushistory */
+            statusHistory: components["schemas"]["DraftStatusHistoryRead"][];
+        };
+        /** DraftStatusHistoryRead */
+        DraftStatusHistoryRead: {
+            /** Id */
+            id: string;
+            /** Fromstatus */
+            fromStatus: string | null;
+            /** Tostatus */
+            toStatus: string;
+            /** Reason */
+            reason: string;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** DraftSummaryRead */
+        DraftSummaryRead: {
+            /** Id */
+            id: string;
+            /** Vehicleid */
+            vehicleId: string;
+            /** Owneruserid */
+            ownerUserId: string;
+            /** Organizationid */
+            organizationId: string | null;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Askingpriceminor */
+            askingPriceMinor: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Selectedtemplateid */
+            selectedTemplateId: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Autosavedat */
+            autoSavedAt: string;
+            /** Createdat */
+            createdAt: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** DraftUpdateRequest */
+        DraftUpdateRequest: {
+            /** Title */
+            title?: string | null;
+            /** Askingpriceminor */
+            askingPriceMinor?: number | null;
+            /** Currencycode */
+            currencyCode?: ("BRL" | "PYG" | "USD") | null;
+            /** Selectedtemplateid */
+            selectedTemplateId?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Transitionreason */
+            transitionReason?: string | null;
         };
         /** EntitlementRead */
         EntitlementRead: {
@@ -815,6 +1275,43 @@ export interface components {
             /** Consents */
             consents: components["schemas"]["ConsentRead"][];
         };
+        /** JobQuoteRead */
+        JobQuoteRead: {
+            /** Jobtype */
+            jobType: string;
+            /** Templateid */
+            templateId: string | null;
+            /** Quotedcredits */
+            quotedCredits: number;
+            /** Availablecredits */
+            availableCredits: number;
+            /** Reservedcredits */
+            reservedCredits: number;
+            /** Sufficient */
+            sufficient: boolean;
+            /** Issandbox */
+            isSandbox: boolean;
+            /** Notice */
+            notice: string;
+        };
+        /** JobQuoteRequest */
+        JobQuoteRequest: {
+            /** Draftid */
+            draftId: string;
+            /** Mediaassetid */
+            mediaAssetId: string;
+            /**
+             * Jobtype
+             * @default showroom_compose
+             * @enum {string}
+             */
+            jobType: "anonymize_original" | "showroom_compose";
+            /**
+             * Templateid
+             * @default tpl-neutral-studio
+             */
+            templateId: string | null;
+        };
         /** JwksCheckResponse */
         JwksCheckResponse: {
             /** Authenticated */
@@ -854,6 +1351,94 @@ export interface components {
             /** Unitsystem */
             unitSystem: string;
         };
+        /** MediaApprovalRequest */
+        MediaApprovalRequest: {
+            /** Draftid */
+            draftId: string;
+            /** Mediaversionids */
+            mediaVersionIds: string[];
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "rejected";
+            /** Notes */
+            notes?: string | null;
+        };
+        /** MediaAssetRead */
+        MediaAssetRead: {
+            /** Id */
+            id: string;
+            /** Draftid */
+            draftId: string;
+            /** Vehicleid */
+            vehicleId: string;
+            /** Capturestepcode */
+            captureStepCode: string;
+            /** Storagescope */
+            storageScope: string;
+            /** Storagebackend */
+            storageBackend: string;
+            /** Originalfilename */
+            originalFilename: string;
+            /** Mimetype */
+            mimeType: string;
+            /** Bytesize */
+            byteSize: number;
+            /** Widthpx */
+            widthPx: number;
+            /** Heightpx */
+            heightPx: number;
+            /** Exifstripped */
+            exifStripped: boolean;
+            /** Uploadstatus */
+            uploadStatus: string;
+            /** Moderationstatus */
+            moderationStatus: string;
+            /** Detectedvehiclecount */
+            detectedVehicleCount: number;
+            /** Platedetected */
+            plateDetected: boolean;
+            /** Versions */
+            versions: components["schemas"]["MediaVersionRead"][];
+            /** Createdat */
+            createdAt: string;
+        };
+        /** MediaVersionRead */
+        MediaVersionRead: {
+            /** Id */
+            id: string;
+            /** Mediaassetid */
+            mediaAssetId: string;
+            /** Versionkind */
+            versionKind: string;
+            /** Templateid */
+            templateId: string | null;
+            /** Jobid */
+            jobId: string | null;
+            /** Storagescope */
+            storageScope: string;
+            /** Mimetype */
+            mimeType: string;
+            /** Bytesize */
+            byteSize: number;
+            /** Widthpx */
+            widthPx: number;
+            /** Heightpx */
+            heightPx: number;
+            /** Isvirtualenvironment */
+            isVirtualEnvironment: boolean;
+            /** Plateanonymized */
+            plateAnonymized: boolean;
+            /** Vehiclepreservationscore */
+            vehiclePreservationScore: number;
+            /** Approvalstatus */
+            approvalStatus: string;
+            /** Contenturl */
+            contentUrl: string;
+            /** Createdat */
+            createdAt: string;
+        };
         /** MemberAddRequest */
         MemberAddRequest: {
             /** Email */
@@ -885,6 +1470,41 @@ export interface components {
             branchId?: string | null;
             /** Status */
             status: string;
+        };
+        /** ModerationCaseRead */
+        ModerationCaseRead: {
+            /** Id */
+            id: string;
+            /** Draftid */
+            draftId: string;
+            /** Mediaassetid */
+            mediaAssetId: string | null;
+            /** Casetype */
+            caseType: string;
+            /** Severity */
+            severity: string;
+            /** Status */
+            status: string;
+            /** Summary */
+            summary: string;
+            /** Suggestedaction */
+            suggestedAction: string;
+            /** Reviewnotes */
+            reviewNotes: string | null;
+            /** Createdat */
+            createdAt: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** ModerationReviewRequest */
+        ModerationReviewRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "resolved" | "rejected";
+            /** Reviewnotes */
+            reviewNotes: string;
         };
         /** OperationalFlags */
         OperationalFlags: {
@@ -977,6 +1597,159 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** PhotoCaptureStepRead */
+        PhotoCaptureStepRead: {
+            /** Code */
+            code: string;
+            /** Sortorder */
+            sortOrder: number;
+            /** Isrequired */
+            isRequired: boolean;
+            /** Anglegroup */
+            angleGroup: string;
+            /** Titlept */
+            titlePt: string;
+            /** Titlees */
+            titleEs: string;
+            /** Guidept */
+            guidePt: string;
+            /** Guidees */
+            guideEs: string;
+            /** Silhouettekey */
+            silhouetteKey: string;
+        };
+        /** PresaleRecommendationRead */
+        PresaleRecommendationRead: {
+            /** Id */
+            id: string;
+            /** Reportid */
+            reportId: string;
+            /** Category */
+            category: string;
+            /** Priority */
+            priority: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Evidenceref */
+            evidenceRef: string;
+            /** Servicelinktype */
+            serviceLinkType: string;
+            /** Isoptional */
+            isOptional: boolean;
+            /** Status */
+            status: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** PresaleRecommendationUpdateRequest */
+        PresaleRecommendationUpdateRequest: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "resolved" | "awaiting_proof" | "verified" | "not_applicable" | "dismissed";
+        };
+        /** PresaleReportRead */
+        PresaleReportRead: {
+            /** Id */
+            id: string;
+            /** Draftid */
+            draftId: string;
+            /** Versionnumber */
+            versionNumber: number;
+            /** Completenessscore */
+            completenessScore: number;
+            /** Photocoveragepct */
+            photoCoveragePct: number;
+            /** Priceguidancestatus */
+            priceGuidanceStatus: string;
+            /** Priceminminor */
+            priceMinMinor: number | null;
+            /** Pricemaxminor */
+            priceMaxMinor: number | null;
+            /** Priceavgminor */
+            priceAvgMinor: number | null;
+            /** Pricemedianminor */
+            priceMedianMinor: number | null;
+            /** Pricesamplesize */
+            priceSampleSize: number;
+            /** Pricecurrencycode */
+            priceCurrencyCode: string;
+            /** Priceregionlabel */
+            priceRegionLabel: string;
+            /** Priceobservedat */
+            priceObservedAt: string;
+            /** Disclaimertext */
+            disclaimerText: string;
+            /** Recommendations */
+            recommendations: components["schemas"]["PresaleRecommendationRead"][];
+            /** Createdat */
+            createdAt: string;
+        };
+        /** ProcessingJobCreateRequest */
+        ProcessingJobCreateRequest: {
+            /** Draftid */
+            draftId: string;
+            /** Mediaassetid */
+            mediaAssetId: string;
+            /**
+             * Jobtype
+             * @default showroom_compose
+             * @enum {string}
+             */
+            jobType: "anonymize_original" | "showroom_compose";
+            /**
+             * Templateid
+             * @default tpl-neutral-studio
+             */
+            templateId: string | null;
+            /** Idempotencykey */
+            idempotencyKey: string;
+            /**
+             * Simulatefailure
+             * @default false
+             */
+            simulateFailure: boolean;
+        };
+        /** ProcessingJobRead */
+        ProcessingJobRead: {
+            /** Id */
+            id: string;
+            /** Draftid */
+            draftId: string;
+            /** Mediaassetid */
+            mediaAssetId: string;
+            /** Jobtype */
+            jobType: string;
+            /** Status */
+            status: string;
+            /** Idempotencykey */
+            idempotencyKey: string;
+            /** Templateid */
+            templateId: string | null;
+            /** Reservationid */
+            reservationId: string | null;
+            /** Quotedcredits */
+            quotedCredits: number;
+            /** Attempts */
+            attempts: number;
+            /** Progresspct */
+            progressPct: number;
+            /** Simulatefailure */
+            simulateFailure: boolean;
+            /** Errorcode */
+            errorCode: string | null;
+            /** Errormessagesanitized */
+            errorMessageSanitized: string | null;
+            /** Resultversionid */
+            resultVersionId: string | null;
+            /** Createdat */
+            createdAt: string;
+            /** Completedat */
+            completedAt: string | null;
+        };
         /** ProfileActivateRequest */
         ProfileActivateRequest: {
             /** Profiletype */
@@ -1039,6 +1812,64 @@ export interface components {
             /** Persistedrowsafterrollback */
             persistedRowsAfterRollback: number;
         };
+        /** ShowroomBrandingRead */
+        ShowroomBrandingRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string;
+            /** Brandlabel */
+            brandLabel: string;
+            /** Primarycolorhex */
+            primaryColorHex: string;
+            /** Accentcolorhex */
+            accentColorHex: string;
+            /** Logotextoverride */
+            logoTextOverride: string | null;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** ShowroomBrandingUpsertRequest */
+        ShowroomBrandingUpsertRequest: {
+            /** Brandlabel */
+            brandLabel: string;
+            /** Primarycolorhex */
+            primaryColorHex: string;
+            /** Accentcolorhex */
+            accentColorHex: string;
+            /** Logotextoverride */
+            logoTextOverride?: string | null;
+        };
+        /** ShowroomTemplateRead */
+        ShowroomTemplateRead: {
+            /** Id */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Namept */
+            namePt: string;
+            /** Namees */
+            nameEs: string;
+            /** Categorytags */
+            categoryTags: string[];
+            /** Supportedangles */
+            supportedAngles: string[];
+            /** Palettetophex */
+            paletteTopHex: string;
+            /** Palettebottomhex */
+            paletteBottomHex: string;
+            /** Floorhex */
+            floorHex: string;
+            /** Accenthex */
+            accentHex: string;
+            /** Licensestatus */
+            licenseStatus: string;
+            /**
+             * Isrecommended
+             * @default false
+             */
+            isRecommended: boolean;
+        };
         /** SpecificationOverrideRequest */
         SpecificationOverrideRequest: {
             /** Fieldkey */
@@ -1097,6 +1928,37 @@ export interface components {
             observedAt: string;
             /** Iseditorialoverride */
             isEditorialOverride: boolean;
+        };
+        /** UploadSessionCreateRequest */
+        UploadSessionCreateRequest: {
+            /** Draftid */
+            draftId: string;
+            /** Capturestepcode */
+            captureStepCode: string;
+            /** Originalfilename */
+            originalFilename: string;
+            /**
+             * Mimetype
+             * @enum {string}
+             */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+            /** Expectedbytesize */
+            expectedByteSize: number;
+        };
+        /** UploadSessionRead */
+        UploadSessionRead: {
+            /** Assetid */
+            assetId: string;
+            /** Draftid */
+            draftId: string;
+            /** Uploadurl */
+            uploadUrl: string;
+            /** Uploadtoken */
+            uploadToken: string;
+            /** Expiresat */
+            expiresAt: string;
+            /** Maxbytesize */
+            maxByteSize: number;
         };
         /** UserSummaryRead */
         UserSummaryRead: {
@@ -1864,6 +2726,603 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VehicleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_showroom_templates_api_v1_showrooms_templates_get: {
+        parameters: {
+            query?: {
+                bodyStyle?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowroomTemplateRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_showroom_branding_api_v1_showrooms_branding__org_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShowroomBrandingUpsertRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowroomBrandingRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_media_capture_steps_api_v1_media_capture_steps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoCaptureStepRead"][];
+                };
+            };
+        };
+    };
+    read_credit_account_api_v1_credits_account_get: {
+        parameters: {
+            query?: {
+                organizationId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditAccountRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_autostudio_drafts_api_v1_autostudio_drafts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftSummaryRead"][];
+                };
+            };
+        };
+    };
+    create_autostudio_draft_api_v1_autostudio_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftSummaryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_autostudio_draft_api_v1_autostudio_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_autostudio_draft_api_v1_autostudio_drafts__draft_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftSummaryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_media_upload_session_api_v1_media_upload_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadSessionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadSessionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_media_binary_api_v1_media_uploads__asset_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_media_binary_api_v1_media_uploads__asset_id__post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAssetRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_media_version_content_api_v1_media_versions__version_id__content_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quote_autostudio_job_api_v1_jobs_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobQuoteRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_autostudio_job_api_v1_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcessingJobCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessingJobRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_autostudio_job_api_v1_jobs__job_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessingJobRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_autostudio_media_api_v1_media_approvals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRecordRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_moderation_cases_api_v1_moderation_cases_get: {
+        parameters: {
+            query?: {
+                draftId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationCaseRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_moderation_case_api_v1_moderation_cases__case_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationCaseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_presale_report_api_v1_presale_drafts__draft_id__report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresaleReportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_presale_recommendation_api_v1_presale_recommendations__rec_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rec_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresaleRecommendationUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresaleRecommendationRead"];
                 };
             };
             /** @description Validation Error */

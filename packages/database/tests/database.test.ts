@@ -6,20 +6,25 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   branches,
   createDatabaseBundle,
+  creditAccounts,
+  creditReservations,
   engines,
   entitlements,
   foundationProbeBatches,
   foundationProbeRecords,
   generations,
+  listingDrafts,
   makes,
   manufacturers,
   markets,
   memberships,
   modelYears,
   organizations,
+  photoCaptureSteps,
   profiles,
   roles,
   runMigrations,
+  showroomTemplates,
   transmissions,
   trims,
   user,
@@ -343,6 +348,121 @@ describe("@automotive-platform/database", () => {
           maskedValue: "NKE165-****345",
           isIsoStandard: false,
           validationStatus: "valid_non_standard",
+          createdAt: nowIso
+        })
+      ).rejects.toThrow();
+    } finally {
+      client.close();
+    }
+  });
+
+  it("enforces AutoStudio drafts, showroom templates, credit account idempotency, and FKs", async () => {
+    const dbUrl = makeTempDbUrl();
+    await runMigrations(dbUrl);
+
+    const { client, db } = await createDatabaseBundle({ url: dbUrl });
+    try {
+      const now = new Date();
+      const nowIso = now.toISOString();
+
+      await db.insert(user).values({
+        id: "studio-user-1",
+        name: "Roberto Lima",
+        email: "roberto@example.com",
+        emailVerified: false,
+        createdAt: now,
+        updatedAt: now
+      });
+      await db.insert(markets).values({
+        code: "BR",
+        name: "Brasil",
+        defaultSteering: "LHD",
+        unitSystem: "metric"
+      });
+      await db.insert(vehicles).values({
+        id: "studio-veh-1",
+        configurationId: null,
+        ownerUserId: "studio-user-1",
+        manufactureYear: 2023,
+        modelYear: 2024,
+        originMarketCode: "BR",
+        saleCountryCode: "BR",
+        steeringPosition: "LHD",
+        steeringConversionStatus: "original",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(showroomTemplates).values({
+        id: "tpl-neutral",
+        slug: "neutral_studio",
+        namePt: "Estúdio Neutro",
+        nameEs: "Estudio Neutro",
+        categoryTagsJson: "[]",
+        supportedAnglesJson: "[]",
+        paletteTopHex: "#20242A",
+        paletteBottomHex: "#15181C",
+        floorHex: "#101215",
+        accentHex: "#FF6B00",
+        licenseStatus: "licensed_internal",
+        isActive: true,
+        createdAt: nowIso
+      });
+      await db.insert(photoCaptureSteps).values({
+        code: "front_left_34",
+        sortOrder: 1,
+        isRequired: true,
+        angleGroup: "exterior",
+        titlePt: "Frontal diagonal esquerda",
+        titleEs: "Frontal diagonal izquierda",
+        guidePt: "Enquadre 3/4 dianteiro esquerdo",
+        guideEs: "Encuadre 3/4 delantero izquierdo",
+        silhouetteKey: "front_left_34"
+      });
+      await db.insert(listingDrafts).values({
+        id: "draft-1",
+        vehicleId: "studio-veh-1",
+        ownerUserId: "studio-user-1",
+        title: "Rascunho Corolla 2024",
+        status: "draft",
+        currencyCode: "BRL",
+        selectedTemplateId: "tpl-neutral",
+        autoSavedAt: nowIso,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(creditAccounts).values({
+        id: "acct-1",
+        ownerType: "user",
+        ownerId: "studio-user-1",
+        availableCredits: 25,
+        reservedCredits: 0,
+        isSandbox: true,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(creditReservations).values({
+        id: "res-1",
+        accountId: "acct-1",
+        idempotencyKey: "idem-job-1",
+        amountCredits: 2,
+        status: "reserved",
+        reason: "showroom_compose",
+        referenceType: "processing_job",
+        referenceId: "job-1",
+        createdAt: nowIso
+      });
+
+      // Duplicate idempotency_key on credit_reservations must fail
+      await expect(
+        db.insert(creditReservations).values({
+          id: "res-2",
+          accountId: "acct-1",
+          idempotencyKey: "idem-job-1",
+          amountCredits: 2,
+          status: "reserved",
+          reason: "showroom_compose",
+          referenceType: "processing_job",
+          referenceId: "job-2",
           createdAt: nowIso
         })
       ).rejects.toThrow();

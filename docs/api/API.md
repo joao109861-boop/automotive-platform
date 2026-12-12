@@ -46,9 +46,23 @@ Todos os endpoints abaixo exigem `Authorization: Bearer <JWT>` validado via JWKS
 | `POST /api/v1/admin/catalog/configurations/{id}/specifications` | Admin | Correção editorial revisada e auditada |
 | `POST /api/v1/vehicles`, `GET /api/v1/vehicles`, `GET /api/v1/vehicles/{id}` | Bearer JWT + sessão | Cadastro e leitura de unidade física com hash/máscara de VIN/chassi (`409` duplicado, `403` IDOR) |
 
-## 5. Endpoints Next.js (App Router + BFF)
+## 5. Endpoints do AutoStudio (Etapa 05)
+
+| Método e Rota | Autenticação | Finalidade |
+|---|---|---|
+| `GET /api/v1/showrooms/templates`, `GET /api/v1/media/capture-steps` | Pública | Catálogo dos 9 cenários licenciados F1 e 16 passos de captura guiada |
+| `PUT /api/v1/showrooms/branding/{org_id}` | Bearer JWT (`owner`/`manager`) | Identidade aplicada somente ao cenário da loja, sem alterar o veículo |
+| `GET /api/v1/credits/account` | Bearer JWT + sessão | Saldo disponível/reservado sandbox e últimos lançamentos no ledger |
+| `POST/GET /api/v1/autostudio/drafts`, `GET/PATCH /api/v1/autostudio/drafts/{id}` | Bearer JWT + sessão | Rascunhos vinculados a unidade física (`422` ao tentar publicar antes da Etapa 06) |
+| `POST /api/v1/media/upload-sessions`, `POST /api/v1/media/uploads/{asset_id}` | Bearer JWT + token HMAC | Upload assinado, validação de magic bytes, remoção de EXIF, original privado + versão pública |
+| `GET /api/v1/media/versions/{version_id}/content`, `POST /api/v1/media/approvals` | Bearer JWT + sessão | Leitura protegida (`403` IDOR) e aprovação individual ou em lote (`storage_scope = public_approved`) |
+| `POST /api/v1/jobs/quote`, `POST /api/v1/jobs`, `POST /api/v1/jobs/{id}/run` | Bearer JWT + sessão | Orçamento explícito, reserva atômica idempotente, composição Showroom e restituição em falha |
+| `GET /api/v1/moderation/cases`, `POST /api/v1/moderation/cases/{id}/review` | Bearer JWT / Admin | Casos multi-veículo (`split_suggested`) e revisão administrativa (`403` não-admin) |
+| `POST /api/v1/presale/drafts/{id}/report`, `PATCH /api/v1/presale/recommendations/{id}` | Bearer JWT + sessão | Relatório informativo não-mecânico, amostra real (`insufficient_sample`) e dispensa opcional |
+
+## 6. Endpoints Next.js (App Router + BFF)
 
 - `GET /api/health`: diagnóstico agregado de Web, FastAPI, Drizzle/libSQL e Better Auth JWKS.
 - `GET/POST /api/auth/[...all]`: handler oficial do Better Auth (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, `token`, `request-password-reset`, `jwks`).
-- `GET/POST/PATCH /api/identity/*`: BFF autenticado que lê cookie `HttpOnly` no servidor, emite JWT curto e repassa ao FastAPI.
+- `GET/POST/PATCH /api/identity/*`, `/api/vehicles/*`, `/api/autostudio/*`: rotas BFF autenticadas que leem cookie `HttpOnly` no servidor, emitem JWT curto e repassam ao FastAPI.
 - `POST /api/locale`: valida e grava cookie `ap_locale` (`pt-BR` ou `es-PY`).

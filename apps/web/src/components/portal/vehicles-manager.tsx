@@ -108,9 +108,18 @@ export function VehiclesManager({
             <h1 className="mt-2 text-2xl font-bold text-[#F4F5F7]">{tVeh("title")}</h1>
             <p className="mt-1 max-w-3xl text-sm text-[#969DA6]">{tVeh("subtitle")}</p>
           </div>
-          <Link href="/app" className="text-xs text-[#FF9140] hover:underline">
-            ← {tPortal("backToHub")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/app/autostudio"
+              data-testid="vehicles-autostudio-link"
+              className="rounded-lg bg-[#FF6B00] px-3 py-1.5 text-xs font-semibold text-[#121416] hover:bg-[#FF9140]"
+            >
+              AutoStudio (Fotos & Showroom)
+            </Link>
+            <Link href="/app" className="text-xs text-[#FF9140] hover:underline">
+              ← {tPortal("backToHub")}
+            </Link>
+          </div>
         </div>
       </section>
 

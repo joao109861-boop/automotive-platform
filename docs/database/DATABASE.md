@@ -7,6 +7,7 @@
   - `0000_hot_boomer.sql` (Etapa 01: `user`, `session`, `account`, `verification`, `jwks`, `foundation_probe_batches`, `foundation_probe_records`).
   - `0001_mean_pet_avengers.sql` (Etapa 03: `profiles`, `organizations`, `branches`, `roles`, `permissions`, `role_permissions`, `memberships`, `entitlements`, `user_consents`, `audit_logs`).
   - `0002_vengeful_robin_chapel.sql` (Etapa 04: `manufacturers`, `makes`, `vehicle_models`, `generations`, `markets`, `model_years`, `trims`, `engines`, `transmissions`, `vehicle_configurations`, `specification_sources`, `specifications`, `vehicles`, `vehicle_identifiers`).
+  - `0003_noisy_swordsman.sql` (Etapa 05 — total 47 tabelas: `showroom_templates`, `showroom_branding`, `photo_capture_steps`, `listing_drafts`, `listing_draft_status_history`, `media_blobs`, `media_assets`, `credit_accounts`, `credit_reservations`, `credit_ledger`, `processing_jobs`, `media_versions`, `moderation_cases`, `approvals`, `presale_reports`, `presale_recommendations`).
 - **Proibição:** não introduzir Alembic ou segundo gerenciador de migrations no Python.
 - **Execução controlada:** migrations são aplicadas explicitamente via `pnpm db:migrate` (`packages/database/src/migrate.ts`), nunca por request HTTP.
 - **Acesso:** o frontend Web **não** consulta tabelas de domínio diretamente no Turso; Better Auth gerencia suas tabelas de identidade (`user`, `session`, `account`, `verification`, `jwks`) e o FastAPI gerencia dados de domínio através de repositórios parametrizados.

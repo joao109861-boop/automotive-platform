@@ -1,0 +1,413 @@
+"""Testes AutoStudio (Etapa 05): upload, EXIF, créditos, showroom, moderação e pré-venda."""
+
+from __future__ import annotations
+
+import io
+import json
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import jwt
+import libsql
+import pytest
+from cryptography.hazmat.primitives.asymmetric import ed25519
+from fastapi.testclient import TestClient
+from jwt.algorithms import OKPAlgorithm
+from PIL import Image, ImageDraw
+
+from app.core.config import MONOREPO_ROOT, Settings, get_settings
+from app.core.security import JWKSJwtVerifier, get_jwt_verifier
+from app.main import create_app
+
+DRIZZLE_MIGRATION_DIR = MONOREPO_ROOT / "packages" / "database" / "migrations"
+
+
+def _apply_migrations(db_path: Path) -> None:
+    sql_files = sorted(DRIZZLE_MIGRATION_DIR.glob("*.sql"))
+    conn = libsql.connect(str(db_path))
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        for sql_file in sql_files:
+            raw_sql = sql_file.read_text(encoding="utf-8")
+            for statement in raw_sql.split("--> statement-breakpoint"):
+                cleaned = statement.strip()
+                if cleaned:
+                    conn.execute(cleaned)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _seed_user_and_vehicle(
+    db_path: Path, user_id: str, email: str, *, admin: bool = False
+) -> str:
+    now_ms = int(time.time() * 1000)
+    now_iso = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    veh_id = f"veh-{user_id}"
+    conn = libsql.connect(str(db_path))
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute(
+            "INSERT INTO user (id, name, email, email_verified, created_at, updated_at)"
+            " VALUES (?, ?, ?, 0, ?, ?)",
+            (user_id, f"User {user_id}", email, now_ms, now_ms),
+        )
+        conn.execute(
+            "INSERT INTO session (id, expires_at, token, created_at, updated_at, user_id)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (f"sess-{user_id}", now_ms + 3_600_000, f"tok-{user_id}", now_ms, now_ms, user_id),
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO markets (code, name, default_steering, unit_system)"
+            " VALUES ('BR', 'Brasil', 'LHD', 'metric')"
+        )
+        conn.execute(
+            "INSERT INTO vehicles (id, configuration_id, owner_user_id, organization_id,"
+            " manufacture_year, model_year, origin_market_code, sale_country_code,"
+            " steering_position, steering_conversion_status, exterior_color,"
+            " current_odometer_km, status, created_at, updated_at)"
+            " VALUES (?, NULL, ?, NULL, 2022, 2023, 'BR', 'BR', 'LHD', 'original',"
+            " 'Cinza Grafite', 38000, 'registered', ?, ?)",
+            (veh_id, user_id, now_iso, now_iso),
+        )
+        if admin:
+            conn.execute(
+                "INSERT INTO profiles (id, user_id, profile_type, status, display_name,"
+                " country_code, preferred_locale, created_at, updated_at)"
+                " VALUES (?, ?, 'admin', 'active', 'Admin', 'BR', 'pt-BR', ?, ?)",
+                (f"prof-admin-{user_id}", user_id, now_iso, now_iso),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+    return veh_id
+
+
+def _build_vehicle_jpeg_with_exif() -> bytes:
+    img = Image.new("RGB", (320, 200), (235, 238, 242))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle([50, 68, 270, 160], radius=12, fill=(40, 44, 49))
+    draw.rectangle([90, 48, 230, 80], fill=(70, 80, 92))
+    # Defeito real preservável na lateral do veículo
+    draw.line([(125, 108), (155, 108)], fill=(215, 92, 40), width=4)
+    # Placa padrão na parte inferior central
+    draw.rectangle([126, 138, 194, 152], fill=(248, 248, 248))
+
+    buf = io.BytesIO()
+    exif = Image.Exif()
+    exif[0x010F] = "SensitivePhoneMaker"
+    img.save(buf, format="JPEG", quality=92, exif=exif)
+    return buf.getvalue()
+
+
+@pytest.fixture()
+def studio_harness(tmp_path: Path):
+    db_path = tmp_path / "autostudio.db"
+    _apply_migrations(db_path)
+
+    private_key = ed25519.Ed25519PrivateKey.generate()
+    public_jwk = json.loads(OKPAlgorithm.to_jwk(private_key.public_key()))
+    public_jwk["kid"] = "studio-test-key"
+    public_jwk["alg"] = "EdDSA"
+    public_jwk["use"] = "sig"
+
+    verifier = JWKSJwtVerifier(
+        issuer="http://localhost:3000",
+        audience="automotive-platform-api",
+        static_jwks={"keys": [public_jwk]},
+    )
+    settings = Settings(
+        APP_ENV="test",
+        TURSO_DATABASE_URL=f"file:{db_path.as_posix()}",
+        AUTH_REQUIRE_ACTIVE_SESSION=True,
+    )
+    app = create_app()
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides[get_jwt_verifier] = lambda: verifier
+
+    def make_jwt(user_id: str) -> str:
+        return jwt.encode(
+            {
+                "sub": user_id,
+                "iss": "http://localhost:3000",
+                "aud": "automotive-platform-api",
+                "exp": datetime.now(UTC) + timedelta(minutes=15),
+            },
+            private_key,
+            algorithm="EdDSA",
+            headers={"kid": "studio-test-key"},
+        )
+
+    with TestClient(app) as client:
+        yield client, db_path, make_jwt
+
+
+def test_autostudio_upload_credits_idempotency_refund_and_preservation(studio_harness) -> None:
+    client, db_path, make_jwt = studio_harness
+    veh_a = _seed_user_and_vehicle(db_path, "seller-a", "sellera@example.com")
+    _seed_user_and_vehicle(db_path, "intruder-b", "intruderb@example.com")
+    headers_a = {"Authorization": f"Bearer {make_jwt('seller-a')}"}
+    headers_b = {"Authorization": f"Bearer {make_jwt('intruder-b')}"}
+
+    # 9 templates e 16 passos guiados
+    templates = client.get("/api/v1/showrooms/templates?bodyStyle=suv").json()
+    steps = client.get("/api/v1/media/capture-steps").json()
+    assert len(templates) == 9
+    assert len(steps) == 16
+
+    # Cria rascunho vinculado ao veículo
+    draft_res = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers_a,
+        json={
+            "vehicleId": veh_a,
+            "title": "Rascunho AutoStudio Teste",
+            "askingPriceMinor": 14500000,
+            "currencyCode": "BRL",
+        },
+    )
+    assert draft_res.status_code == 201
+    draft_id = draft_res.json()["id"]
+
+    # Publicação direta deve ser bloqueada na Etapa 05 (422)
+    pub_attempt = client.patch(
+        f"/api/v1/autostudio/drafts/{draft_id}",
+        headers=headers_a,
+        json={"status": "published"},
+    )
+    assert pub_attempt.status_code == 422
+
+    # Sessão de upload rejeita spoofing (arquivo texto falso com mime image/jpeg)
+    bad_sess = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers_a,
+        json={
+            "draftId": draft_id,
+            "captureStepCode": "front_left_34",
+            "originalFilename": "fake.jpg",
+            "mimeType": "image/jpeg",
+            "expectedByteSize": 128,
+        },
+    ).json()
+    bad_upload = client.post(
+        bad_sess["uploadUrl"],
+        headers=headers_a,
+        data={"uploadToken": bad_sess["uploadToken"], "plateDetected": "true"},
+        files={"file": ("fake.jpg", b"<html>fake-payload</html>", "image/jpeg")},
+    )
+    assert bad_upload.status_code == 422
+
+    # Upload válido com EXIF sensível e placa visível
+    raw_jpg = _build_vehicle_jpeg_with_exif()
+    good_sess = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers_a,
+        json={
+            "draftId": draft_id,
+            "captureStepCode": "front_left_34",
+            "originalFilename": "corolla.jpg",
+            "mimeType": "image/jpeg",
+            "expectedByteSize": len(raw_jpg),
+        },
+    ).json()
+    good_upload = client.post(
+        good_sess["uploadUrl"],
+        headers=headers_a,
+        data={
+            "uploadToken": good_sess["uploadToken"],
+            "plateDetected": "true",
+            "vehiclesOfferedForSale": "1",
+        },
+        files={"file": ("corolla.jpg", raw_jpg, "image/jpeg")},
+    )
+    assert good_upload.status_code == 200
+    asset = good_upload.json()
+    assert asset["exifStripped"] is True
+    assert len(asset["versions"]) == 2
+    priv_ver = next(v for v in asset["versions"] if v["versionKind"] == "original_private")
+    anon_ver = next(
+        v for v in asset["versions"] if v["versionKind"] == "public_original_anonymized"
+    )
+    assert anon_ver["plateAnonymized"] is True
+
+    # EXIF foi removido no cofre privado e usuário B (IDOR) não pode acessar nem original nem draft
+    priv_bytes = client.get(priv_ver["contentUrl"], headers=headers_a)
+    assert priv_bytes.status_code == 200
+    with Image.open(io.BytesIO(priv_bytes.content)) as stored_img:
+        assert len(stored_img.getexif()) == 0
+    assert client.get(priv_ver["contentUrl"], headers=headers_b).status_code == 403
+    assert client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers_b).status_code == 403
+
+    # Orçamento explícito antes de processar (25 créditos iniciais -> custo 2)
+    quote = client.post(
+        "/api/v1/jobs/quote",
+        headers=headers_a,
+        json={
+            "draftId": draft_id,
+            "mediaAssetId": asset["id"],
+            "jobType": "showroom_compose",
+            "templateId": "tpl-neutral-studio",
+        },
+    ).json()
+    assert quote["quotedCredits"] == 2
+    assert quote["availableCredits"] == 25
+    assert quote["sufficient"] is True
+
+    # Idempotência de criação de job: duas chamadas com mesma chave reservam apenas 1x
+    job_payload = {
+        "draftId": draft_id,
+        "mediaAssetId": asset["id"],
+        "jobType": "showroom_compose",
+        "templateId": "tpl-neutral-studio",
+        "idempotencyKey": "idem-showroom-1",
+        "simulateFailure": False,
+    }
+    j1 = client.post("/api/v1/jobs", headers=headers_a, json=job_payload)
+    j2 = client.post("/api/v1/jobs", headers=headers_a, json=job_payload)
+    assert j1.status_code == 201
+    assert j2.status_code == 201
+    assert j1.json()["id"] == j2.json()["id"]
+
+    acct_after_reserve = client.get("/api/v1/credits/account", headers=headers_a).json()
+    assert acct_after_reserve["availableCredits"] == 23
+    assert acct_after_reserve["reservedCredits"] == 2
+
+    # Execução com sucesso confirma débito e preserva carroceria (>= 99.5%)
+    run_ok = client.post(f"/api/v1/jobs/{j1.json()['id']}/run", headers=headers_a)
+    assert run_ok.status_code == 200
+    assert run_ok.json()["status"] == "succeeded"
+    showroom_ver_id = run_ok.json()["resultVersionId"]
+    acct_after_debit = client.get("/api/v1/credits/account", headers=headers_a).json()
+    assert acct_after_debit["availableCredits"] == 23
+    assert acct_after_debit["reservedCredits"] == 0
+
+    # Falha técnica simulada deve restituir 100% dos créditos reservados
+    fail_job = client.post(
+        "/api/v1/jobs",
+        headers=headers_a,
+        json={
+            "draftId": draft_id,
+            "mediaAssetId": asset["id"],
+            "jobType": "showroom_compose",
+            "templateId": "tpl-luxury-showroom",
+            "idempotencyKey": "idem-showroom-fail",
+            "simulateFailure": True,
+        },
+    ).json()
+    acct_during_fail = client.get("/api/v1/credits/account", headers=headers_a).json()
+    assert acct_during_fail["availableCredits"] == 21
+    assert acct_during_fail["reservedCredits"] == 2
+
+    run_fail = client.post(f"/api/v1/jobs/{fail_job['id']}/run", headers=headers_a)
+    assert run_fail.status_code == 200
+    assert run_fail.json()["status"] == "failed"
+    acct_after_refund = client.get("/api/v1/credits/account", headers=headers_a).json()
+    assert acct_after_refund["availableCredits"] == 23
+    assert acct_after_refund["reservedCredits"] == 0
+
+    # Aprovação do anunciante promove versões públicas e marca rascunho ready
+    app_res = client.post(
+        "/api/v1/media/approvals",
+        headers=headers_a,
+        json={
+            "draftId": draft_id,
+            "mediaVersionIds": [anon_ver["id"], showroom_ver_id],
+            "decision": "approved",
+        },
+    )
+    assert app_res.status_code == 200
+    detail = client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers_a).json()
+    assert detail["draft"]["status"] == "ready"
+    showroom_ver = next(
+        v
+        for a in detail["assets"]
+        for v in a["versions"]
+        if v["id"] == showroom_ver_id
+    )
+    assert showroom_ver["vehiclePreservationScore"] >= 9950
+    assert showroom_ver["storageScope"] == "public_approved"
+
+
+def test_moderation_multi_vehicle_admin_review_and_presale_report(studio_harness) -> None:
+    client, db_path, make_jwt = studio_harness
+    veh_a = _seed_user_and_vehicle(db_path, "seller-mod", "sellermod@example.com")
+    _seed_user_and_vehicle(db_path, "admin-mod", "adminmod@example.com", admin=True)
+    headers_seller = {"Authorization": f"Bearer {make_jwt('seller-mod')}"}
+    headers_admin = {"Authorization": f"Bearer {make_jwt('admin-mod')}"}
+
+    draft_id = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers_seller,
+        json={"vehicleId": veh_a, "title": "Teste Moderação e Pré-Venda"},
+    ).json()["id"]
+
+    raw_jpg = _build_vehicle_jpeg_with_exif()
+    sess = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers_seller,
+        json={
+            "draftId": draft_id,
+            "captureStepCode": "front",
+            "originalFilename": "two-cars.jpg",
+            "mimeType": "image/jpeg",
+            "expectedByteSize": len(raw_jpg),
+        },
+    ).json()
+    up = client.post(
+        sess["uploadUrl"],
+        headers=headers_seller,
+        data={
+            "uploadToken": sess["uploadToken"],
+            "plateDetected": "true",
+            "vehiclesOfferedForSale": "2",
+        },
+        files={"file": ("two-cars.jpg", raw_jpg, "image/jpeg")},
+    )
+    assert up.status_code == 200
+    assert up.json()["moderationStatus"] == "split_suggested"
+
+    cases = client.get(
+        f"/api/v1/moderation/cases?draftId={draft_id}", headers=headers_seller
+    ).json()
+    assert len(cases) == 1
+    case_id = cases[0]["id"]
+    assert cases[0]["caseType"] == "multi_vehicle_detected"
+
+    # Vendedor não pode revisar caso de moderação (403); admin pode (200)
+    forbidden = client.post(
+        f"/api/v1/moderation/cases/{case_id}/review",
+        headers=headers_seller,
+        json={"decision": "resolved", "reviewNotes": "Tentativa autoaprovação"},
+    )
+    assert forbidden.status_code == 403
+
+    reviewed = client.post(
+        f"/api/v1/moderation/cases/{case_id}/review",
+        headers=headers_admin,
+        json={"decision": "resolved", "reviewNotes": "Unidade principal confirmada."},
+    )
+    assert reviewed.status_code == 200
+    assert reviewed.json()["status"] == "resolved"
+
+    # Relatório pré-venda F1: disclaimer explícito, amostra insuficiente e dispensa opcional
+    report_res = client.post(
+        f"/api/v1/presale/drafts/{draft_id}/report",
+        headers=headers_seller,
+    )
+    assert report_res.status_code == 201
+    report = report_res.json()
+    assert report["priceGuidanceStatus"] == "insufficient_sample"
+    assert report["priceSampleSize"] == 0
+    assert report["priceMinMinor"] is None
+    assert "diagnóstico mecânico" in report["disclaimerText"].lower()
+    detailing_rec = next(
+        r for r in report["recommendations"] if r["category"] == "interior_detailing"
+    )
+    dismissed = client.patch(
+        f"/api/v1/presale/recommendations/{detailing_rec['id']}",
+        headers=headers_seller,
+        json={"status": "dismissed"},
+    )
+    assert dismissed.status_code == 200
+    assert dismissed.json()["status"] == "dismissed"

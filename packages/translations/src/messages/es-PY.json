@@ -75,6 +75,7 @@
     "permissionsTitle": "Permisos Autorizados en el Servidor",
     "entitlementStatusLabel": "Estado del Entitlement",
     "branchesCountLabel": "Sucursales vinculadas",
+    "vehiclesShortcut": "Mis Unidades",
     "profiles": {
       "buyer": "Comprador",
       "private_seller": "Vendedor Particular",
@@ -305,5 +306,34 @@
       "disabled": "Bloqueadas (false)",
       "enabled": "Activas"
     }
+  },
+  "autostudio": {
+    "badge": "Etapa 05 — AutoStudio y Preparación Comercial",
+    "title": "AutoStudio · Fotos Guiadas, Showroom Virtual y Preventa",
+    "subtitle": "Capture o suba fotos preservando el 100% de la carrocería real, oculte patentes en versiones públicas, componga escenarios con presupuesto sandbox transparente y genere su informe preventivo.",
+    "sandboxNotice": "Entorno sandbox Etapa 05: créditos y procesamiento local sin cobro real; la publicación directa permanece bloqueada hasta la Etapa 06.",
+    "openStudioBtn": "Abrir AutoStudio",
+    "createDraftTitle": "1. Borrador de Anuncio (Autoguardado)",
+    "draftTitleLabel": "Título del borrador",
+    "vehicleLabel": "Unidad física vinculada",
+    "priceLabel": "Precio pretendido (opcional, en unidad mínima)",
+    "createDraftBtn": "Crear borrador en AutoStudio",
+    "captureTitle": "2. Fotos Guiadas (16 pasos) y Carga Privada",
+    "stepLabel": "Paso fotográfico",
+    "plateToggle": "Patente visible (ocultar con placa AutoPlatform en versiones públicas)",
+    "multiVehicleToggle": "Simular 2 vehículos en venta en la foto (prueba de moderación)",
+    "uploadBtn": "Subir foto a bóveda privada",
+    "showroomTitle": "3. Escenario Virtual y Presupuesto Explícito (Créditos Sandbox)",
+    "quoteBtn": "Consultar presupuesto (créditos)",
+    "runShowroomBtn": "Confirmar reserva y generar Showroom",
+    "simulateFailureBtn": "Probar falla técnica (reembolso)",
+    "comparatorTitle": "4. Comparación Antes / Después y Aprobación del Anunciante",
+    "approveBtn": "Aprobar versión",
+    "approveAllBtn": "Aprobar pendientes en lote",
+    "rejectBtn": "Rechazar",
+    "moderationTitle": "5. Moderación Visual e Integridad",
+    "presaleTitle": "6. Informe Preventa F1",
+    "generateReportBtn": "Generar informe preventa",
+    "creditsTitle": "Billetera Sandbox y Ledger"
   }
 }

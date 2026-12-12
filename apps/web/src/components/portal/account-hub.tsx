@@ -185,9 +185,18 @@ export function AccountHub({ initialData }: { initialData: IdentityMePayload }) 
             <h1 className="mt-2 text-2xl font-bold text-[#F4F5F7]">{tPortal("hubTitle")}</h1>
             <p className="mt-1 max-w-2xl text-sm text-[#969DA6]">{tPortal("hubSubtitle")}</p>
           </div>
-          <div className="rounded-lg border border-[#363B42] bg-[#282C31] px-4 py-2.5 text-xs">
-            <p className="font-semibold text-[#F4F5F7]">{initialData.user.name}</p>
-            <p className="text-[#969DA6]">{initialData.user.email}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/app/autostudio"
+              data-testid="hub-autostudio-link"
+              className="rounded-lg bg-[#FF6B00] px-3.5 py-2 text-xs font-semibold text-[#121416] hover:bg-[#FF9140]"
+            >
+              AutoStudio (Etapa 05)
+            </Link>
+            <div className="rounded-lg border border-[#363B42] bg-[#282C31] px-4 py-2.5 text-xs">
+              <p className="font-semibold text-[#F4F5F7]">{initialData.user.name}</p>
+              <p className="text-[#969DA6]">{initialData.user.email}</p>
+            </div>
           </div>
         </div>
         {feedback ? (

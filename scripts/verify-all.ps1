@@ -6,8 +6,10 @@ Write-Host "=== 1/8 ESLint ===" -ForegroundColor Cyan
 pnpm lint
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "=== 2/8 Ruff (Python) ===" -ForegroundColor Cyan
+Write-Host "=== 2/8 Ruff (Python API + Worker) ===" -ForegroundColor Cyan
 uv run --directory apps/api ruff check .
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+uv run --directory services/media-worker-python ruff check .
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "=== 3/8 TypeScript Typecheck ===" -ForegroundColor Cyan
@@ -18,8 +20,10 @@ Write-Host "=== 4/8 Vitest Unit ===" -ForegroundColor Cyan
 pnpm test:unit
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "=== 5/8 Pytest (API + libSQL + JWKS) ===" -ForegroundColor Cyan
+Write-Host "=== 5/8 Pytest (API + libSQL + JWKS + Worker) ===" -ForegroundColor Cyan
 uv run --directory apps/api pytest -v
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+uv run --directory services/media-worker-python pytest -v
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "=== 6/8 Drizzle Migrate + Seed + Contract + Integration ===" -ForegroundColor Cyan

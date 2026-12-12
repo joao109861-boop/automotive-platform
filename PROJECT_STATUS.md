@@ -2,8 +2,8 @@
 
 **Projeto:** Plataforma Automotiva Inteligente (`automotive-platform`)  
 **Última atualização:** 2026-12-12  
-**Branch ativa:** `develop`  
-**Baseline:** `bbca17e` (`main` e `develop` sincronizados no repositório privado `joao109861-boop/automotive-platform`)
+**Branch ativa:** `feature/etapa-05-autostudio`  
+**Baseline:** `c8ef767` (`main` e `develop` sincronizados no repositório privado `joao109861-boop/automotive-platform`)
 
 ---
 
@@ -15,8 +15,8 @@
 | **02** | **Identidade Visual (Design System)** | **Aprovada e integrada em `develop`** | Concluída |
 | **03** | **Autenticação e Perfis (Organizações e Permissões)** | **Aprovada e integrada em `develop`** | Concluída |
 | **04** | **Vehicle Master (Catálogo e Base Técnica)** | **Aprovada e integrada em `develop` e `main`** | Concluída |
-| 05 | AutoStudio (Fotos, Showroom, Moderação, Pré-venda) | Pendente | **Aguardando aprovação expressa do proprietário** |
-| 06 | Marketplace (Busca, Voz, Anúncios, Comparador) | Pendente | Bloqueada |
+| **05** | **AutoStudio (Fotos, Showroom, Moderação, Pré-venda)** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
+| 06 | Marketplace (Busca, Voz, Anúncios, Comparador) | Pendente | Bloqueada até aprovação da Etapa 05 |
 | 07 | Comercialização (Planos, Ofertas, Permutas, Chat, Créditos) | Pendente | Bloqueada |
 | 08 | AutoGarage e AutoService (Passaporte e Oficinas) | Pendente | Bloqueada |
 | 09 | AutoParts Connect | Pendente | Bloqueada |
@@ -38,3 +38,8 @@
 | `VM-03` | Fixture autorizada (`BR`/`PY`/`JP`) sem misturar mercados e sem inventar ausentes | 04 | `authorized_catalog_fixture.json`, `scripts/seed_vehicle_master.py`, `/catalog` | `test_vehicle_master.py`, `vehicle-master.spec.ts` | Atendido | `Indisponível (não inventado)` visível |
 | `VM-04` | Correção editorial revisada por admin + proteção de exposição de chassi + IDOR veículos | 04 | `apps/api/app/modules/vehicle_master/router.py`, `/app/vehicles` | `test_vehicle_master.py`, `vehicle-master.spec.ts` | Atendido | `403` admin/IDOR + `409` duplicado |
 | `CLOUD-01` | Integração remota técnica: GitHub privado + Turso `dev` (32 tabelas) + Vercel Preview Web/API (`staging`) | 01–04 | `.github/workflows/ci.yml`, `scripts/verify_turso_remote.py`, `deployment-env.ts`, `config.py`, `vercel.json` | `pnpm db:verify:remote` + smoke tests HTTP ao vivo (`bbca17e`) | Atendido | `/api/health`, `/api/auth/jwks` (`EdDSA`), BFF `/api/catalog/...`, CORS `200 OK` |
+| `AS-01` | Schema AutoStudio (16 tabelas) com rascunhos auditados, cofre privado/público e bloqueio de publicação direta (`422`) | 05 | `packages/database/src/schema/autostudio.ts`, `migrations/0003_noisy_swordsman.sql` | `packages/database/tests/database.test.ts`, `test_autostudio.py` | Atendido | Migration `0003` (47 tabelas totais) |
+| `AS-02` | Upload assinado (magic bytes, remoção integral de EXIF, anti-SSRF) e preservação de pixels da carroceria (`>= 99.5%`) + placa digital | 05 | `apps/api/app/modules/autostudio/pipeline.py`, `services/media-worker-python/worker/processor.py` | `test_processor.py`, `test_autostudio.py` | Atendido | `vehiclePreservationScore = 10000` (100%) |
+| `AS-03` | Orçamento explícito, reserva atômica, idempotência sem dupla cobrança e restituição integral em falha técnica simulada | 05 | `apps/api/app/modules/autostudio/repository.py`, `credit_accounts`, `credit_ledger` | `test_autostudio.py`, `tests/e2e/autostudio.spec.ts` | Atendido | `25 -> 23 -> 21 -> 23` após falha simulada |
+| `AS-04` | Moderação multi-veículo (`split_suggested`), revisão admin (`403` não-admin), aprovação individual/lote e isolamento IDOR | 05 | `apps/api/app/modules/autostudio/router.py`, `/api/autostudio/*` | `test_autostudio.py`, `tests/e2e/autostudio.spec.ts` | Atendido | `403` IDOR + admin review `200` |
+| `AS-05` | Relatório pré-venda F1 com disclaimer não-mecânico, amostra insuficiente transparente, dispensa opcional e UI `/app/autostudio` | 05 | `apps/web/src/app/app/autostudio/page.tsx`, `autostudio-workspace.tsx` | `tests/e2e/autostudio.spec.ts` | Atendido | Screenshots `1440x900` e `390x844` |

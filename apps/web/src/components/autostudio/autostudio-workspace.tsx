@@ -1,0 +1,1118 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  Coins,
+  FileCheck2,
+  Image as ImageIcon,
+  ShieldCheck,
+  Sparkles,
+  UploadCloud
+} from "lucide-react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+
+export interface AutoStudioTemplate {
+  id: string;
+  slug: string;
+  namePt: string;
+  nameEs: string;
+  categoryTags: string[];
+  supportedAngles: string[];
+  paletteTopHex: string;
+  paletteBottomHex: string;
+  floorHex: string;
+  accentHex: string;
+  licenseStatus: string;
+  isRecommended: boolean;
+}
+
+export interface AutoStudioCaptureStep {
+  code: string;
+  sortOrder: number;
+  isRequired: boolean;
+  angleGroup: string;
+  titlePt: string;
+  titleEs: string;
+  guidePt: string;
+  guideEs: string;
+  silhouetteKey: string;
+}
+
+export interface AutoStudioCreditAccount {
+  id: string;
+  ownerType: string;
+  ownerId: string;
+  availableCredits: number;
+  reservedCredits: number;
+  isSandbox: boolean;
+  recentLedger: Array<{
+    id: string;
+    entryType: string;
+    deltaAvailable: number;
+    deltaReserved: number;
+    balanceAvailableAfter: number;
+    balanceReservedAfter: number;
+    description: string;
+    createdAt: string;
+  }>;
+}
+
+export interface AutoStudioDraftSummary {
+  id: string;
+  vehicleId: string;
+  ownerUserId: string;
+  organizationId: string | null;
+  title: string;
+  status: string;
+  askingPriceMinor: number | null;
+  currencyCode: "BRL" | "PYG" | "USD";
+  selectedTemplateId: string | null;
+  notes: string | null;
+  autoSavedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AutoStudioMediaVersion {
+  id: string;
+  mediaAssetId: string;
+  versionKind: string;
+  templateId: string | null;
+  jobId: string | null;
+  storageScope: string;
+  mimeType: string;
+  byteSize: number;
+  widthPx: number;
+  heightPx: number;
+  isVirtualEnvironment: boolean;
+  plateAnonymized: boolean;
+  vehiclePreservationScore: number;
+  approvalStatus: string;
+  contentUrl: string;
+  createdAt: string;
+}
+
+export interface AutoStudioMediaAsset {
+  id: string;
+  draftId: string;
+  vehicleId: string;
+  captureStepCode: string;
+  storageScope: string;
+  storageBackend: string;
+  originalFilename: string;
+  mimeType: string;
+  byteSize: number;
+  widthPx: number;
+  heightPx: number;
+  exifStripped: boolean;
+  uploadStatus: string;
+  moderationStatus: string;
+  detectedVehicleCount: number;
+  plateDetected: boolean;
+  versions: AutoStudioMediaVersion[];
+  createdAt: string;
+}
+
+export interface AutoStudioPresaleReport {
+  id: string;
+  draftId: string;
+  versionNumber: number;
+  completenessScore: number;
+  photoCoveragePct: number;
+  priceGuidanceStatus: string;
+  priceMinMinor: number | null;
+  priceMaxMinor: number | null;
+  priceAvgMinor: number | null;
+  priceMedianMinor: number | null;
+  priceSampleSize: number;
+  priceCurrencyCode: string;
+  priceRegionLabel: string;
+  priceObservedAt: string;
+  disclaimerText: string;
+  recommendations: Array<{
+    id: string;
+    reportId: string;
+    category: string;
+    priority: string;
+    title: string;
+    description: string;
+    evidenceRef: string;
+    serviceLinkType: string;
+    isOptional: boolean;
+    status: string;
+    updatedAt: string;
+  }>;
+  createdAt: string;
+}
+
+export interface AutoStudioDraftDetail {
+  draft: AutoStudioDraftSummary;
+  assets: AutoStudioMediaAsset[];
+  jobs: Array<{
+    id: string;
+    draftId: string;
+    mediaAssetId: string;
+    jobType: string;
+    status: string;
+    templateId: string | null;
+    quotedCredits: number;
+    progressPct: number;
+    errorCode: string | null;
+    errorMessageSanitized: string | null;
+    resultVersionId: string | null;
+    createdAt: string;
+    completedAt: string | null;
+  }>;
+  moderationCases: Array<{
+    id: string;
+    draftId: string;
+    mediaAssetId: string | null;
+    caseType: string;
+    severity: string;
+    status: string;
+    summary: string;
+    suggestedAction: string;
+    reviewNotes: string | null;
+    createdAt: string;
+    updatedAt: string;
+  }>;
+  approvals: Array<{
+    id: string;
+    draftId: string;
+    mediaVersionId: string;
+    decision: string;
+    notes: string | null;
+    createdAt: string;
+  }>;
+  latestPresaleReport: AutoStudioPresaleReport | null;
+  statusHistory: Array<{
+    id: string;
+    fromStatus: string | null;
+    toStatus: string;
+    reason: string;
+    createdAt: string;
+  }>;
+}
+
+interface QuotePreview {
+  jobType: string;
+  templateId: string | null;
+  quotedCredits: number;
+  availableCredits: number;
+  reservedCredits: number;
+  sufficient: boolean;
+  isSandbox: boolean;
+  notice: string;
+}
+
+export function AutoStudioWorkspace({
+  vehicles,
+  initialDrafts,
+  initialDetail,
+  initialCredits,
+  templates,
+  captureSteps
+}: {
+  vehicles: readonly PhysicalVehicleItem[];
+  initialDrafts: readonly AutoStudioDraftSummary[];
+  initialDetail: AutoStudioDraftDetail | null;
+  initialCredits: AutoStudioCreditAccount | null;
+  templates: readonly AutoStudioTemplate[];
+  captureSteps: readonly AutoStudioCaptureStep[];
+}) {
+  const tStudio = useTranslations("autostudio");
+  const tPortal = useTranslations("portal");
+  const locale = useLocale();
+  const isEs = locale === "es-PY";
+
+  const [drafts, setDrafts] = useState<AutoStudioDraftSummary[]>([...initialDrafts]);
+  const [activeDetail, setActiveDetail] = useState<AutoStudioDraftDetail | null>(initialDetail);
+  const [credits, setCredits] = useState<AutoStudioCreditAccount | null>(initialCredits);
+
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string>(vehicles[0]?.id ?? "");
+  const [draftTitle, setDraftTitle] = useState<string>("Preparação AutoStudio F1");
+  const [askingPrice, setAskingPrice] = useState<string>("");
+  const [currencyCode, setCurrencyCode] = useState<"BRL" | "PYG" | "USD">("BRL");
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
+    initialDetail?.draft.selectedTemplateId ?? templates[0]?.id ?? "tpl-neutral-studio"
+  );
+
+  const [captureStepCode, setCaptureStepCode] = useState<string>(
+    captureSteps[0]?.code ?? "front_left_34"
+  );
+  const [plateDetected, setPlateDetected] = useState<boolean>(true);
+  const [multiVehicleFlag, setMultiVehicleFlag] = useState<boolean>(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const [quote, setQuote] = useState<QuotePreview | null>(null);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  async function refreshActiveState(draftId: string) {
+    const [detailRes, creditsRes, draftsRes] = await Promise.all([
+      fetch(`/api/autostudio/drafts/${encodeURIComponent(draftId)}`, { cache: "no-store" }),
+      fetch("/api/autostudio/credits", { cache: "no-store" }),
+      fetch("/api/autostudio/drafts", { cache: "no-store" })
+    ]);
+    if (detailRes.ok) {
+      const detail = (await detailRes.json()) as AutoStudioDraftDetail;
+      setActiveDetail(detail);
+    }
+    if (creditsRes.ok) {
+      const acct = (await creditsRes.json()) as AutoStudioCreditAccount;
+      setCredits(acct);
+    }
+    if (draftsRes.ok) {
+      const list = (await draftsRes.json()) as AutoStudioDraftSummary[];
+      setDrafts(list);
+    }
+  }
+
+  async function handleCreateDraft(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedVehicleId || !draftTitle.trim()) return;
+    setBusyAction("create-draft");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/autostudio/drafts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vehicleId: selectedVehicleId,
+          title: draftTitle.trim(),
+          askingPriceMinor: askingPrice.trim() ? Number(askingPrice) : null,
+          currencyCode,
+          selectedTemplateId
+        })
+      });
+      const body = (await res.json().catch(() => null)) as
+        | (AutoStudioDraftSummary & { detail?: { message?: string } })
+        | null;
+      if (!res.ok || !body?.id) {
+        setErrorMessage(body?.detail?.message ?? "Erro ao criar rascunho AutoStudio.");
+        return;
+      }
+      await refreshActiveState(body.id);
+      setStatusMessage("Rascunho criado e salvo automaticamente.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleSelectDraft(draftId: string) {
+    setBusyAction("select-draft");
+    setQuote(null);
+    setErrorMessage(null);
+    try {
+      await refreshActiveState(draftId);
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setSelectedFile(file);
+  }
+
+  async function handleUploadPhoto(event: FormEvent) {
+    event.preventDefault();
+    if (!activeDetail || !selectedFile) return;
+    setBusyAction("upload");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const form = new FormData();
+      form.append("file", selectedFile);
+      form.append("draftId", activeDetail.draft.id);
+      form.append("captureStepCode", captureStepCode);
+      form.append("plateDetected", plateDetected ? "true" : "false");
+      form.append("vehiclesOfferedForSale", multiVehicleFlag ? "2" : "1");
+
+      const res = await fetch("/api/autostudio/upload", {
+        method: "POST",
+        body: form
+      });
+      const body = (await res.json().catch(() => null)) as {
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(body?.detail?.message ?? "Falha no upload validado.");
+        return;
+      }
+      setSelectedFile(null);
+      await refreshActiveState(activeDetail.draft.id);
+      setStatusMessage("Foto validada sem EXIF no cofre privado + versão pública gerada.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleQuoteShowroom() {
+    if (!activeDetail || !activeDetail.assets[0]) return;
+    setBusyAction("quote");
+    setErrorMessage(null);
+    try {
+      const res = await fetch("/api/autostudio/jobs/quote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draftId: activeDetail.draft.id,
+          mediaAssetId: activeDetail.assets[0].id,
+          jobType: "showroom_compose",
+          templateId: selectedTemplateId
+        })
+      });
+      const body = (await res.json().catch(() => null)) as
+        | (QuotePreview & { detail?: { message?: string } })
+        | null;
+      if (!res.ok || !body) {
+        setErrorMessage(body?.detail?.message ?? "Erro ao consultar orçamento.");
+        return;
+      }
+      setQuote(body);
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleCreateAndRunShowroom(simulateFailure: boolean) {
+    if (!activeDetail || !activeDetail.assets[0]) return;
+    setBusyAction(simulateFailure ? "run-failure" : "run-showroom");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const idemKey = `ui-${activeDetail.draft.id}-${selectedTemplateId}-${Date.now()}`;
+      const createRes = await fetch("/api/autostudio/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draftId: activeDetail.draft.id,
+          mediaAssetId: activeDetail.assets[0].id,
+          jobType: "showroom_compose",
+          templateId: selectedTemplateId,
+          idempotencyKey: idemKey,
+          simulateFailure
+        })
+      });
+      const job = (await createRes.json().catch(() => null)) as
+        | { id?: string; detail?: { message?: string } }
+        | null;
+      if (!createRes.ok || !job?.id) {
+        setErrorMessage(job?.detail?.message ?? "Falha ao reservar créditos para o job.");
+        return;
+      }
+
+      const runRes = await fetch(`/api/autostudio/jobs/${encodeURIComponent(job.id)}/run`, {
+        method: "POST"
+      });
+      const runPayload = (await runRes.json().catch(() => null)) as {
+        status?: string;
+        errorMessageSanitized?: string | null;
+      } | null;
+
+      await refreshActiveState(activeDetail.draft.id);
+      setQuote(null);
+      if (runPayload?.status === "failed") {
+        setStatusMessage(
+          runPayload.errorMessageSanitized ??
+            "Falha técnica simulada: reserva liberada e créditos sandbox restituídos."
+        );
+      } else {
+        setStatusMessage("Showroom virtual composto preservando 100% da carroceria real.");
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleApprovalDecision(
+    versionIds: string[],
+    decision: "approved" | "rejected"
+  ) {
+    if (!activeDetail || versionIds.length === 0) return;
+    setBusyAction(`approval-${decision}`);
+    setErrorMessage(null);
+    try {
+      const res = await fetch("/api/autostudio/approvals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draftId: activeDetail.draft.id,
+          mediaVersionIds: versionIds,
+          decision
+        })
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => null)) as {
+          detail?: { message?: string };
+        } | null;
+        setErrorMessage(err?.detail?.message ?? "Erro ao registrar aprovação.");
+        return;
+      }
+      await refreshActiveState(activeDetail.draft.id);
+      setStatusMessage(
+        decision === "approved"
+          ? "Versão aprovada e promovida para publicação controlada."
+          : "Versão rejeitada pelo anunciante."
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleGeneratePresaleReport() {
+    if (!activeDetail) return;
+    setBusyAction("presale");
+    setErrorMessage(null);
+    try {
+      const res = await fetch(
+        `/api/autostudio/presale/${encodeURIComponent(activeDetail.draft.id)}`,
+        { method: "POST" }
+      );
+      if (!res.ok) {
+        setErrorMessage("Não foi possível gerar o relatório pré-venda.");
+        return;
+      }
+      await refreshActiveState(activeDetail.draft.id);
+      setStatusMessage("Relatório pré-venda atualizado com transparência e amostra real.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleUpdateRecommendation(recId: string, status: string) {
+    if (!activeDetail) return;
+    setBusyAction(`rec-${recId}`);
+    try {
+      const res = await fetch(
+        `/api/autostudio/presale/recommendations/${encodeURIComponent(recId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status })
+        }
+      );
+      if (res.ok) {
+        await refreshActiveState(activeDetail.draft.id);
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  const uploadedStepCodes = new Set(
+    (activeDetail?.assets ?? []).map((asset) => asset.captureStepCode)
+  );
+  const activeStep = captureSteps.find((s) => s.code === captureStepCode) ?? captureSteps[0];
+  const publicVersions = (activeDetail?.assets ?? []).flatMap((a) =>
+    a.versions.filter((v) => v.versionKind !== "original_private")
+  );
+  const pendingApprovalIds = publicVersions
+    .filter((v) => v.approvalStatus === "pending_approval")
+    .map((v) => v.id);
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 overflow-x-hidden px-4 py-8 sm:px-6">
+      <section className="rounded-xl border border-[#363B42] bg-[#1C1F23] p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 space-y-2">
+            <Badge variant="accent">{tStudio("badge")}</Badge>
+            <h1 className="text-2xl font-bold text-[#F4F5F7]">{tStudio("title")}</h1>
+            <p className="max-w-3xl text-sm text-[#969DA6]">{tStudio("subtitle")}</p>
+            <p className="text-xs text-[#FF9140]">{tStudio("sandboxNotice")}</p>
+          </div>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/app/vehicles" className="text-xs text-[#FF9140] hover:underline">
+                {tPortal("vehiclesShortcut")}
+              </Link>
+              <span className="text-[#363B42]">|</span>
+              <Link href="/app" className="text-xs text-[#FF9140] hover:underline">
+                ← {tPortal("backToHub")}
+              </Link>
+            </div>
+            {credits ? (
+              <div
+                data-testid="credits-wallet-pill"
+                className="flex items-center gap-2 rounded-lg border border-[#363B42] bg-[#282C31] px-3.5 py-2 text-xs tabular-nums"
+              >
+                <Coins className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                <span className="text-[#969DA6]">Sandbox:</span>
+                <strong className="text-[#F4F5F7]">{credits.availableCredits} disp.</strong>
+                <span className="text-[#969DA6]">({credits.reservedCredits} res.)</span>
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {statusMessage ? (
+          <p
+            role="status"
+            data-testid="autostudio-status-msg"
+            className="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-200"
+          >
+            {statusMessage}
+          </p>
+        ) : null}
+        {errorMessage ? (
+          <p
+            role="alert"
+            data-testid="autostudio-error-msg"
+            className="mt-4 rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs text-rose-200"
+          >
+            {errorMessage}
+          </p>
+        ) : null}
+      </section>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Coluna 1: Rascunho + Passos Guiados + Upload */}
+        <div className="min-w-0 space-y-6">
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader>
+              <CardTitle>{tStudio("createDraftTitle")}</CardTitle>
+              <CardDescription>
+                {drafts.length} rascunho(s) salvos · publicação apenas na Etapa 06
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {vehicles.length === 0 ? (
+                <div className="space-y-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3 text-xs">
+                  <p className="text-[#969DA6]">
+                    Cadastre uma unidade física primeiro para iniciar o preparo no AutoStudio.
+                  </p>
+                  <Link href="/app/vehicles" className="font-semibold text-[#FF9140] underline">
+                    Ir para Cadastro de Unidades →
+                  </Link>
+                </div>
+              ) : (
+                <form onSubmit={handleCreateDraft} className="space-y-3">
+                  <Select
+                    label={tStudio("vehicleLabel")}
+                    value={selectedVehicleId}
+                    onChange={(e) => setSelectedVehicleId(e.target.value)}
+                    data-testid="draft-vehicle-select"
+                    options={vehicles.map((v) => ({
+                      value: v.id,
+                      label: `${v.configurationSummary ?? "Unidade"} · ${v.maskedIdentifier}`
+                    }))}
+                  />
+                  <Input
+                    label={tStudio("draftTitleLabel")}
+                    value={draftTitle}
+                    onChange={(e) => setDraftTitle(e.target.value)}
+                    data-testid="draft-title-input"
+                    required
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      label={tStudio("priceLabel")}
+                      type="number"
+                      min="0"
+                      value={askingPrice}
+                      onChange={(e) => setAskingPrice(e.target.value)}
+                      placeholder="14500000"
+                    />
+                    <Select
+                      label="Moeda"
+                      value={currencyCode}
+                      onChange={(e) =>
+                        setCurrencyCode(e.target.value as "BRL" | "PYG" | "USD")
+                      }
+                      options={[
+                        { value: "BRL", label: "BRL" },
+                        { value: "PYG", label: "PYG" },
+                        { value: "USD", label: "USD" }
+                      ]}
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    className="w-full"
+                    loading={busyAction === "create-draft"}
+                    data-testid="draft-create-btn"
+                  >
+                    {tStudio("createDraftBtn")}
+                  </Button>
+                </form>
+              )}
+
+              {drafts.length > 0 ? (
+                <div className="space-y-2 border-t border-[#363B42] pt-3">
+                  <p className="text-xs font-semibold text-[#969DA6]">Rascunhos da conta</p>
+                  {drafts.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => void handleSelectDraft(d.id)}
+                      data-testid={`draft-item-${d.id}`}
+                      className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${
+                        activeDetail?.draft.id === d.id
+                          ? "border-[#FF6B00] bg-[#282C31]"
+                          : "border-[#363B42] bg-[#1C1F23] hover:border-[#969DA6]"
+                      }`}
+                    >
+                      <span className="truncate font-medium text-[#F4F5F7]">{d.title}</span>
+                      <Badge variant={d.status === "ready" ? "ok" : "accent"}>{d.status}</Badge>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Camera className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                {tStudio("captureTitle")}
+              </CardTitle>
+              <CardDescription>
+                {uploadedStepCodes.size} / {captureSteps.length} ângulos registrados
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <form onSubmit={handleUploadPhoto} className="space-y-3">
+                <Select
+                  label={tStudio("stepLabel")}
+                  value={captureStepCode}
+                  onChange={(e) => setCaptureStepCode(e.target.value)}
+                  data-testid="capture-step-select"
+                  options={captureSteps.map((step) => ({
+                    value: step.code,
+                    label: `${step.sortOrder}. ${isEs ? step.titleEs : step.titlePt} ${
+                      step.isRequired ? "*" : "(opc.)"
+                    }`
+                  }))}
+                />
+
+                {activeStep ? (
+                  <p className="rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5 text-xs text-[#969DA6]">
+                    {isEs ? activeStep.guideEs : activeStep.guidePt}
+                  </p>
+                ) : null}
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="autostudio-file-input"
+                    className="block text-xs font-medium text-[#F4F5F7]"
+                  >
+                    Arquivo de foto (JPEG / PNG / WEBP)
+                  </label>
+                  <input
+                    id="autostudio-file-input"
+                    data-testid="autostudio-file-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFileChange}
+                    className="block w-full max-w-full min-w-0 rounded-lg border border-[#363B42] bg-[#1C1F23] px-3 py-2 text-xs text-[#F4F5F7] file:mr-3 file:rounded file:border-0 file:bg-[#FF6B00] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#121416]"
+                  />
+                </div>
+
+                <Checkbox
+                  id="plate-detected-check"
+                  label={tStudio("plateToggle")}
+                  checked={plateDetected}
+                  onChange={(e) => setPlateDetected(e.target.checked)}
+                />
+
+                <Checkbox
+                  id="multi-vehicle-check"
+                  data-testid="multi-vehicle-checkbox"
+                  label={tStudio("multiVehicleToggle")}
+                  checked={multiVehicleFlag}
+                  onChange={(e) => setMultiVehicleFlag(e.target.checked)}
+                />
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="w-full"
+                  disabled={!activeDetail || !selectedFile}
+                  loading={busyAction === "upload"}
+                  data-testid="autostudio-upload-btn"
+                >
+                  <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                  {tStudio("uploadBtn")}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Coluna 2 e 3: Cenários, Orçamento, Comparador Antes/Depois, Moderação e Pré-Venda */}
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                {tStudio("showroomTitle")}
+              </CardTitle>
+              <CardDescription>
+                9 cenários licenciados · preservação integral da carroceria real
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {templates.map((tpl) => {
+                  const selected = selectedTemplateId === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      data-testid={`template-card-${tpl.slug}`}
+                      onClick={() => setSelectedTemplateId(tpl.id)}
+                      className={`rounded-lg border p-3 text-left transition ${
+                        selected
+                          ? "border-[#FF6B00] bg-[#282C31]"
+                          : "border-[#363B42] bg-[#1C1F23] hover:border-[#969DA6]"
+                      }`}
+                    >
+                      <div
+                        className="mb-2 h-8 w-full rounded"
+                        style={{
+                          background: `linear-gradient(180deg, ${tpl.paletteTopHex} 0%, ${tpl.paletteBottomHex} 62%, ${tpl.floorHex} 100%)`
+                        }}
+                      />
+                      <p className="text-xs font-semibold text-[#F4F5F7]">
+                        {isEs ? tpl.nameEs : tpl.namePt}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#969DA6]">
+                        {tpl.isRecommended ? "Recomendado p/ perfil" : tpl.slug}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-[#363B42] pt-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={!activeDetail || activeDetail.assets.length === 0}
+                  loading={busyAction === "quote"}
+                  onClick={() => void handleQuoteShowroom()}
+                  data-testid="showroom-quote-btn"
+                >
+                  {tStudio("quoteBtn")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={!activeDetail || activeDetail.assets.length === 0}
+                  loading={busyAction === "run-showroom"}
+                  onClick={() => void handleCreateAndRunShowroom(false)}
+                  data-testid="showroom-run-btn"
+                >
+                  {tStudio("runShowroomBtn")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={!activeDetail || activeDetail.assets.length === 0}
+                  loading={busyAction === "run-failure"}
+                  onClick={() => void handleCreateAndRunShowroom(true)}
+                  data-testid="showroom-fail-refund-btn"
+                >
+                  {tStudio("simulateFailureBtn")}
+                </Button>
+              </div>
+
+              {quote ? (
+                <div
+                  data-testid="showroom-quote-panel"
+                  className="rounded-lg border border-[#FF6B00]/50 bg-[#1C1F23] p-3 text-xs"
+                >
+                  <p className="font-semibold text-[#F4F5F7]">{quote.notice}</p>
+                  <p className="mt-1 text-[#969DA6] tabular-nums">
+                    Custo: <strong className="text-[#FF9140]">{quote.quotedCredits} crédito(s)</strong>{" "}
+                    · Disponível agora: {quote.availableCredits}
+                  </p>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <ImageIcon className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                    {tStudio("comparatorTitle")}
+                  </CardTitle>
+                  <CardDescription>
+                    Originais permanecem em cofre privado; versões públicas passam por aprovação
+                  </CardDescription>
+                </div>
+                {pendingApprovalIds.length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    loading={busyAction === "approval-approved"}
+                    onClick={() => void handleApprovalDecision(pendingApprovalIds, "approved")}
+                    data-testid="approve-all-btn"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    {tStudio("approveAllBtn")} ({pendingApprovalIds.length})
+                  </Button>
+                ) : null}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {publicVersions.length === 0 ? (
+                <p className="text-xs text-[#969DA6]">
+                  Envie uma foto e execute o showroom para comparar antes/depois aqui.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {publicVersions.map((ver) => (
+                    <div
+                      key={ver.id}
+                      data-testid={`media-version-${ver.versionKind}`}
+                      className="space-y-2.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <Badge variant={ver.isVirtualEnvironment ? "accent" : "default"}>
+                          {ver.isVirtualEnvironment ? "Ambiente virtual" : "Original anonimizada"}
+                        </Badge>
+                        <Badge variant={ver.approvalStatus === "approved" ? "ok" : "warning"}>
+                          {ver.approvalStatus}
+                        </Badge>
+                      </div>
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-[#121416]">
+                        <Image
+                          src={`/api/autostudio/media/${encodeURIComponent(ver.id)}`}
+                          alt={
+                            ver.isVirtualEnvironment
+                              ? "Showroom virtual do veículo"
+                              : "Original anonimizada do veículo"
+                          }
+                          fill
+                          unoptimized
+                          className="object-contain"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#969DA6] tabular-nums">
+                        <span>
+                          Preservação:{" "}
+                          <strong className="text-[#F4F5F7]">
+                            {(ver.vehiclePreservationScore / 100).toFixed(2)}%
+                          </strong>
+                        </span>
+                        <span>
+                          Placa oculta:{" "}
+                          <strong className="text-[#F4F5F7]">
+                            {ver.plateAnonymized ? "Sim" : "Não"}
+                          </strong>
+                        </span>
+                        <span>Scope: {ver.storageScope}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          onClick={() => void handleApprovalDecision([ver.id], "approved")}
+                          data-testid={`approve-ver-${ver.id}`}
+                        >
+                          {tStudio("approveBtn")}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => void handleApprovalDecision([ver.id], "rejected")}
+                        >
+                          {tStudio("rejectBtn")}
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {/* Moderação + Carteira Ledger */}
+            <Card className="min-w-0 overflow-hidden">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                  {tStudio("moderationTitle")}
+                </CardTitle>
+                <CardDescription>Uma unidade física à venda por rascunho</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                {(activeDetail?.moderationCases ?? []).length === 0 ? (
+                  <div className="flex items-center gap-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3 text-[#969DA6]">
+                    <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                    Nenhuma pendência de moderação neste rascunho.
+                  </div>
+                ) : (
+                  activeDetail?.moderationCases.map((mc) => (
+                    <div
+                      key={mc.id}
+                      data-testid={`moderation-case-${mc.caseType}`}
+                      className="space-y-1.5 rounded-lg border border-amber-500/40 bg-amber-950/20 p-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <strong className="text-[#F4F5F7]">{mc.caseType}</strong>
+                        <Badge variant="warning">{mc.status}</Badge>
+                      </div>
+                      <p className="text-[#F4F5F7]">{mc.summary}</p>
+                      <p className="text-[#969DA6]">{mc.suggestedAction}</p>
+                    </div>
+                  ))
+                )}
+
+                {credits && credits.recentLedger.length > 0 ? (
+                  <div className="space-y-1.5 border-t border-[#363B42] pt-3">
+                    <p className="font-semibold text-[#F4F5F7]">{tStudio("creditsTitle")}</p>
+                    <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
+                      {credits.recentLedger.slice(0, 6).map((entry) => (
+                        <div
+                          key={entry.id}
+                          className="flex min-w-0 items-center justify-between gap-2 rounded border border-[#363B42] bg-[#1C1F23] px-2.5 py-1.5 text-[11px] tabular-nums"
+                        >
+                          <span className="min-w-0 flex-1 truncate text-[#969DA6]">
+                            {entry.description}
+                          </span>
+                          <strong
+                            className={`shrink-0 ${
+                              entry.deltaAvailable >= 0 ? "text-emerald-300" : "text-[#FF9140]"
+                            }`}
+                          >
+                            {entry.deltaAvailable >= 0
+                              ? `+${entry.deltaAvailable}`
+                              : entry.deltaAvailable}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </CardContent>
+            </Card>
+
+            {/* Relatório Pré-Venda F1 */}
+            <Card className="min-w-0 overflow-hidden">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <FileCheck2 className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                      {tStudio("presaleTitle")}
+                    </CardTitle>
+                    <CardDescription>Transparência e melhorias opcionais</CardDescription>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={!activeDetail}
+                    loading={busyAction === "presale"}
+                    onClick={() => void handleGeneratePresaleReport()}
+                    data-testid="presale-generate-btn"
+                  >
+                    {tStudio("generateReportBtn")}
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                {!activeDetail?.latestPresaleReport ? (
+                  <p className="text-[#969DA6]">
+                    Gere o relatório pré-venda para avaliar cobertura fotográfica, completude e
+                    recomendações sem diagnóstico mecânico automático.
+                  </p>
+                ) : (
+                  <div data-testid="presale-report-panel" className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3 tabular-nums">
+                      <div>
+                        <span className="text-[#969DA6]">Completude</span>
+                        <p className="text-base font-bold text-[#F4F5F7]">
+                          {activeDetail.latestPresaleReport.completenessScore}/100
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-[#969DA6]">Cobertura fotos</span>
+                        <p className="text-base font-bold text-[#F4F5F7]">
+                          {activeDetail.latestPresaleReport.photoCoveragePct}%
+                        </p>
+                      </div>
+                      <div className="col-span-2 border-t border-[#363B42] pt-2">
+                        <span className="text-[#969DA6]">Referência de preço (amostra real):</span>
+                        <p className="font-semibold text-[#FF9140]">
+                          Amostra insuficiente (não inventado ·{" "}
+                          {activeDetail.latestPresaleReport.priceSampleSize} comparáveis ·{" "}
+                          {activeDetail.latestPresaleReport.priceRegionLabel})
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="rounded border border-[#363B42] bg-[#1C1F23] p-2.5 text-[11px] text-[#969DA6]">
+                      {activeDetail.latestPresaleReport.disclaimerText}
+                    </p>
+
+                    <div className="space-y-2">
+                      {activeDetail.latestPresaleReport.recommendations.map((rec) => (
+                        <div
+                          key={rec.id}
+                          data-testid={`presale-rec-${rec.category}`}
+                          className="space-y-1.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-[#F4F5F7]">{rec.title}</span>
+                            <Badge variant={rec.status === "dismissed" ? "default" : "accent"}>
+                              {rec.status}
+                            </Badge>
+                          </div>
+                          <p className="text-[#969DA6]">{rec.description}</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleUpdateRecommendation(rec.id, "resolved")}
+                              className="rounded border border-[#363B42] px-2 py-0.5 text-[11px] text-[#F4F5F7] hover:border-[#FF6B00]"
+                            >
+                              Já solucionado
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`dismiss-rec-${rec.category}`}
+                              onClick={() => void handleUpdateRecommendation(rec.id, "dismissed")}
+                              className="rounded border border-[#363B42] px-2 py-0.5 text-[11px] text-[#969DA6] hover:text-[#F4F5F7]"
+                            >
+                              Dispensar opcional
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
