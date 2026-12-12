@@ -79,8 +79,10 @@ jobs:
       - name: Run TypeScript unit tests (Vitest)
         run: pnpm test:unit
 
-      - name: Apply Drizzle migrations to isolated CI database
-        run: pnpm db:migrate
+      - name: Apply Drizzle migrations and seed Vehicle Master fixture
+        run: |
+          pnpm db:migrate
+          pnpm db:seed:catalog
 
       - name: Run OpenAPI contract & cross-stack integration tests
         run: |

@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
+## [0.4.0] — 2026-12-12 — Etapa 04: Vehicle Master (Catálogo e Base Técnica Automotiva)
+
+### Adicionado
+- Schema Drizzle incremental (`0002_vengeful_robin_chapel.sql`): 12 tabelas de catálogo (`manufacturers`, `makes`, `vehicle_models`, `generations`, `markets`, `model_years`, `trims`, `engines`, `transmissions`, `vehicle_configurations`, `specification_sources`, `specifications`) + 2 tabelas de unidade física (`vehicles`, `vehicle_identifiers`).
+- Normalizadores determinísticos (`kW/hp/cv`, `Nm/kgfm/lbft`, `km/L/L100km/mpg`, `mm/cm/in`, `kg/lb`) e validação/hash/mascaramento para VIN ISO-17 e chassis JDM/não-padronizados.
+- Importador idempotente da fixture autorizada (`BR`, `PY`, `JP`) e script `pnpm db:seed:catalog`, separando mercados e marcando campos não reportados como `unavailable`.
+- Endpoints `/api/v1/catalog/*`, `/api/v1/admin/catalog/*` e `/api/v1/vehicles/*` com isolamento multi-tenant IDOR (`403`) e detecção de duplicidade (`409`).
+- Páginas Web `/catalog` (explorador multi-mercado + ficha técnica com proveniência) e `/app/vehicles` (cadastro de unidade física com identificador mascarado).
+- Suítes `apps/api/tests/test_vehicle_master.py` e `tests/e2e/vehicle-master.spec.ts` com 3 screenshots em `docs/evidence/etapa-04/`.
+
 ## [0.3.0] — 2026-12-12 — Etapa 03: Autenticação, Organizações, Permissões e Perfis Exclusivos
 
 ### Adicionado

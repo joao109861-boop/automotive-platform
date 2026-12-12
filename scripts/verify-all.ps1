@@ -22,8 +22,10 @@ Write-Host "=== 5/8 Pytest (API + libSQL + JWKS) ===" -ForegroundColor Cyan
 uv run --directory apps/api pytest -v
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "=== 6/8 Drizzle Migrate + Contract + Integration ===" -ForegroundColor Cyan
+Write-Host "=== 6/8 Drizzle Migrate + Seed + Contract + Integration ===" -ForegroundColor Cyan
 pnpm db:migrate
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+pnpm db:seed:catalog
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 pnpm test:contract
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

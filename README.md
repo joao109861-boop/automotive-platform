@@ -2,13 +2,15 @@
 
 Ecossistema automotivo modular para **Brasil e Paraguai** (português `pt-BR` e espanhol `es-PY`, moedas `BRL`, `PYG` e `USD`), construído em monorepo privado com **Next.js**, **FastAPI**, **Turso/libSQL**, **Drizzle ORM/Kit** e **Better Auth**.
 
-> **Estado atual:** **Etapa 03 — Autenticação, Organizações, Permissões e Perfis Exclusivos** concluída localmente na branch `feature/etapa-03-auth-profiles` (com Etapas 01 e 02 integradas em `develop`), aguardando aprovação expressa do proprietário para avançar à **Etapa 04 — Vehicle Master**.
+> **Estado atual:** **Etapa 04 — Vehicle Master (Catálogo e Base Técnica Automotiva)** concluída localmente na branch `feature/etapa-04-vehicle-master` (com Etapas 01–03 integradas em `develop`), aguardando aprovação expressa do proprietário para avançar à **Etapa 05 — AutoStudio**.
 
 ### Rotas Disponíveis Localmente (`http://127.0.0.1:3000`)
 
 - `/` — Home panorâmica do Design System (dados sintéticos, busca, atalhos, filtros, favoritos)
+- `/catalog` — Catálogo Técnico Multi-Mercado (`BR`/`PY`/`JP`) com proveniência por campo e dados ausentes explícitos
 - `/auth/register`, `/auth/login`, `/auth/forgot-password` — Cadastro progressivo, login Better Auth e reset sandbox
 - `/app` — Central multi-perfil, ativação progressiva, criação de organizações e filiais
+- `/app/vehicles` — Registro e consulta de unidades físicas permanentes (VIN/chassi mascarado)
 - `/app/[area]` — Áreas exclusivas (`buyer`, `private-seller`, `independent-pro`, `dealer`, `workshop`, `parts-supplier`, `insurance-broker`, `admin`) com guard `403` no servidor
 - `/design-system` — Biblioteca interativa de tokens WCAG AA, componentes e estados
 - `/layouts/dealer`, `/layouts/pro`, `/layouts/dashboard` — Templates responsivos

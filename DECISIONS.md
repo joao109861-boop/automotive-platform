@@ -42,6 +42,11 @@
 - **Contexto:** O frontend precisa consumir rotas protegidas do FastAPI sem expor JWT em `localStorage`, garantindo revogação imediata no logout e isolamento estrito entre organizações.
 - **Decisão:** Adotar rotas BFF no Next.js (`/api/identity/*`) e Server Components usando `getSessionAndJwtFromHeaders`, que lê o cookie `HttpOnly` do Better Auth no servidor e emite JWT EdDSA curto encaminhado via `Authorization: Bearer`. No FastAPI, `require_active_user` valida o JWT via JWKS e confirma sessão ativa na tabela `session` (`401 session_revoked` pós-logout). Regras de negócio, papéis e entitlements são sempre consultados no banco (nunca aceitos de headers/payload do cliente). Em `APP_ENV=test` + `NOTIFICATIONS_TEST_MODE=true`, `sendResetPassword` grava em outbox sandbox em memória mesmo sob `next start` (`NODE_ENV=production`).
 
+### ADR-009 — Vehicle Master Multi-Mercado, Proteção de VIN/Chassi e Fixture Autorizada (Etapa 04)
+- **Data:** 2026-12-12 | **Status:** Aprovado e validado na Etapa 04
+- **Contexto:** O Plano 01 exige separar unidade física de configuração técnica e mercado de origem (`BR`, `PY`, `JP` etc.), aceitar chassis não padronizados legítimos (ex.: JDM), nunca expor VIN/chassi integral por padrão e nunca inventar especificações ausentes enquanto APIs automotivas definitivas permanecem pendentes.
+- **Decisão:** Modelar 12 tabelas de catálogo + `vehicles`/`vehicle_identifiers` via Drizzle (`0002_vengeful_robin_chapel.sql`). `vehicle_identifiers` armazena apenas `normalized_hash` (SHA-256 para unicidade) e `masked_value` (`9BR**********3456` / `NZE161-****765`), não persistindo nem retornando o identificador bruto. Dados de catálogo usam a fixture interna explicitamente rotulada `authorized_fixture_2026_12` (`license_status="authorized_fixture"`) com campos ausentes marcados `availability="unavailable"`, sujeitos a correção editorial auditada por `admin`.
+
 ---
 
 ## 2. Pendências Comerciais e Técnicas em Aberto (Não Decididas)

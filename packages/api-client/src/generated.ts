@@ -177,6 +177,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/markets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Catalog Markets */
+        get: operations["list_catalog_markets_api_v1_catalog_markets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/makes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Catalog Makes */
+        get: operations["list_catalog_makes_api_v1_catalog_makes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/configurations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Catalog Configurations */
+        get: operations["list_catalog_configurations_api_v1_catalog_configurations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/configurations/{config_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Catalog Configuration */
+        get: operations["get_catalog_configuration_api_v1_catalog_configurations__config_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/import-fixture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Import Catalog Fixture */
+        post: operations["admin_import_catalog_fixture_api_v1_admin_catalog_import_fixture_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/configurations/{config_id}/specifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Override Specification */
+        post: operations["admin_override_specification_api_v1_admin_catalog_configurations__config_id__specifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Physical Vehicles */
+        get: operations["list_my_physical_vehicles_api_v1_vehicles_get"];
+        put?: never;
+        /** Register Physical Vehicle */
+        post: operations["register_physical_vehicle_api_v1_vehicles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicles/{vehicle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Physical Vehicle */
+        get: operations["get_physical_vehicle_api_v1_vehicles__vehicle_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -360,6 +497,120 @@ export interface components {
             /** Createdat */
             createdAt: string;
         };
+        /** ConfigurationDetailRead */
+        ConfigurationDetailRead: {
+            /** Id */
+            id: string;
+            /** Makename */
+            makeName: string;
+            /** Makeslug */
+            makeSlug: string;
+            /** Modelname */
+            modelName: string;
+            /** Generationname */
+            generationName: string;
+            /** Modelyear */
+            modelYear: number;
+            /**
+             * Marketcode
+             * @enum {string}
+             */
+            marketCode: "BR" | "PY" | "JP" | "US" | "AR" | "EU";
+            /** Trimname */
+            trimName: string;
+            /** Bodystyle */
+            bodyStyle: string;
+            /**
+             * Steeringdefault
+             * @enum {string}
+             */
+            steeringDefault: "LHD" | "RHD";
+            /** Enginecode */
+            engineCode: string;
+            /** Fueltype */
+            fuelType: string;
+            /** Powerhp */
+            powerHp?: number | null;
+            /** Torquenm */
+            torqueNm?: number | null;
+            /** Transmissiontype */
+            transmissionType: string;
+            /** Drivetrain */
+            drivetrain: string;
+            /** Displacementcc */
+            displacementCc?: number | null;
+            /** Powerkwx10 */
+            powerKwX10?: number | null;
+            /** Urbanconsumptionkmlx10 */
+            urbanConsumptionKmlX10?: number | null;
+            /** Highwayconsumptionkmlx10 */
+            highwayConsumptionKmlX10?: number | null;
+            /** Rangekm */
+            rangeKm?: number | null;
+            /** Lengthmm */
+            lengthMm?: number | null;
+            /** Widthmm */
+            widthMm?: number | null;
+            /** Heightmm */
+            heightMm?: number | null;
+            /** Wheelbasemm */
+            wheelbaseMm?: number | null;
+            /** Curbweightkg */
+            curbWeightKg?: number | null;
+            /** Payloadkg */
+            payloadKg?: number | null;
+            /** Towingcapacitykg */
+            towingCapacityKg?: number | null;
+            /** Equipment */
+            equipment: string[];
+            /** Safety */
+            safety: string[];
+            /** Options */
+            options: string[];
+            /** Specifications */
+            specifications: components["schemas"]["SpecificationProvenanceRead"][];
+        };
+        /** ConfigurationSummaryRead */
+        ConfigurationSummaryRead: {
+            /** Id */
+            id: string;
+            /** Makename */
+            makeName: string;
+            /** Makeslug */
+            makeSlug: string;
+            /** Modelname */
+            modelName: string;
+            /** Generationname */
+            generationName: string;
+            /** Modelyear */
+            modelYear: number;
+            /**
+             * Marketcode
+             * @enum {string}
+             */
+            marketCode: "BR" | "PY" | "JP" | "US" | "AR" | "EU";
+            /** Trimname */
+            trimName: string;
+            /** Bodystyle */
+            bodyStyle: string;
+            /**
+             * Steeringdefault
+             * @enum {string}
+             */
+            steeringDefault: "LHD" | "RHD";
+            /** Enginecode */
+            engineCode: string;
+            /** Fueltype */
+            fuelType: string;
+            /** Powerhp */
+            powerHp?: number | null;
+            /** Torquenm */
+            torqueNm?: number | null;
+            /** Transmissiontype */
+            transmissionType: string;
+            /** Drivetrain */
+            drivetrain: string;
+        };
         /** ConsentCreateRequest */
         ConsentCreateRequest: {
             /**
@@ -442,6 +693,15 @@ export interface components {
             source: string;
             /** Expiresat */
             expiresAt?: string | null;
+        };
+        /** FixtureImportResult */
+        FixtureImportResult: {
+            /** Sourcekey */
+            sourceKey: string;
+            /** Configurationsimported */
+            configurationsImported: number;
+            /** Specificationsimported */
+            specificationsImported: number;
         };
         /** FoundationBatchCreate */
         FoundationBatchCreate: {
@@ -565,6 +825,34 @@ export interface components {
             issuer: string;
             /** Audience */
             audience: string | string[];
+        };
+        /** MakeRead */
+        MakeRead: {
+            /** Id */
+            id: string;
+            /** Manufacturername */
+            manufacturerName: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /** MarketRead */
+        MarketRead: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "BR" | "PY" | "JP" | "US" | "AR" | "EU";
+            /** Name */
+            name: string;
+            /**
+             * Defaultsteering
+             * @enum {string}
+             */
+            defaultSteering: "LHD" | "RHD";
+            /** Unitsystem */
+            unitSystem: string;
         };
         /** MemberAddRequest */
         MemberAddRequest: {
@@ -751,6 +1039,65 @@ export interface components {
             /** Persistedrowsafterrollback */
             persistedRowsAfterRollback: number;
         };
+        /** SpecificationOverrideRequest */
+        SpecificationOverrideRequest: {
+            /** Fieldkey */
+            fieldKey: string;
+            /** Valueraw */
+            valueRaw?: string | null;
+            /** Rawunit */
+            rawUnit?: string | null;
+            /** Valuenormalized */
+            valueNormalized?: string | null;
+            /** Normalizedunit */
+            normalizedUnit?: string | null;
+            /**
+             * Availability
+             * @default available
+             * @enum {string}
+             */
+            availability: "available" | "unavailable";
+            /**
+             * Confidence
+             * @default high
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /** Evidenceref */
+            evidenceRef: string;
+        };
+        /** SpecificationProvenanceRead */
+        SpecificationProvenanceRead: {
+            /** Fieldkey */
+            fieldKey: string;
+            /** Valueraw */
+            valueRaw?: string | null;
+            /** Rawunit */
+            rawUnit?: string | null;
+            /** Valuenormalized */
+            valueNormalized?: string | null;
+            /** Normalizedunit */
+            normalizedUnit?: string | null;
+            /**
+             * Availability
+             * @enum {string}
+             */
+            availability: "available" | "unavailable";
+            /** Sourcename */
+            sourceName: string;
+            /** Sourcetype */
+            sourceType: string;
+            /** Licensestatus */
+            licenseStatus: string;
+            /** Confidence */
+            confidence: string;
+            /** Evidenceref */
+            evidenceRef: string;
+            /** Observedat */
+            observedAt: string;
+            /** Iseditorialoverride */
+            isEditorialOverride: boolean;
+        };
         /** UserSummaryRead */
         UserSummaryRead: {
             /** Id */
@@ -774,6 +1121,104 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VehicleCreateRequest */
+        VehicleCreateRequest: {
+            /** Configurationid */
+            configurationId?: string | null;
+            /** Organizationid */
+            organizationId?: string | null;
+            /** Manufactureyear */
+            manufactureYear: number;
+            /** Modelyear */
+            modelYear: number;
+            /**
+             * Originmarketcode
+             * @enum {string}
+             */
+            originMarketCode: "BR" | "PY" | "JP" | "US" | "AR" | "EU";
+            /**
+             * Salecountrycode
+             * @enum {string}
+             */
+            saleCountryCode: "BR" | "PY";
+            /**
+             * Steeringposition
+             * @enum {string}
+             */
+            steeringPosition: "LHD" | "RHD";
+            /**
+             * Steeringconversionstatus
+             * @enum {string}
+             */
+            steeringConversionStatus: "original" | "converted_documented" | "converted_unverified";
+            /** Exteriorcolor */
+            exteriorColor?: string | null;
+            /** Currentodometerkm */
+            currentOdometerKm?: number | null;
+            /**
+             * Identifiertype
+             * @enum {string}
+             */
+            identifierType: "vin_iso17" | "chassis_jdm" | "chassis_non_standard";
+            /** Identifiervalue */
+            identifierValue: string;
+        };
+        /** VehicleRead */
+        VehicleRead: {
+            /** Id */
+            id: string;
+            /** Configurationid */
+            configurationId?: string | null;
+            /** Configurationsummary */
+            configurationSummary?: string | null;
+            /** Owneruserid */
+            ownerUserId: string;
+            /** Organizationid */
+            organizationId?: string | null;
+            /** Manufactureyear */
+            manufactureYear: number;
+            /** Modelyear */
+            modelYear: number;
+            /**
+             * Originmarketcode
+             * @enum {string}
+             */
+            originMarketCode: "BR" | "PY" | "JP" | "US" | "AR" | "EU";
+            /**
+             * Salecountrycode
+             * @enum {string}
+             */
+            saleCountryCode: "BR" | "PY";
+            /**
+             * Steeringposition
+             * @enum {string}
+             */
+            steeringPosition: "LHD" | "RHD";
+            /**
+             * Steeringconversionstatus
+             * @enum {string}
+             */
+            steeringConversionStatus: "original" | "converted_documented" | "converted_unverified";
+            /** Exteriorcolor */
+            exteriorColor?: string | null;
+            /** Currentodometerkm */
+            currentOdometerKm?: number | null;
+            /**
+             * Identifiertype
+             * @enum {string}
+             */
+            identifierType: "vin_iso17" | "chassis_jdm" | "chassis_non_standard";
+            /** Maskedidentifier */
+            maskedIdentifier: string;
+            /** Isisostandard */
+            isIsoStandard: boolean;
+            /** Validationstatus */
+            validationStatus: string;
+            /** Status */
+            status: string;
+            /** Createdat */
+            createdAt: string;
         };
     };
     responses: never;
@@ -1174,6 +1619,251 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_catalog_markets_api_v1_catalog_markets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketRead"][];
+                };
+            };
+        };
+    };
+    list_catalog_makes_api_v1_catalog_makes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MakeRead"][];
+                };
+            };
+        };
+    };
+    list_catalog_configurations_api_v1_catalog_configurations_get: {
+        parameters: {
+            query?: {
+                marketCode?: string | null;
+                makeSlug?: string | null;
+                modelYear?: number | null;
+                fuelType?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationSummaryRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_catalog_configuration_api_v1_catalog_configurations__config_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_import_catalog_fixture_api_v1_admin_catalog_import_fixture_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixtureImportResult"];
+                };
+            };
+        };
+    };
+    admin_override_specification_api_v1_admin_catalog_configurations__config_id__specifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpecificationOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_physical_vehicles_api_v1_vehicles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleRead"][];
+                };
+            };
+        };
+    };
+    register_physical_vehicle_api_v1_vehicles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_physical_vehicle_api_v1_vehicles__vehicle_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleRead"];
                 };
             };
             /** @description Validation Error */

@@ -430,9 +430,18 @@ export function AccountHub({ initialData }: { initialData: IdentityMePayload }) 
             Entitlements ativos/sandbox:{" "}
             {Array.from(new Set(initialData.entitlements.map((e) => e.moduleKey))).join(", ")}
           </span>
-          <Link href="/app/admin" className="text-[#FF9140] hover:underline">
-            Console Admin (isolado)
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/app/vehicles"
+              data-testid="hub-vehicles-link"
+              className="text-[#FF9140] hover:underline"
+            >
+              Meus Veículos Físicos (/app/vehicles)
+            </Link>
+            <Link href="/app/admin" className="text-[#FF9140] hover:underline">
+              Console Admin (isolado)
+            </Link>
+          </div>
         </div>
       </section>
     </div>

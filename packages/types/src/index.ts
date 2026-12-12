@@ -26,6 +26,14 @@ export type OrganizationVerificationStatus =
 
 export type MembershipRoleId = "owner" | "manager" | "member";
 
+export type MarketCode = "BR" | "PY" | "JP" | "US" | "AR" | "EU";
+export type SteeringPosition = "LHD" | "RHD";
+export type SteeringConversionStatus =
+  | "original"
+  | "converted_documented"
+  | "converted_unverified";
+export type VehicleIdentifierType = "vin_iso17" | "chassis_jdm" | "chassis_non_standard";
+
 /**
  * Monetary amounts are always stored in integer minor units of the original currency
  * (e.g., centavos for BRL/USD, guaraníes for PYG), preserving original currency and optional FX quote.

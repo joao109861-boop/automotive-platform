@@ -37,7 +37,16 @@ Todos os endpoints abaixo exigem `Authorization: Bearer <JWT>` validado via JWKS
 | `GET /api/v1/admin/organizations` | Listagem administrativa (exige perfil `admin`) |
 | `POST /api/v1/admin/organizations/{org_id}/verification` | Verificação de loja (`422` se `dealer` sem `commercial_address`) |
 
-## 4. Endpoints Next.js (App Router + BFF)
+## 4. Endpoints do Vehicle Master (Etapa 04)
+
+| Método e Rota | Autenticação | Finalidade |
+|---|---|---|
+| `GET /api/v1/catalog/markets`, `/makes`, `/configurations`, `/configurations/{id}` | Pública | Catálogo técnico separado por mercado (`BR`/`PY`/`JP`) com proveniência por campo e ausentes explícitos |
+| `POST /api/v1/admin/catalog/import-fixture` | Admin | Importação idempotente da fixture técnica autorizada |
+| `POST /api/v1/admin/catalog/configurations/{id}/specifications` | Admin | Correção editorial revisada e auditada |
+| `POST /api/v1/vehicles`, `GET /api/v1/vehicles`, `GET /api/v1/vehicles/{id}` | Bearer JWT + sessão | Cadastro e leitura de unidade física com hash/máscara de VIN/chassi (`409` duplicado, `403` IDOR) |
+
+## 5. Endpoints Next.js (App Router + BFF)
 
 - `GET /api/health`: diagnóstico agregado de Web, FastAPI, Drizzle/libSQL e Better Auth JWKS.
 - `GET/POST /api/auth/[...all]`: handler oficial do Better Auth (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, `token`, `request-password-reset`, `jwks`).

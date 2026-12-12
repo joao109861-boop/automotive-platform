@@ -239,7 +239,7 @@ export function DashboardShowcase() {
                   onAction={() => setDataMode("synthetic")}
                 />
               ) : (
-                <div className="h-72 w-full min-w-0" data-testid="dashboard-chart-container">
+                <div className="h-72 w-full min-w-0 overflow-hidden" data-testid="dashboard-chart-container">
                   {isClient ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={chartSeries}>

@@ -15,6 +15,9 @@ export function SiteFooter() {
           <Link href="/" className="hover:text-[#FF9140]">
             {tNav("home")}
           </Link>
+          <Link href="/catalog" className="hover:text-[#FF9140]">
+            {tNav("catalog")}
+          </Link>
           <Link href="/design-system" className="hover:text-[#FF9140]">
             {tNav("designSystem")}
           </Link>

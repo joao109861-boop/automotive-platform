@@ -641,6 +641,428 @@
         }
       }
     },
+    "/api/v1/catalog/markets": {
+      "get": {
+        "tags": [
+          "foundation",
+          "vehicle-master"
+        ],
+        "summary": "List Catalog Markets",
+        "operationId": "list_catalog_markets_api_v1_catalog_markets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarketRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Catalog Markets Api V1 Catalog Markets Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/makes": {
+      "get": {
+        "tags": [
+          "foundation",
+          "vehicle-master"
+        ],
+        "summary": "List Catalog Makes",
+        "operationId": "list_catalog_makes_api_v1_catalog_makes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MakeRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Catalog Makes Api V1 Catalog Makes Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/configurations": {
+      "get": {
+        "tags": [
+          "foundation",
+          "vehicle-master"
+        ],
+        "summary": "List Catalog Configurations",
+        "operationId": "list_catalog_configurations_api_v1_catalog_configurations_get",
+        "parameters": [
+          {
+            "name": "marketCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Marketcode"
+            }
+          },
+          {
+            "name": "makeSlug",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Makeslug"
+            }
+          },
+          {
+            "name": "modelYear",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Modelyear"
+            }
+          },
+          {
+            "name": "fuelType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fueltype"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigurationSummaryRead"
+                  },
+                  "title": "Response List Catalog Configurations Api V1 Catalog Configurations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/configurations/{config_id}": {
+      "get": {
+        "tags": [
+          "foundation",
+          "vehicle-master"
+        ],
+        "summary": "Get Catalog Configuration",
+        "operationId": "get_catalog_configuration_api_v1_catalog_configurations__config_id__get",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigurationDetailRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/import-fixture": {
+      "post": {
+        "tags": [
+          "foundation",
+          "vehicle-master"
+        ],
+        "summary": "Admin Import Catalog Fixture",
+        "operationId": "admin_import_catalog_fixture_api_v1_admin_catalog_import_fixture_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixtureImportResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/catalog/configurations/{config_id}/specifications": {
+      "post": {
+        "tags": [
+          "foundation",
+          "vehicle-master"
+        ],
+        "summary": "Admin Override Specification",
+        "operationId": "admin_override_specification_api_v1_admin_catalog_configurations__config_id__specifications_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Config Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecificationOverrideRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigurationDetailRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vehicles": {
+      "get": {
+        "tags": [
+          "foundation",
+          "vehicle-master"
+        ],
+        "summary": "List My Physical Vehicles",
+        "operationId": "list_my_physical_vehicles_api_v1_vehicles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleRead"
+                  },
+                  "type": "array",
+                  "title": "Response List My Physical Vehicles Api V1 Vehicles Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "vehicle-master"
+        ],
+        "summary": "Register Physical Vehicle",
+        "operationId": "register_physical_vehicle_api_v1_vehicles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/vehicles/{vehicle_id}": {
+      "get": {
+        "tags": [
+          "foundation",
+          "vehicle-master"
+        ],
+        "summary": "Get Physical Vehicle",
+        "operationId": "get_physical_vehicle_api_v1_vehicles__vehicle_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -1022,6 +1444,394 @@
         ],
         "title": "BranchRead"
       },
+      "ConfigurationDetailRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "makeName": {
+            "type": "string",
+            "title": "Makename"
+          },
+          "makeSlug": {
+            "type": "string",
+            "title": "Makeslug"
+          },
+          "modelName": {
+            "type": "string",
+            "title": "Modelname"
+          },
+          "generationName": {
+            "type": "string",
+            "title": "Generationname"
+          },
+          "modelYear": {
+            "type": "integer",
+            "title": "Modelyear"
+          },
+          "marketCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY",
+              "JP",
+              "US",
+              "AR",
+              "EU"
+            ],
+            "title": "Marketcode"
+          },
+          "trimName": {
+            "type": "string",
+            "title": "Trimname"
+          },
+          "bodyStyle": {
+            "type": "string",
+            "title": "Bodystyle"
+          },
+          "steeringDefault": {
+            "type": "string",
+            "enum": [
+              "LHD",
+              "RHD"
+            ],
+            "title": "Steeringdefault"
+          },
+          "engineCode": {
+            "type": "string",
+            "title": "Enginecode"
+          },
+          "fuelType": {
+            "type": "string",
+            "title": "Fueltype"
+          },
+          "powerHp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Powerhp"
+          },
+          "torqueNm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torquenm"
+          },
+          "transmissionType": {
+            "type": "string",
+            "title": "Transmissiontype"
+          },
+          "drivetrain": {
+            "type": "string",
+            "title": "Drivetrain"
+          },
+          "displacementCc": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displacementcc"
+          },
+          "powerKwX10": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Powerkwx10"
+          },
+          "urbanConsumptionKmlX10": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urbanconsumptionkmlx10"
+          },
+          "highwayConsumptionKmlX10": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highwayconsumptionkmlx10"
+          },
+          "rangeKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rangekm"
+          },
+          "lengthMm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lengthmm"
+          },
+          "widthMm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Widthmm"
+          },
+          "heightMm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heightmm"
+          },
+          "wheelbaseMm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wheelbasemm"
+          },
+          "curbWeightKg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curbweightkg"
+          },
+          "payloadKg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payloadkg"
+          },
+          "towingCapacityKg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Towingcapacitykg"
+          },
+          "equipment": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Equipment"
+          },
+          "safety": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Safety"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "specifications": {
+            "items": {
+              "$ref": "#/components/schemas/SpecificationProvenanceRead"
+            },
+            "type": "array",
+            "title": "Specifications"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "makeName",
+          "makeSlug",
+          "modelName",
+          "generationName",
+          "modelYear",
+          "marketCode",
+          "trimName",
+          "bodyStyle",
+          "steeringDefault",
+          "engineCode",
+          "fuelType",
+          "transmissionType",
+          "drivetrain",
+          "equipment",
+          "safety",
+          "options",
+          "specifications"
+        ],
+        "title": "ConfigurationDetailRead"
+      },
+      "ConfigurationSummaryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "makeName": {
+            "type": "string",
+            "title": "Makename"
+          },
+          "makeSlug": {
+            "type": "string",
+            "title": "Makeslug"
+          },
+          "modelName": {
+            "type": "string",
+            "title": "Modelname"
+          },
+          "generationName": {
+            "type": "string",
+            "title": "Generationname"
+          },
+          "modelYear": {
+            "type": "integer",
+            "title": "Modelyear"
+          },
+          "marketCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY",
+              "JP",
+              "US",
+              "AR",
+              "EU"
+            ],
+            "title": "Marketcode"
+          },
+          "trimName": {
+            "type": "string",
+            "title": "Trimname"
+          },
+          "bodyStyle": {
+            "type": "string",
+            "title": "Bodystyle"
+          },
+          "steeringDefault": {
+            "type": "string",
+            "enum": [
+              "LHD",
+              "RHD"
+            ],
+            "title": "Steeringdefault"
+          },
+          "engineCode": {
+            "type": "string",
+            "title": "Enginecode"
+          },
+          "fuelType": {
+            "type": "string",
+            "title": "Fueltype"
+          },
+          "powerHp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Powerhp"
+          },
+          "torqueNm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torquenm"
+          },
+          "transmissionType": {
+            "type": "string",
+            "title": "Transmissiontype"
+          },
+          "drivetrain": {
+            "type": "string",
+            "title": "Drivetrain"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "makeName",
+          "makeSlug",
+          "modelName",
+          "generationName",
+          "modelYear",
+          "marketCode",
+          "trimName",
+          "bodyStyle",
+          "steeringDefault",
+          "engineCode",
+          "fuelType",
+          "transmissionType",
+          "drivetrain"
+        ],
+        "title": "ConfigurationSummaryRead"
+      },
       "ConsentCreateRequest": {
         "properties": {
           "consentType": {
@@ -1210,6 +2020,29 @@
           "source"
         ],
         "title": "EntitlementRead"
+      },
+      "FixtureImportResult": {
+        "properties": {
+          "sourceKey": {
+            "type": "string",
+            "title": "Sourcekey"
+          },
+          "configurationsImported": {
+            "type": "integer",
+            "title": "Configurationsimported"
+          },
+          "specificationsImported": {
+            "type": "integer",
+            "title": "Specificationsimported"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sourceKey",
+          "configurationsImported",
+          "specificationsImported"
+        ],
+        "title": "FixtureImportResult"
       },
       "FoundationBatchCreate": {
         "properties": {
@@ -1557,6 +2390,74 @@
           "audience"
         ],
         "title": "JwksCheckResponse"
+      },
+      "MakeRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "manufacturerName": {
+            "type": "string",
+            "title": "Manufacturername"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "manufacturerName",
+          "name",
+          "slug"
+        ],
+        "title": "MakeRead"
+      },
+      "MarketRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY",
+              "JP",
+              "US",
+              "AR",
+              "EU"
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "defaultSteering": {
+            "type": "string",
+            "enum": [
+              "LHD",
+              "RHD"
+            ],
+            "title": "Defaultsteering"
+          },
+          "unitSystem": {
+            "type": "string",
+            "title": "Unitsystem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "defaultSteering",
+          "unitSystem"
+        ],
+        "title": "MarketRead"
       },
       "MemberAddRequest": {
         "properties": {
@@ -2136,6 +3037,196 @@
         ],
         "title": "RollbackProbeResult"
       },
+      "SpecificationOverrideRequest": {
+        "properties": {
+          "fieldKey": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Fieldkey"
+          },
+          "valueRaw": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valueraw"
+          },
+          "rawUnit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rawunit"
+          },
+          "valueNormalized": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuenormalized"
+          },
+          "normalizedUnit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalizedunit"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Availability",
+            "default": "available"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "default": "high"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 3,
+            "title": "Evidenceref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fieldKey",
+          "evidenceRef"
+        ],
+        "title": "SpecificationOverrideRequest"
+      },
+      "SpecificationProvenanceRead": {
+        "properties": {
+          "fieldKey": {
+            "type": "string",
+            "title": "Fieldkey"
+          },
+          "valueRaw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valueraw"
+          },
+          "rawUnit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rawunit"
+          },
+          "valueNormalized": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuenormalized"
+          },
+          "normalizedUnit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalizedunit"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Availability"
+          },
+          "sourceName": {
+            "type": "string",
+            "title": "Sourcename"
+          },
+          "sourceType": {
+            "type": "string",
+            "title": "Sourcetype"
+          },
+          "licenseStatus": {
+            "type": "string",
+            "title": "Licensestatus"
+          },
+          "confidence": {
+            "type": "string",
+            "title": "Confidence"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "title": "Evidenceref"
+          },
+          "observedAt": {
+            "type": "string",
+            "title": "Observedat"
+          },
+          "isEditorialOverride": {
+            "type": "boolean",
+            "title": "Iseditorialoverride"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fieldKey",
+          "availability",
+          "sourceName",
+          "sourceType",
+          "licenseStatus",
+          "confidence",
+          "evidenceRef",
+          "observedAt",
+          "isEditorialOverride"
+        ],
+        "title": "SpecificationProvenanceRead"
+      },
       "UserSummaryRead": {
         "properties": {
           "id": {
@@ -2203,6 +3294,292 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VehicleCreateRequest": {
+        "properties": {
+          "configurationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configurationid"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "manufactureYear": {
+            "type": "integer",
+            "maximum": 2028.0,
+            "minimum": 1950.0,
+            "title": "Manufactureyear"
+          },
+          "modelYear": {
+            "type": "integer",
+            "maximum": 2029.0,
+            "minimum": 1950.0,
+            "title": "Modelyear"
+          },
+          "originMarketCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY",
+              "JP",
+              "US",
+              "AR",
+              "EU"
+            ],
+            "title": "Originmarketcode"
+          },
+          "saleCountryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Salecountrycode"
+          },
+          "steeringPosition": {
+            "type": "string",
+            "enum": [
+              "LHD",
+              "RHD"
+            ],
+            "title": "Steeringposition"
+          },
+          "steeringConversionStatus": {
+            "type": "string",
+            "enum": [
+              "original",
+              "converted_documented",
+              "converted_unverified"
+            ],
+            "title": "Steeringconversionstatus"
+          },
+          "exteriorColor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exteriorcolor"
+          },
+          "currentOdometerKm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentodometerkm"
+          },
+          "identifierType": {
+            "type": "string",
+            "enum": [
+              "vin_iso17",
+              "chassis_jdm",
+              "chassis_non_standard"
+            ],
+            "title": "Identifiertype"
+          },
+          "identifierValue": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 6,
+            "title": "Identifiervalue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "manufactureYear",
+          "modelYear",
+          "originMarketCode",
+          "saleCountryCode",
+          "steeringPosition",
+          "steeringConversionStatus",
+          "identifierType",
+          "identifierValue"
+        ],
+        "title": "VehicleCreateRequest"
+      },
+      "VehicleRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "configurationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configurationid"
+          },
+          "configurationSummary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configurationsummary"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "title": "Owneruserid"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "manufactureYear": {
+            "type": "integer",
+            "title": "Manufactureyear"
+          },
+          "modelYear": {
+            "type": "integer",
+            "title": "Modelyear"
+          },
+          "originMarketCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY",
+              "JP",
+              "US",
+              "AR",
+              "EU"
+            ],
+            "title": "Originmarketcode"
+          },
+          "saleCountryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Salecountrycode"
+          },
+          "steeringPosition": {
+            "type": "string",
+            "enum": [
+              "LHD",
+              "RHD"
+            ],
+            "title": "Steeringposition"
+          },
+          "steeringConversionStatus": {
+            "type": "string",
+            "enum": [
+              "original",
+              "converted_documented",
+              "converted_unverified"
+            ],
+            "title": "Steeringconversionstatus"
+          },
+          "exteriorColor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exteriorcolor"
+          },
+          "currentOdometerKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentodometerkm"
+          },
+          "identifierType": {
+            "type": "string",
+            "enum": [
+              "vin_iso17",
+              "chassis_jdm",
+              "chassis_non_standard"
+            ],
+            "title": "Identifiertype"
+          },
+          "maskedIdentifier": {
+            "type": "string",
+            "title": "Maskedidentifier"
+          },
+          "isIsoStandard": {
+            "type": "boolean",
+            "title": "Isisostandard"
+          },
+          "validationStatus": {
+            "type": "string",
+            "title": "Validationstatus"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ownerUserId",
+          "manufactureYear",
+          "modelYear",
+          "originMarketCode",
+          "saleCountryCode",
+          "steeringPosition",
+          "steeringConversionStatus",
+          "identifierType",
+          "maskedIdentifier",
+          "isIsoStandard",
+          "validationStatus",
+          "status",
+          "createdAt"
+        ],
+        "title": "VehicleRead"
       }
     },
     "securitySchemes": {

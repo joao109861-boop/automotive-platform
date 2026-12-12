@@ -6,15 +6,27 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   branches,
   createDatabaseBundle,
+  engines,
   entitlements,
   foundationProbeBatches,
   foundationProbeRecords,
+  generations,
+  makes,
+  manufacturers,
+  markets,
   memberships,
+  modelYears,
   organizations,
   profiles,
   roles,
   runMigrations,
-  user
+  transmissions,
+  trims,
+  user,
+  vehicleConfigurations,
+  vehicleIdentifiers,
+  vehicleModels,
+  vehicles
 } from "../src/index";
 
 const tempDirs: string[] = [];
@@ -195,6 +207,145 @@ describe("@automotive-platform/database", () => {
         .where(eq(memberships.organizationId, "org-1"));
       expect(orgMembers).toHaveLength(1);
       expect(orgMembers[0]?.roleId).toBe("owner");
+    } finally {
+      client.close();
+    }
+  });
+
+  it("separates Vehicle Master catalog configurations by market and protects physical vehicle identifiers", async () => {
+    const dbUrl = makeTempDbUrl();
+    await runMigrations(dbUrl);
+
+    const { client, db } = await createDatabaseBundle({ url: dbUrl });
+    try {
+      const now = new Date();
+      const nowIso = now.toISOString();
+
+      await db.insert(user).values({
+        id: "owner-1",
+        name: "Owner",
+        email: "owner@example.com",
+        emailVerified: false,
+        createdAt: now,
+        updatedAt: now
+      });
+
+      await db.insert(markets).values([
+        { code: "BR", name: "Brasil", defaultSteering: "LHD", unitSystem: "metric" },
+        { code: "JP", name: "Japan", defaultSteering: "RHD", unitSystem: "metric" }
+      ]);
+      await db.insert(manufacturers).values({
+        id: "mfr-toyota",
+        name: "Toyota Motor Corporation",
+        countryCode: "JP",
+        createdAt: nowIso
+      });
+      await db.insert(makes).values({
+        id: "make-toyota",
+        manufacturerId: "mfr-toyota",
+        name: "Toyota",
+        slug: "toyota",
+        createdAt: nowIso
+      });
+      await db.insert(vehicleModels).values({
+        id: "model-corolla",
+        makeId: "make-toyota",
+        name: "Corolla",
+        slug: "corolla",
+        bodyStyle: "sedan",
+        createdAt: nowIso
+      });
+      await db.insert(generations).values({
+        id: "gen-e160",
+        modelId: "model-corolla",
+        code: "E160",
+        name: "E160 JDM",
+        startYear: 2012,
+        endYear: 2020,
+        createdAt: nowIso
+      });
+      await db.insert(modelYears).values({
+        id: "my-2019",
+        generationId: "gen-e160",
+        modelYear: 2019,
+        createdAt: nowIso
+      });
+      await db.insert(trims).values({
+        id: "trim-jp-hybrid",
+        modelYearId: "my-2019",
+        marketCode: "JP",
+        name: "Axio Hybrid",
+        slug: "axio-hybrid",
+        createdAt: nowIso
+      });
+      await db.insert(engines).values({
+        id: "eng-1nz",
+        code: "1NZ-FXE",
+        displacementCc: 1496,
+        cylinders: 4,
+        aspiration: "naturally_aspirated",
+        fuelType: "hybrid",
+        powerKwX10: 740,
+        powerHp: 99,
+        torqueNm: 111,
+        createdAt: nowIso
+      });
+      await db.insert(transmissions).values({
+        id: "tr-ecvt",
+        code: "E-CVT-FWD",
+        transmissionType: "ecvt",
+        gears: null,
+        drivetrain: "FWD",
+        createdAt: nowIso
+      });
+      await db.insert(vehicleConfigurations).values({
+        id: "cfg-jp-2019",
+        trimId: "trim-jp-hybrid",
+        marketCode: "JP",
+        engineId: "eng-1nz",
+        transmissionId: "tr-ecvt",
+        bodyStyle: "sedan",
+        steeringDefault: "RHD",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(vehicles).values({
+        id: "veh-1",
+        configurationId: "cfg-jp-2019",
+        ownerUserId: "owner-1",
+        manufactureYear: 2018,
+        modelYear: 2019,
+        originMarketCode: "JP",
+        saleCountryCode: "PY",
+        steeringPosition: "RHD",
+        steeringConversionStatus: "original",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(vehicleIdentifiers).values({
+        id: "vid-1",
+        vehicleId: "veh-1",
+        identifierType: "chassis_jdm",
+        normalizedHash: "abc123hash",
+        maskedValue: "NKE165-****345",
+        isIsoStandard: false,
+        validationStatus: "valid_non_standard",
+        createdAt: nowIso
+      });
+
+      // Duplicate (identifier_type, normalized_hash) must fail
+      await expect(
+        db.insert(vehicleIdentifiers).values({
+          id: "vid-dup",
+          vehicleId: "veh-1",
+          identifierType: "chassis_jdm",
+          normalizedHash: "abc123hash",
+          maskedValue: "NKE165-****345",
+          isIsoStandard: false,
+          validationStatus: "valid_non_standard",
+          createdAt: nowIso
+        })
+      ).rejects.toThrow();
     } finally {
       client.close();
     }

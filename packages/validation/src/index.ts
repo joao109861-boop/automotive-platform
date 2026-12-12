@@ -59,6 +59,34 @@ export const branchCreateSchema = z.object({
   isHeadquarters: z.boolean().default(false)
 });
 
+export const marketCodeSchema = z.enum(["BR", "PY", "JP", "US", "AR", "EU"]);
+export const steeringPositionSchema = z.enum(["LHD", "RHD"]);
+export const steeringConversionSchema = z.enum([
+  "original",
+  "converted_documented",
+  "converted_unverified"
+]);
+export const vehicleIdentifierTypeSchema = z.enum([
+  "vin_iso17",
+  "chassis_jdm",
+  "chassis_non_standard"
+]);
+
+export const vehicleCreateSchema = z.object({
+  configurationId: z.string().min(1).nullable().optional(),
+  organizationId: z.string().min(1).nullable().optional(),
+  manufactureYear: z.number().int().min(1950).max(2028),
+  modelYear: z.number().int().min(1950).max(2029),
+  originMarketCode: marketCodeSchema,
+  saleCountryCode: countryCodeSchema,
+  steeringPosition: steeringPositionSchema,
+  steeringConversionStatus: steeringConversionSchema,
+  exteriorColor: z.string().trim().max(60).optional(),
+  currentOdometerKm: z.number().int().nonnegative().max(2_000_000).nullable().optional(),
+  identifierType: vehicleIdentifierTypeSchema,
+  identifierValue: z.string().trim().min(6).max(32)
+});
+
 export const monetaryAmountSchema = z.object({
   amountMinor: z.number().int().nonnegative(),
   currencyCode: currencyCodeSchema,
