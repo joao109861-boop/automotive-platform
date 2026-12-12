@@ -201,6 +201,20 @@ export function AccountHub({ initialData }: { initialData: IdentityMePayload }) 
               Oficinas (Etapa 08)
             </Link>
             <Link
+              href="/app/parts"
+              data-testid="hub-parts-link"
+              className="rounded-lg border border-[#363B42] bg-[#282C31] px-3.5 py-2 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              AutoParts (Etapa 09)
+            </Link>
+            <Link
+              href="/app/parts/supplier"
+              data-testid="hub-parts-supplier-link"
+              className="rounded-lg border border-[#363B42] bg-[#282C31] px-3.5 py-2 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              Fornecedor Peças (Etapa 09)
+            </Link>
+            <Link
               href="/app/commercial"
               data-testid="hub-commercial-link"
               className="rounded-lg border border-[#FF6B00] bg-[#282C31] px-3.5 py-2 text-xs font-semibold text-[#FF9140] hover:bg-[#363B42]"

@@ -2,8 +2,8 @@
 
 **Projeto:** Plataforma Automotiva Inteligente (`automotive-platform`)  
 **Última atualização:** 2026-12-12  
-**Branch ativa:** `feature/etapa-08-garage-service`  
-**Baseline:** `a7db34b` (`main`, `develop` e Turso Cloud `dev` sincronizados com Etapas 01–07 no repositório privado `joao109861-boop/automotive-platform`)
+**Branch ativa:** `feature/etapa-09-autoparts`  
+**Baseline:** `f1f59c3` (`main`, `develop` e Turso Cloud `dev` sincronizados com Etapas 01–08 no repositório privado `joao109861-boop/automotive-platform`)
 
 ---
 
@@ -18,9 +18,9 @@
 | **05** | **AutoStudio (Fotos, Showroom, Moderação, Pré-venda)** | **Aprovada e integrada em `develop` e `main`** | Concluída (`74f754a`) |
 | **06** | **Marketplace (Busca, Voz, Anúncios, Comparador)** | **Aprovada e integrada em `develop` e `main`** | Concluída (`4f42639`) |
 | **07** | **Comercialização (Planos, Ofertas, Permutas, Chat, Créditos)** | **Aprovada e integrada em `develop` e `main`** | Concluída (`a7db34b`) |
-| **08** | **AutoGarage e AutoService (Passaporte e Oficinas)** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
-| 09 | AutoParts Connect | Pendente | Bloqueada até aprovação da Etapa 08 |
-| 10 | AutoInsurance | Pendente | Bloqueada |
+| **08** | **AutoGarage e AutoService (Passaporte e Oficinas)** | **Aprovada e integrada em `develop` e `main`** | Concluída (`f1f59c3`) |
+| **09** | **AutoParts Connect** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
+| 10 | AutoInsurance | Pendente | Bloqueada até aprovação da Etapa 09 |
 | 11 | Inteligência Comercial (Dashboards, Reputação, Recalls, IA) | Pendente | Bloqueada |
 | 12 | Homologação (E2E, Segurança, Backup/Restore, PWA, Vercel Staging) | Pendente | Bloqueada |
 
@@ -56,3 +56,7 @@
 | `GAR-02` | AutoPassport permanente com transferência protegida sem vazar PII anterior + sinalização não-acusatória em queda de odômetro | 08 | `apps/api/app/modules/garage_service/repository.py`, `/app/garage` | `test_garage_service.py`, `garage-service.spec.ts` | Atendido | `previousOwnerIdentityProtected=true` + `rollbackReviewFlagged` |
 | `GAR-03` | Projeção de manutenção por km/tempo + uso severo com status `unconfirmed_no_proof`/`confirmed` e ausência transparente sem inventar intervalos | 08 | `apps/api/app/modules/garage_service/constants.py`, `garage-workspace.tsx` | `test_garage_service.py`, `garage-service.spec.ts` | Atendido | `unavailable_no_authorized_manual` + `confirmed` |
 | `GAR-04` | Portal de oficinas restrito a `workshop` (`403` não-oficina), orçamentos comparáveis sem custódia, agendamento e conclusão `partner_verified` no passaporte | 08 | `apps/web/src/app/app/workshops/page.tsx`, `workshops-workspace.tsx`, `/api/service-requests/*`, `/api/appointments/*` | `test_garage_service.py`, `garage-service.spec.ts` | Atendido | Screenshots `1440x900` e `390x844` |
+| `PAR-01` | Schema Drizzle AutoParts (14 tabelas, 101 totais), catálogo opcional, OEM/equivalentes, compatibilidade, leads, cotações e vendas declaradas | 09 | `packages/database/src/schema/autoparts.ts`, `migrations/0007_dapper_komodo.sql` | `database.test.ts`, `test_autoparts.py` | Atendido | Migration `0007` (101 tabelas totais) |
+| `PAR-02` | Busca por texto/OEM/voz/foto sandbox (`AI_PAID_CALLS_ENABLED=false`) sem gerar leads (`leadGenerated=false`) e com aviso de compatibilidade | 09 | `apps/api/app/modules/autoparts/repository.py`, `router.py`, `/app/parts` | `test_autoparts.py`, `tests/e2e/autoparts.spec.ts` | Atendido | `leadGenerated=false` + `paidCallBlocked=true` |
+| `PAR-03` | Distribuição única e igualitária para fornecedores compatíveis da cidade com e sem catálogo (`hasOptionalCatalog=false`) e `0` leads fora da região | 09 | `apps/api/app/modules/autoparts/repository.py`, `constants.py` | `test_autoparts.py`, `tests/e2e/autoparts.spec.ts` | Atendido | Fornecedor sem catálogo recebe e cota |
+| `PAR-04` | Portal do fornecedor `/app/parts/supplier`, catálogo opcional sem estoque, cotações sem estrelas/avaliações públicas e KPIs de vendas declaradas | 09 | `apps/web/src/app/app/parts/supplier/page.tsx`, `parts-supplier-workspace.tsx`, `/api/parts/*` | `test_autoparts.py`, `tests/e2e/autoparts.spec.ts` | Atendido | Screenshots `1440x900` e `390x844` |

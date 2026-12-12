@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
+## [0.9.0] — 2026-12-12 — Etapa 09: AutoParts Connect
+
+### Adicionado
+- Schema Drizzle incremental (`0007_dapper_komodo.sql`, total 101 tabelas): `parts_categories`, `parts_suppliers`, `supplier_locations`, `supplier_specializations`, `parts_catalog`, `parts_oem_references`, `parts_vehicle_compatibility`, `supplier_products`, `parts_search_events`, `parts_requests`, `parts_leads`, `parts_quotes`, `parts_quote_items`, `parts_sales_reports`.
+- Módulo FastAPI `app/modules/autoparts` com busca determinística texto/OEM/voz/foto em modo sandbox (`AI_PAID_CALLS_ENABLED=false`) sem gerar leads (`leadGenerated=false`), solicitação autorizada distribuída uma única vez para **todos** os fornecedores regionais compatíveis (incluindo fornecedores sem catálogo opcional e sem exclusão por plano), cotações comparáveis com confirmação de disponibilidade na resposta (sem controle de estoque, sem estrelas/avaliações públicas e com pagamento direto fora da plataforma), seleção com link rastreado de WhatsApp, vendas declaradas e KPIs do fornecedor.
+- Frontend Web: `/app/parts` (busca e cotações do comprador), `/app/parts/supplier` (portal do fornecedor, catálogo opcional sem estoque, cotações e KPIs), 9 rotas BFF `/api/parts/*`, atalhos em `/app` e traduções `pt-BR`/`es-PY`.
+- Suítes `apps/api/tests/test_autoparts.py`, cobertura em `packages/database/tests/database.test.ts` e E2E `tests/e2e/autoparts.spec.ts` com 4 evidências visuais em `docs/evidence/etapa-09/`.
+
 ## [0.8.0] — 2026-12-12 — Etapa 08: AutoGarage, AutoPassport e AutoService (Oficinas)
 
 ### Adicionado

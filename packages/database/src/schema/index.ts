@@ -1,4 +1,5 @@
 export * from "./auth";
+export * from "./autoparts";
 export * from "./autostudio";
 export * from "./commercial";
 export * from "./foundation-probe";

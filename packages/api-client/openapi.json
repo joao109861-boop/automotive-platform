@@ -1063,6 +1063,550 @@
         }
       }
     },
+    "/api/v1/parts/categories": {
+      "get": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "List Parts Categories",
+        "operationId": "list_parts_categories_api_v1_parts_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PartsCategoryRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Parts Categories Api V1 Parts Categories Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parts/search": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "Search Autoparts",
+        "operationId": "search_autoparts_api_v1_parts_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartsSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartsSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/parts/suppliers": {
+      "get": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "List Parts Suppliers",
+        "operationId": "list_parts_suppliers_api_v1_parts_suppliers_get",
+        "parameters": [
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Countrycode"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "City"
+            }
+          },
+          {
+            "name": "categoryCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categorycode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartsSupplierRead"
+                  },
+                  "title": "Response List Parts Suppliers Api V1 Parts Suppliers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "Register Parts Supplier",
+        "operationId": "register_parts_supplier_api_v1_parts_suppliers_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartsSupplierCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartsSupplierRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parts/suppliers/{supplier_id}/products": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "Add Supplier Product",
+        "operationId": "add_supplier_product_api_v1_parts_suppliers__supplier_id__products_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierProductCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierProductRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parts/requests": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "Create Parts Request",
+        "operationId": "create_parts_request_api_v1_parts_requests_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartsRequestCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartsRequestRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "List Parts Requests",
+        "operationId": "list_parts_requests_api_v1_parts_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "mine",
+                "supplier"
+              ],
+              "type": "string",
+              "default": "mine",
+              "title": "Scope"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartsRequestRead"
+                  },
+                  "title": "Response List Parts Requests Api V1 Parts Requests Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parts/requests/{request_id}/quotes": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "Submit Parts Quote",
+        "operationId": "submit_parts_quote_api_v1_parts_requests__request_id__quotes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartsQuoteCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartsQuoteRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parts/quotes/{quote_id}/select": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "Select Parts Quote",
+        "operationId": "select_parts_quote_api_v1_parts_quotes__quote_id__select_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Quote Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartsQuoteSelectResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/parts/sales-reports": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "Report Parts Sale",
+        "operationId": "report_parts_sale_api_v1_parts_sales_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartsSalesReportCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartsSalesReportRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/parts/dashboard": {
+      "get": {
+        "tags": [
+          "foundation",
+          "autoparts"
+        ],
+        "summary": "Get Parts Supplier Dashboard",
+        "operationId": "get_parts_supplier_dashboard_api_v1_parts_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartsSupplierDashboardRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/showrooms/templates": {
       "get": {
         "tags": [
@@ -10477,6 +11021,1012 @@
         ],
         "title": "OwnershipTransferResponse"
       },
+      "PartsCategoryRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "namePt": {
+            "type": "string",
+            "title": "Namept"
+          },
+          "nameEs": {
+            "type": "string",
+            "title": "Namees"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "namePt",
+          "nameEs"
+        ],
+        "title": "PartsCategoryRead"
+      },
+      "PartsQuoteCreateRequest": {
+        "properties": {
+          "supplierId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Supplierid"
+          },
+          "totalPriceMinor": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Totalpriceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "manufacturerBrand": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Manufacturerbrand"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "new_genuine",
+              "new_oem",
+              "new_aftermarket"
+            ],
+            "title": "Condition",
+            "default": "new_oem"
+          },
+          "oemCodeConfirmed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oemcodeconfirmed"
+          },
+          "deliveryDays": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Deliverydays",
+            "default": 2
+          },
+          "warrantyDays": {
+            "type": "integer",
+            "maximum": 1095.0,
+            "minimum": 0.0,
+            "title": "Warrantydays",
+            "default": 90
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplierId",
+          "totalPriceMinor",
+          "manufacturerBrand"
+        ],
+        "title": "PartsQuoteCreateRequest"
+      },
+      "PartsQuoteRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "partsRequestId": {
+            "type": "string",
+            "title": "Partsrequestid"
+          },
+          "supplierId": {
+            "type": "string",
+            "title": "Supplierid"
+          },
+          "supplierName": {
+            "type": "string",
+            "title": "Suppliername"
+          },
+          "totalPriceMinor": {
+            "type": "integer",
+            "title": "Totalpriceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "manufacturerBrand": {
+            "type": "string",
+            "title": "Manufacturerbrand"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "new_genuine",
+              "new_oem",
+              "new_aftermarket"
+            ],
+            "title": "Condition"
+          },
+          "oemCodeConfirmed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oemcodeconfirmed"
+          },
+          "deliveryDays": {
+            "type": "integer",
+            "title": "Deliverydays"
+          },
+          "warrantyDays": {
+            "type": "integer",
+            "title": "Warrantydays"
+          },
+          "availabilityConfirmedInQuote": {
+            "type": "boolean",
+            "title": "Availabilityconfirmedinquote"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "paymentNotice": {
+            "type": "string",
+            "title": "Paymentnotice"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "partsRequestId",
+          "supplierId",
+          "supplierName",
+          "totalPriceMinor",
+          "currencyCode",
+          "manufacturerBrand",
+          "condition",
+          "oemCodeConfirmed",
+          "deliveryDays",
+          "warrantyDays",
+          "availabilityConfirmedInQuote",
+          "notes",
+          "status",
+          "paymentNotice",
+          "createdAt"
+        ],
+        "title": "PartsQuoteRead"
+      },
+      "PartsQuoteSelectResponse": {
+        "properties": {
+          "quoteId": {
+            "type": "string",
+            "title": "Quoteid"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "whatsappUrl": {
+            "type": "string",
+            "title": "Whatsappurl"
+          },
+          "paymentNotice": {
+            "type": "string",
+            "title": "Paymentnotice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quoteId",
+          "status",
+          "whatsappUrl",
+          "paymentNotice"
+        ],
+        "title": "PartsQuoteSelectResponse"
+      },
+      "PartsRequestCreateRequest": {
+        "properties": {
+          "vehicleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicleid"
+          },
+          "configurationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configurationid"
+          },
+          "categoryCode": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Categorycode"
+          },
+          "partQuery": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 3,
+            "title": "Partquery"
+          },
+          "oemCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oemcode"
+          },
+          "vehicleSummary": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Vehiclesummary"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode",
+            "default": "BR"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "City"
+          },
+          "preferredPartType": {
+            "type": "string",
+            "enum": [
+              "any",
+              "new_genuine",
+              "new_oem",
+              "new_aftermarket"
+            ],
+            "title": "Preferredparttype",
+            "default": "any"
+          },
+          "authorizedDistribution": {
+            "type": "boolean",
+            "title": "Authorizeddistribution"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 4,
+            "title": "Idempotencykey"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categoryCode",
+          "partQuery",
+          "vehicleSummary",
+          "city",
+          "authorizedDistribution",
+          "idempotencyKey"
+        ],
+        "title": "PartsRequestCreateRequest"
+      },
+      "PartsRequestRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "categoryCode": {
+            "type": "string",
+            "title": "Categorycode"
+          },
+          "partQuery": {
+            "type": "string",
+            "title": "Partquery"
+          },
+          "oemCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oemcode"
+          },
+          "vehicleSummary": {
+            "type": "string",
+            "title": "Vehiclesummary"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "compatibilityStatus": {
+            "type": "string",
+            "title": "Compatibilitystatus"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "deliveredLeadCount": {
+            "type": "integer",
+            "title": "Deliveredleadcount"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/PartsQuoteRead"
+            },
+            "type": "array",
+            "title": "Quotes"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "categoryCode",
+          "partQuery",
+          "oemCode",
+          "vehicleSummary",
+          "countryCode",
+          "city",
+          "compatibilityStatus",
+          "status",
+          "deliveredLeadCount",
+          "quotes",
+          "createdAt"
+        ],
+        "title": "PartsRequestRead"
+      },
+      "PartsSalesReportCreateRequest": {
+        "properties": {
+          "partsRequestId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Partsrequestid"
+          },
+          "partsQuoteId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partsquoteid"
+          },
+          "supplierId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Supplierid"
+          },
+          "declaredAmountMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declaredamountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partsRequestId",
+          "supplierId"
+        ],
+        "title": "PartsSalesReportCreateRequest"
+      },
+      "PartsSalesReportRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "partsRequestId": {
+            "type": "string",
+            "title": "Partsrequestid"
+          },
+          "supplierId": {
+            "type": "string",
+            "title": "Supplierid"
+          },
+          "declaredAmountMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declaredamountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "evidenceStatus": {
+            "type": "string",
+            "title": "Evidencestatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "partsRequestId",
+          "supplierId",
+          "declaredAmountMinor",
+          "currencyCode",
+          "evidenceStatus",
+          "createdAt"
+        ],
+        "title": "PartsSalesReportRead"
+      },
+      "PartsSearchItemRead": {
+        "properties": {
+          "partCatalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partcatalogid"
+          },
+          "supplierProductId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplierproductid"
+          },
+          "supplierName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppliername"
+          },
+          "categoryCode": {
+            "type": "string",
+            "title": "Categorycode"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "oemCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oemcode"
+          },
+          "equivalentCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Equivalentcodes"
+          },
+          "manufacturerBrand": {
+            "type": "string",
+            "title": "Manufacturerbrand"
+          },
+          "condition": {
+            "type": "string",
+            "title": "Condition"
+          },
+          "referencePriceMinMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referencepriceminminor"
+          },
+          "referencePriceMaxMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referencepricemaxminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "compatibilityConfidence": {
+            "type": "string",
+            "enum": [
+              "confirmed_oem",
+              "probable_verify_vin",
+              "uncertain_needs_details"
+            ],
+            "title": "Compatibilityconfidence"
+          },
+          "compatibilityNotes": {
+            "type": "string",
+            "title": "Compatibilitynotes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partCatalogId",
+          "supplierProductId",
+          "supplierName",
+          "categoryCode",
+          "title",
+          "oemCode",
+          "equivalentCodes",
+          "manufacturerBrand",
+          "condition",
+          "referencePriceMinMinor",
+          "referencePriceMaxMinor",
+          "currencyCode",
+          "compatibilityConfidence",
+          "compatibilityNotes"
+        ],
+        "title": "PartsSearchItemRead"
+      },
+      "PartsSearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 2,
+            "title": "Query"
+          },
+          "inputMode": {
+            "type": "string",
+            "enum": [
+              "text",
+              "voice",
+              "photo_sandbox",
+              "oem"
+            ],
+            "title": "Inputmode",
+            "default": "text"
+          },
+          "configurationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configurationid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "PartsSearchRequest"
+      },
+      "PartsSearchResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "inputMode": {
+            "type": "string",
+            "enum": [
+              "text",
+              "voice",
+              "photo_sandbox",
+              "oem"
+            ],
+            "title": "Inputmode"
+          },
+          "extractedOemCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extractedoemcode"
+          },
+          "inferredCategory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inferredcategory"
+          },
+          "leadGenerated": {
+            "type": "boolean",
+            "title": "Leadgenerated",
+            "default": false
+          },
+          "paidCallBlocked": {
+            "type": "boolean",
+            "title": "Paidcallblocked"
+          },
+          "compatibilityWarning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compatibilitywarning"
+          },
+          "clarifyingQuestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Clarifyingquestions"
+          },
+          "noLeadNotice": {
+            "type": "string",
+            "title": "Noleadnotice"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/PartsSearchItemRead"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "inputMode",
+          "extractedOemCode",
+          "inferredCategory",
+          "paidCallBlocked",
+          "compatibilityWarning",
+          "clarifyingQuestions",
+          "noLeadNotice",
+          "results"
+        ],
+        "title": "PartsSearchResponse"
+      },
+      "PartsSupplierCreateRequest": {
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Organizationid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 140,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode",
+            "default": "BR"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "City"
+          },
+          "regionLabel": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Regionlabel"
+          },
+          "deliveryModes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Deliverymodes"
+          },
+          "categoryCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categorycodes"
+          },
+          "specializedMakes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Specializedmakes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "organizationId",
+          "name",
+          "city",
+          "regionLabel",
+          "deliveryModes"
+        ],
+        "title": "PartsSupplierCreateRequest"
+      },
+      "PartsSupplierDashboardRead": {
+        "properties": {
+          "supplier": {
+            "$ref": "#/components/schemas/PartsSupplierRead"
+          },
+          "leadsReceived": {
+            "type": "integer",
+            "title": "Leadsreceived"
+          },
+          "leadsPending": {
+            "type": "integer",
+            "title": "Leadspending"
+          },
+          "quotesSubmitted": {
+            "type": "integer",
+            "title": "Quotessubmitted"
+          },
+          "declaredSalesCount": {
+            "type": "integer",
+            "title": "Declaredsalescount"
+          },
+          "conversionRatePct": {
+            "type": "integer",
+            "title": "Conversionratepct"
+          },
+          "averageTicketMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Averageticketminor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier",
+          "leadsReceived",
+          "leadsPending",
+          "quotesSubmitted",
+          "declaredSalesCount",
+          "conversionRatePct",
+          "averageTicketMinor"
+        ],
+        "title": "PartsSupplierDashboardRead"
+      },
+      "PartsSupplierRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "type": "string",
+            "title": "Organizationid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "regionLabel": {
+            "type": "string",
+            "title": "Regionlabel"
+          },
+          "deliveryModes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deliverymodes"
+          },
+          "categoryCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categorycodes"
+          },
+          "specializedMakes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Specializedmakes"
+          },
+          "hasOptionalCatalog": {
+            "type": "boolean",
+            "title": "Hasoptionalcatalog"
+          },
+          "modularSubscriptionStatus": {
+            "type": "string",
+            "title": "Modularsubscriptionstatus"
+          },
+          "publicReviewsDisabled": {
+            "type": "boolean",
+            "title": "Publicreviewsdisabled",
+            "default": true
+          },
+          "inventoryTrackingDisabled": {
+            "type": "boolean",
+            "title": "Inventorytrackingdisabled",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "name",
+          "countryCode",
+          "city",
+          "regionLabel",
+          "deliveryModes",
+          "categoryCodes",
+          "specializedMakes",
+          "hasOptionalCatalog",
+          "modularSubscriptionStatus"
+        ],
+        "title": "PartsSupplierRead"
+      },
       "PassportRead": {
         "properties": {
           "vehicleId": {
@@ -12822,6 +14372,198 @@
           "isSandbox"
         ],
         "title": "SubscriptionRead"
+      },
+      "SupplierProductCreateRequest": {
+        "properties": {
+          "categoryCode": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Categorycode"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "manufacturerBrand": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Manufacturerbrand"
+          },
+          "oemCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oemcode"
+          },
+          "equivalentCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Equivalentcodes"
+          },
+          "applicationSummary": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 3,
+            "title": "Applicationsummary"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "new_genuine",
+              "new_oem",
+              "new_aftermarket"
+            ],
+            "title": "Condition",
+            "default": "new_oem"
+          },
+          "optionalPriceMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optionalpriceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "warrantyDays": {
+            "type": "integer",
+            "maximum": 1095.0,
+            "minimum": 0.0,
+            "title": "Warrantydays",
+            "default": 90
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categoryCode",
+          "title",
+          "manufacturerBrand",
+          "applicationSummary"
+        ],
+        "title": "SupplierProductCreateRequest"
+      },
+      "SupplierProductRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "supplierId": {
+            "type": "string",
+            "title": "Supplierid"
+          },
+          "categoryCode": {
+            "type": "string",
+            "title": "Categorycode"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "manufacturerBrand": {
+            "type": "string",
+            "title": "Manufacturerbrand"
+          },
+          "oemCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oemcode"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "new_genuine",
+              "new_oem",
+              "new_aftermarket"
+            ],
+            "title": "Condition"
+          },
+          "optionalPriceMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optionalpriceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "warrantyDays": {
+            "type": "integer",
+            "title": "Warrantydays"
+          },
+          "inventoryNote": {
+            "type": "string",
+            "title": "Inventorynote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "supplierId",
+          "categoryCode",
+          "title",
+          "manufacturerBrand",
+          "oemCode",
+          "condition",
+          "optionalPriceMinor",
+          "currencyCode",
+          "warrantyDays",
+          "inventoryNote"
+        ],
+        "title": "SupplierProductRead"
       },
       "TcoCalculationRead": {
         "properties": {

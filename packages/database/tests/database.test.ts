@@ -28,6 +28,10 @@ import {
   odometerRecords,
   organizations,
   ownershipLinks,
+  partsCategories,
+  partsLeads,
+  partsRequests,
+  partsSuppliers,
   paymentWebhookEvents,
   photoCaptureSteps,
   plans,
@@ -662,6 +666,74 @@ describe("@automotive-platform/database", () => {
           providerCategoriesJson: '["mechanics"]',
           createdAt: nowIso,
           updatedAt: nowIso
+        })
+      ).rejects.toThrow();
+
+      await db.insert(partsCategories).values({
+        code: "filters_fluids",
+        namePt: "Filtros e Fluidos",
+        nameEs: "Filtros y Fluidos"
+      });
+      await db.insert(organizations).values({
+        id: "org-ps-1",
+        slug: "autopecas-db-1",
+        orgType: "parts_supplier",
+        name: "Autopeças DB Test",
+        countryCode: "BR",
+        createdByUserId: "studio-user-1",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(partsSuppliers).values({
+        id: "sup-1",
+        organizationId: "org-ps-1",
+        ownerUserId: "studio-user-1",
+        name: "Autopeças DB Test",
+        countryCode: "BR",
+        city: "Curitiba",
+        regionLabel: "Centro",
+        deliveryModesJson: '["pickup","local_delivery"]',
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await expect(
+        db.insert(partsSuppliers).values({
+          id: "sup-dup",
+          organizationId: "org-ps-1",
+          ownerUserId: "studio-user-1",
+          name: "Duplicate Org Supplier",
+          countryCode: "BR",
+          city: "Curitiba",
+          regionLabel: "Centro",
+          deliveryModesJson: '["pickup"]',
+          createdAt: nowIso,
+          updatedAt: nowIso
+        })
+      ).rejects.toThrow();
+      await db.insert(partsRequests).values({
+        id: "pr-1",
+        requesterUserId: "studio-user-1",
+        categoryCode: "filters_fluids",
+        partQuery: "Filtro de óleo 90915-YZZN1",
+        vehicleSummary: "Corolla Hybrid 2023",
+        countryCode: "BR",
+        city: "Curitiba",
+        idempotencyKey: "pr-idem-db-1",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(partsLeads).values({
+        id: "pl-1",
+        partsRequestId: "pr-1",
+        supplierId: "sup-1",
+        deliveredAt: nowIso
+      });
+      await expect(
+        db.insert(partsLeads).values({
+          id: "pl-dup",
+          partsRequestId: "pr-1",
+          supplierId: "sup-1",
+          deliveredAt: nowIso
         })
       ).rejects.toThrow();
     } finally {

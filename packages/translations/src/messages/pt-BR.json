@@ -390,5 +390,15 @@
     "title": "Oficinas Especializadas, Orçamentos e Agenda",
     "subtitle": "Diretório pesquisável por especialidade, recebimento de solicitações autorizadas, envio de orçamento detalhado (peças + mão de obra + garantia) e registro comprovado no AutoPassport.",
     "externalPaymentNotice": "Pagamento realizado diretamente à oficina fora da plataforma."
+  },
+  "parts": {
+    "badge": "Etapa 09 — AutoParts Connect",
+    "title": "Autopeças, Compatibilidade e Cotações Regionais",
+    "subtitle": "Busca por texto, código OEM, voz ou foto (sandbox) sem geração automática de leads; envio autorizado simultâneo a todos os fornecedores compatíveis com ou sem catálogo.",
+    "noLeadNotice": "Busca sem geração de lead ou exposição de contato; somente sua solicitação autorizada distribui cotações.",
+    "noStockReviewNotice": "Sem controle de estoque integrado, sem avaliações públicas de fornecedores e com pagamento direto ao vendedor.",
+    "supplierBadge": "Etapa 09 — Portal do Fornecedor AutoParts",
+    "supplierTitle": "Fornecedor de Autopeças, Catálogo Opcional e KPIs",
+    "supplierSubtitle": "Receba solicitações regionais compatíveis (inclusive sem catálogo), responda com cotações estruturadas e acompanhe vendas declaradas."
   }
 }

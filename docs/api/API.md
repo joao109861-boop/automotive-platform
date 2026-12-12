@@ -74,10 +74,14 @@ Todos os endpoints abaixo exigem `Authorization: Bearer <JWT>` validado via JWKS
 | `GET/POST /api/v1/passport/vehicles/{id}/*`, `POST /api/v1/passport/vehicles/{id}/transfer` | Bearer JWT + sessão | AutoPassport permanente, registro de odômetro (revisão em queda de km) e transferência protegida |
 | `GET /api/v1/garage/vehicles/{id}/maintenance-plan`, `POST /api/v1/garage/vehicles/{id}/maintenance-records` | Bearer JWT + sessão | Projeção por km/tempo (`severeUsage`, `unconfirmed_no_proof`) e manutenção manual declarada/comprovada |
 | `GET/POST /api/v1/workshops`, `GET/POST /api/v1/service-requests*`, `GET/POST /api/v1/appointments*` | Público / Bearer JWT / Oficina | Diretório de oficinas, orçamentos comparáveis sem custódia, agendamento e conclusão `partner_verified` |
+| `GET /api/v1/parts/categories`, `POST /api/v1/parts/search` | Público / Auth opcional | Categorias de peças e busca texto/OEM/voz/foto sandbox (`leadGenerated=false`, `paidCallBlocked=true`) |
+| `GET/POST /api/v1/parts/suppliers`, `POST /api/v1/parts/suppliers/{id}/products` | Público / Bearer JWT (`parts_supplier`) | Diretório regional de fornecedores (`403` não-fornecedor) e catálogo opcional sem controle de estoque |
+| `GET/POST /api/v1/parts/requests*`, `POST /api/v1/parts/quotes/{id}/select` | Bearer JWT + sessão | Solicitação autorizada única para todos compatíveis da região (com/sem catálogo), cotação e WhatsApp direto |
+| `POST /api/v1/parts/sales-reports`, `GET /api/v1/parts/dashboard` | Bearer JWT (`parts_supplier`) | Declaração de venda concluída e KPIs do fornecedor (leads, cotações, conversão e ticket médio) |
 
 ## 6. Endpoints Next.js (App Router + BFF)
 
 - `GET /api/health`: diagnóstico agregado de Web, FastAPI, Drizzle/libSQL e Better Auth JWKS.
 - `GET/POST /api/auth/[...all]`: handler oficial do Better Auth (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, `token`, `request-password-reset`, `jwks`).
-- `GET/POST/PATCH/PUT/DELETE /api/identity/*`, `/api/vehicles/*`, `/api/autostudio/*`, `/api/marketplace/*`, `/api/commercial/*`, `/api/garage/*`, `/api/workshops`, `/api/service-requests/*`, `/api/appointments/*`: rotas BFF no servidor que validam sessão `HttpOnly` e repassam JWT curto ao FastAPI.
+- `GET/POST/PATCH/PUT/DELETE /api/identity/*`, `/api/vehicles/*`, `/api/autostudio/*`, `/api/marketplace/*`, `/api/commercial/*`, `/api/garage/*`, `/api/workshops`, `/api/service-requests/*`, `/api/appointments/*`, `/api/parts/*`: rotas BFF no servidor que validam sessão `HttpOnly` e repassam JWT curto ao FastAPI.
 - `POST /api/locale`: valida e grava cookie `ap_locale` (`pt-BR` ou `es-PY`).

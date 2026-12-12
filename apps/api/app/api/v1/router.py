@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_connection
 from app.core.security import AuthenticatedSubject, require_authenticated_subject
+from app.modules.autoparts.router import router as autoparts_router
 from app.modules.autostudio.router import router as autostudio_router
 from app.modules.commercial.router import router as commercial_router
 from app.modules.garage_service.router import router as garage_service_router
@@ -32,6 +33,7 @@ from app.schemas.health import DatabaseHealthResponse, HealthResponse, Operation
 router = APIRouter(prefix="/api/v1", tags=["foundation"])
 router.include_router(identity_router)
 router.include_router(vehicle_master_router)
+router.include_router(autoparts_router)
 router.include_router(autostudio_router)
 router.include_router(commercial_router)
 router.include_router(garage_service_router)

@@ -95,6 +95,13 @@ export type WorkshopProviderCategory =
   | "inspection";
 export type ServiceRequestStatus = "open" | "quoted" | "scheduled" | "completed" | "cancelled";
 export type AppointmentStatus = "scheduled" | "in_service" | "completed" | "cancelled";
+export type PartCondition = "new_genuine" | "new_oem" | "new_aftermarket";
+export type PartsSearchInputMode = "text" | "voice" | "photo_sandbox" | "oem";
+export type CompatibilityConfidence =
+  | "confirmed_oem"
+  | "probable_verify_vin"
+  | "uncertain_needs_details";
+export type PartsRequestStatus = "open" | "quoted" | "selected" | "cancelled";
 
 /**
  * Monetary amounts are always stored in integer minor units of the original currency

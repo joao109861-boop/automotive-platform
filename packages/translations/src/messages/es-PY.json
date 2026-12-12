@@ -390,5 +390,15 @@
     "title": "Talleres Especializados, Presupuestos y Agenda",
     "subtitle": "Directorio buscable por especialidad, recepción de solicitudes autorizadas, envío de presupuesto detallado (repuestos + mano de obra + garantía) y registro verificado en AutoPassport.",
     "externalPaymentNotice": "Pago realizado directamente al taller fuera de la plataforma."
+  },
+  "parts": {
+    "badge": "Etapa 09 — AutoParts Connect",
+    "title": "Repuestos, Compatibilidad y Cotizaciones Regionales",
+    "subtitle": "Búsqueda por texto, código OEM, voz o foto (sandbox) sin generación automática de leads; envío autorizado simultáneo a todos los proveedores compatibles con o sin catálogo.",
+    "noLeadNotice": "Búsqueda sin generación de lead ni exposición de contacto; solo su solicitud autorizada distribuye cotizaciones.",
+    "noStockReviewNotice": "Sin control de inventario integrado, sin reseñas públicas de proveedores y con pago directo al vendedor.",
+    "supplierBadge": "Etapa 09 — Portal del Proveedor AutoParts",
+    "supplierTitle": "Proveedor de Repuestos, Catálogo Opcional y KPIs",
+    "supplierSubtitle": "Reciba solicitudes regionales compatibles (incluso sin catálogo), responda con cotizaciones estructuradas y registre ventas declaradas."
   }
 }

@@ -253,3 +253,59 @@ export const serviceQuoteCreateSchema = z.object({
   warrantyDays: z.number().int().min(0).max(1095).default(90),
   notes: z.string().trim().max(500).nullable().optional()
 });
+
+export const partConditionSchema = z.enum(["new_genuine", "new_oem", "new_aftermarket"]);
+
+export const partsSearchSchema = z.object({
+  query: z.string().trim().min(2).max(240),
+  inputMode: z.enum(["text", "voice", "photo_sandbox", "oem"]).default("text"),
+  configurationId: z.string().min(1).nullable().optional()
+});
+
+export const partsSupplierCreateSchema = z.object({
+  organizationId: z.string().min(1),
+  name: z.string().trim().min(3).max(140),
+  countryCode: countryCodeSchema.default("BR"),
+  city: z.string().trim().min(2).max(100),
+  regionLabel: z.string().trim().min(2).max(120),
+  deliveryModes: z.array(z.string().min(2)).min(1),
+  categoryCodes: z.array(z.string().min(2)).default([]),
+  specializedMakes: z.array(z.string().min(2)).default([])
+});
+
+export const supplierProductCreateSchema = z.object({
+  categoryCode: z.string().min(2),
+  title: z.string().trim().min(3).max(160),
+  manufacturerBrand: z.string().trim().min(2).max(80),
+  oemCode: z.string().trim().max(60).nullable().optional(),
+  applicationSummary: z.string().trim().min(3).max(240),
+  condition: partConditionSchema.default("new_oem"),
+  optionalPriceMinor: z.number().int().positive().nullable().optional(),
+  currencyCode: currencyCodeSchema.default("BRL"),
+  warrantyDays: z.number().int().min(0).max(1095).default(90)
+});
+
+export const partsRequestCreateSchema = z.object({
+  vehicleId: z.string().min(1).nullable().optional(),
+  configurationId: z.string().min(1).nullable().optional(),
+  categoryCode: z.string().min(2),
+  partQuery: z.string().trim().min(3).max(240),
+  oemCode: z.string().trim().max(60).nullable().optional(),
+  vehicleSummary: z.string().trim().min(3).max(200),
+  countryCode: countryCodeSchema.default("BR"),
+  city: z.string().trim().min(2).max(100),
+  authorizedDistribution: z.literal(true),
+  idempotencyKey: z.string().min(4).max(120)
+});
+
+export const partsQuoteCreateSchema = z.object({
+  supplierId: z.string().min(1),
+  totalPriceMinor: z.number().int().positive(),
+  currencyCode: currencyCodeSchema.default("BRL"),
+  manufacturerBrand: z.string().trim().min(2).max(80),
+  condition: partConditionSchema.default("new_oem"),
+  oemCodeConfirmed: z.string().trim().max(60).nullable().optional(),
+  deliveryDays: z.number().int().min(0).max(90).default(2),
+  warrantyDays: z.number().int().min(0).max(1095).default(90),
+  notes: z.string().trim().max(500).nullable().optional()
+});

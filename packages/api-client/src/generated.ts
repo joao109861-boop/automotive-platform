@@ -314,6 +314,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parts/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Parts Categories */
+        get: operations["list_parts_categories_api_v1_parts_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parts/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Autoparts */
+        post: operations["search_autoparts_api_v1_parts_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parts/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Parts Suppliers */
+        get: operations["list_parts_suppliers_api_v1_parts_suppliers_get"];
+        put?: never;
+        /** Register Parts Supplier */
+        post: operations["register_parts_supplier_api_v1_parts_suppliers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parts/suppliers/{supplier_id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Supplier Product */
+        post: operations["add_supplier_product_api_v1_parts_suppliers__supplier_id__products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parts/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Parts Requests */
+        get: operations["list_parts_requests_api_v1_parts_requests_get"];
+        put?: never;
+        /** Create Parts Request */
+        post: operations["create_parts_request_api_v1_parts_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parts/requests/{request_id}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Parts Quote */
+        post: operations["submit_parts_quote_api_v1_parts_requests__request_id__quotes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parts/quotes/{quote_id}/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Select Parts Quote */
+        post: operations["select_parts_quote_api_v1_parts_quotes__quote_id__select_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parts/sales-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report Parts Sale */
+        post: operations["report_parts_sale_api_v1_parts_sales_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parts/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Parts Supplier Dashboard */
+        get: operations["get_parts_supplier_dashboard_api_v1_parts_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/showrooms/templates": {
         parameters: {
             query?: never;
@@ -3307,6 +3462,354 @@ export interface components {
              */
             historyPreserved: boolean;
         };
+        /** PartsCategoryRead */
+        PartsCategoryRead: {
+            /** Code */
+            code: string;
+            /** Namept */
+            namePt: string;
+            /** Namees */
+            nameEs: string;
+        };
+        /** PartsQuoteCreateRequest */
+        PartsQuoteCreateRequest: {
+            /** Supplierid */
+            supplierId: string;
+            /** Totalpriceminor */
+            totalPriceMinor: number;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Manufacturerbrand */
+            manufacturerBrand: string;
+            /**
+             * Condition
+             * @default new_oem
+             * @enum {string}
+             */
+            condition: "new_genuine" | "new_oem" | "new_aftermarket";
+            /** Oemcodeconfirmed */
+            oemCodeConfirmed?: string | null;
+            /**
+             * Deliverydays
+             * @default 2
+             */
+            deliveryDays: number;
+            /**
+             * Warrantydays
+             * @default 90
+             */
+            warrantyDays: number;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** PartsQuoteRead */
+        PartsQuoteRead: {
+            /** Id */
+            id: string;
+            /** Partsrequestid */
+            partsRequestId: string;
+            /** Supplierid */
+            supplierId: string;
+            /** Suppliername */
+            supplierName: string;
+            /** Totalpriceminor */
+            totalPriceMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Manufacturerbrand */
+            manufacturerBrand: string;
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "new_genuine" | "new_oem" | "new_aftermarket";
+            /** Oemcodeconfirmed */
+            oemCodeConfirmed: string | null;
+            /** Deliverydays */
+            deliveryDays: number;
+            /** Warrantydays */
+            warrantyDays: number;
+            /** Availabilityconfirmedinquote */
+            availabilityConfirmedInQuote: boolean;
+            /** Notes */
+            notes: string | null;
+            /** Status */
+            status: string;
+            /** Paymentnotice */
+            paymentNotice: string;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** PartsQuoteSelectResponse */
+        PartsQuoteSelectResponse: {
+            /** Quoteid */
+            quoteId: string;
+            /** Status */
+            status: string;
+            /** Whatsappurl */
+            whatsappUrl: string;
+            /** Paymentnotice */
+            paymentNotice: string;
+        };
+        /** PartsRequestCreateRequest */
+        PartsRequestCreateRequest: {
+            /** Vehicleid */
+            vehicleId?: string | null;
+            /** Configurationid */
+            configurationId?: string | null;
+            /** Categorycode */
+            categoryCode: string;
+            /** Partquery */
+            partQuery: string;
+            /** Oemcode */
+            oemCode?: string | null;
+            /** Vehiclesummary */
+            vehicleSummary: string;
+            /**
+             * Countrycode
+             * @default BR
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /** City */
+            city: string;
+            /**
+             * Preferredparttype
+             * @default any
+             * @enum {string}
+             */
+            preferredPartType: "any" | "new_genuine" | "new_oem" | "new_aftermarket";
+            /** Authorizeddistribution */
+            authorizedDistribution: boolean;
+            /** Idempotencykey */
+            idempotencyKey: string;
+        };
+        /** PartsRequestRead */
+        PartsRequestRead: {
+            /** Id */
+            id: string;
+            /** Categorycode */
+            categoryCode: string;
+            /** Partquery */
+            partQuery: string;
+            /** Oemcode */
+            oemCode: string | null;
+            /** Vehiclesummary */
+            vehicleSummary: string;
+            /** Countrycode */
+            countryCode: string;
+            /** City */
+            city: string;
+            /** Compatibilitystatus */
+            compatibilityStatus: string;
+            /** Status */
+            status: string;
+            /** Deliveredleadcount */
+            deliveredLeadCount: number;
+            /** Quotes */
+            quotes: components["schemas"]["PartsQuoteRead"][];
+            /** Createdat */
+            createdAt: string;
+        };
+        /** PartsSalesReportCreateRequest */
+        PartsSalesReportCreateRequest: {
+            /** Partsrequestid */
+            partsRequestId: string;
+            /** Partsquoteid */
+            partsQuoteId?: string | null;
+            /** Supplierid */
+            supplierId: string;
+            /** Declaredamountminor */
+            declaredAmountMinor?: number | null;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Notes */
+            notes?: string | null;
+        };
+        /** PartsSalesReportRead */
+        PartsSalesReportRead: {
+            /** Id */
+            id: string;
+            /** Partsrequestid */
+            partsRequestId: string;
+            /** Supplierid */
+            supplierId: string;
+            /** Declaredamountminor */
+            declaredAmountMinor: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Evidencestatus */
+            evidenceStatus: string;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** PartsSearchItemRead */
+        PartsSearchItemRead: {
+            /** Partcatalogid */
+            partCatalogId: string | null;
+            /** Supplierproductid */
+            supplierProductId: string | null;
+            /** Suppliername */
+            supplierName: string | null;
+            /** Categorycode */
+            categoryCode: string;
+            /** Title */
+            title: string;
+            /** Oemcode */
+            oemCode: string | null;
+            /** Equivalentcodes */
+            equivalentCodes: string[];
+            /** Manufacturerbrand */
+            manufacturerBrand: string;
+            /** Condition */
+            condition: string;
+            /** Referencepriceminminor */
+            referencePriceMinMinor: number | null;
+            /** Referencepricemaxminor */
+            referencePriceMaxMinor: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Compatibilityconfidence
+             * @enum {string}
+             */
+            compatibilityConfidence: "confirmed_oem" | "probable_verify_vin" | "uncertain_needs_details";
+            /** Compatibilitynotes */
+            compatibilityNotes: string;
+        };
+        /** PartsSearchRequest */
+        PartsSearchRequest: {
+            /** Query */
+            query: string;
+            /**
+             * Inputmode
+             * @default text
+             * @enum {string}
+             */
+            inputMode: "text" | "voice" | "photo_sandbox" | "oem";
+            /** Configurationid */
+            configurationId?: string | null;
+        };
+        /** PartsSearchResponse */
+        PartsSearchResponse: {
+            /** Query */
+            query: string;
+            /**
+             * Inputmode
+             * @enum {string}
+             */
+            inputMode: "text" | "voice" | "photo_sandbox" | "oem";
+            /** Extractedoemcode */
+            extractedOemCode: string | null;
+            /** Inferredcategory */
+            inferredCategory: string | null;
+            /**
+             * Leadgenerated
+             * @default false
+             */
+            leadGenerated: boolean;
+            /** Paidcallblocked */
+            paidCallBlocked: boolean;
+            /** Compatibilitywarning */
+            compatibilityWarning: string | null;
+            /** Clarifyingquestions */
+            clarifyingQuestions: string[];
+            /** Noleadnotice */
+            noLeadNotice: string;
+            /** Results */
+            results: components["schemas"]["PartsSearchItemRead"][];
+        };
+        /** PartsSupplierCreateRequest */
+        PartsSupplierCreateRequest: {
+            /** Organizationid */
+            organizationId: string;
+            /** Name */
+            name: string;
+            /**
+             * Countrycode
+             * @default BR
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /** City */
+            city: string;
+            /** Regionlabel */
+            regionLabel: string;
+            /** Deliverymodes */
+            deliveryModes: string[];
+            /** Categorycodes */
+            categoryCodes?: string[];
+            /** Specializedmakes */
+            specializedMakes?: string[];
+        };
+        /** PartsSupplierDashboardRead */
+        PartsSupplierDashboardRead: {
+            supplier: components["schemas"]["PartsSupplierRead"];
+            /** Leadsreceived */
+            leadsReceived: number;
+            /** Leadspending */
+            leadsPending: number;
+            /** Quotessubmitted */
+            quotesSubmitted: number;
+            /** Declaredsalescount */
+            declaredSalesCount: number;
+            /** Conversionratepct */
+            conversionRatePct: number;
+            /** Averageticketminor */
+            averageTicketMinor: number | null;
+        };
+        /** PartsSupplierRead */
+        PartsSupplierRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string;
+            /** Name */
+            name: string;
+            /** Countrycode */
+            countryCode: string;
+            /** City */
+            city: string;
+            /** Regionlabel */
+            regionLabel: string;
+            /** Deliverymodes */
+            deliveryModes: string[];
+            /** Categorycodes */
+            categoryCodes: string[];
+            /** Specializedmakes */
+            specializedMakes: string[];
+            /** Hasoptionalcatalog */
+            hasOptionalCatalog: boolean;
+            /** Modularsubscriptionstatus */
+            modularSubscriptionStatus: string;
+            /**
+             * Publicreviewsdisabled
+             * @default true
+             */
+            publicReviewsDisabled: boolean;
+            /**
+             * Inventorytrackingdisabled
+             * @default true
+             */
+            inventoryTrackingDisabled: boolean;
+        };
         /** PassportRead */
         PassportRead: {
             /** Vehicleid */
@@ -4122,6 +4625,73 @@ export interface components {
             expiresAt: string;
             /** Issandbox */
             isSandbox: boolean;
+        };
+        /** SupplierProductCreateRequest */
+        SupplierProductCreateRequest: {
+            /** Categorycode */
+            categoryCode: string;
+            /** Title */
+            title: string;
+            /** Manufacturerbrand */
+            manufacturerBrand: string;
+            /** Oemcode */
+            oemCode?: string | null;
+            /** Equivalentcodes */
+            equivalentCodes?: string[];
+            /** Applicationsummary */
+            applicationSummary: string;
+            /**
+             * Condition
+             * @default new_oem
+             * @enum {string}
+             */
+            condition: "new_genuine" | "new_oem" | "new_aftermarket";
+            /** Optionalpriceminor */
+            optionalPriceMinor?: number | null;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Warrantydays
+             * @default 90
+             */
+            warrantyDays: number;
+            /** Description */
+            description?: string | null;
+        };
+        /** SupplierProductRead */
+        SupplierProductRead: {
+            /** Id */
+            id: string;
+            /** Supplierid */
+            supplierId: string;
+            /** Categorycode */
+            categoryCode: string;
+            /** Title */
+            title: string;
+            /** Manufacturerbrand */
+            manufacturerBrand: string;
+            /** Oemcode */
+            oemCode: string | null;
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "new_genuine" | "new_oem" | "new_aftermarket";
+            /** Optionalpriceminor */
+            optionalPriceMinor: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Warrantydays */
+            warrantyDays: number;
+            /** Inventorynote */
+            inventoryNote: string;
         };
         /** TcoCalculationRead */
         TcoCalculationRead: {
@@ -5118,6 +5688,343 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_parts_categories_api_v1_parts_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsCategoryRead"][];
+                };
+            };
+        };
+    };
+    search_autoparts_api_v1_parts_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartsSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsSearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_parts_suppliers_api_v1_parts_suppliers_get: {
+        parameters: {
+            query?: {
+                countryCode?: string | null;
+                city?: string | null;
+                categoryCode?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsSupplierRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_parts_supplier_api_v1_parts_suppliers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartsSupplierCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsSupplierRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_supplier_product_api_v1_parts_suppliers__supplier_id__products_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierProductCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierProductRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_parts_requests_api_v1_parts_requests_get: {
+        parameters: {
+            query?: {
+                scope?: "mine" | "supplier";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsRequestRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_parts_request_api_v1_parts_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartsRequestCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsRequestRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_parts_quote_api_v1_parts_requests__request_id__quotes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartsQuoteCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsQuoteRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    select_parts_quote_api_v1_parts_quotes__quote_id__select_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsQuoteSelectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_parts_sale_api_v1_parts_sales_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartsSalesReportCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsSalesReportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_parts_supplier_dashboard_api_v1_parts_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsSupplierDashboardRead"];
                 };
             };
         };
