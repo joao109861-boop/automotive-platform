@@ -6,6 +6,7 @@ import {
   type AutoStudioDraftDetail,
   type AutoStudioDraftSummary,
   type AutoStudioListingPackage,
+  type AutoStudioPaidOrder,
   type AutoStudioTemplate
 } from "@/components/autostudio/autostudio-workspace";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
@@ -24,7 +25,7 @@ export default async function AutoStudioPage() {
   }
 
   const baseApi = getApiBaseUrl();
-  const [vehiclesRes, draftsRes, creditsRes, templatesRes, stepsRes, packagesRes] =
+  const [vehiclesRes, draftsRes, creditsRes, templatesRes, stepsRes, packagesRes, commSummaryRes] =
     await Promise.all([
       callFastApiAuthenticated<PhysicalVehicleItem[]>("/api/v1/vehicles", {
         method: "GET",
@@ -40,7 +41,11 @@ export default async function AutoStudioPage() {
       }),
       fetch(`${baseApi}/api/v1/showrooms/templates`, { cache: "no-store" }),
       fetch(`${baseApi}/api/v1/media/capture-steps`, { cache: "no-store" }),
-      fetch(`${baseApi}/api/v1/marketplace/packages`, { cache: "no-store" })
+      fetch(`${baseApi}/api/v1/marketplace/packages`, { cache: "no-store" }),
+      callFastApiAuthenticated<{ publicationOrders?: AutoStudioPaidOrder[] }>(
+        "/api/v1/commercial/summary",
+        { method: "GET", token: session.token }
+      )
     ]);
 
   if (vehiclesRes.status === 401 || draftsRes.status === 401) {
@@ -66,6 +71,9 @@ export default async function AutoStudioPage() {
   const packages = packagesRes.ok
     ? ((await packagesRes.json()) as AutoStudioListingPackage[])
     : [];
+  const paidOrders = (commSummaryRes.data?.publicationOrders ?? []).filter(
+    (o) => o.status === "paid_sandbox"
+  );
 
   return (
     <AutoStudioWorkspace
@@ -76,6 +84,7 @@ export default async function AutoStudioPage() {
       templates={templates}
       captureSteps={captureSteps}
       packages={packages}
+      paidOrders={paidOrders}
     />
   );
 }

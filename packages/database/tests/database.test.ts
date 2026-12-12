@@ -5,6 +5,8 @@ import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   branches,
+  conversationMembers,
+  conversations,
   createDatabaseBundle,
   creditAccounts,
   creditReservations,
@@ -24,11 +26,14 @@ import {
   memberships,
   modelYears,
   organizations,
+  paymentWebhookEvents,
   photoCaptureSteps,
+  plans,
   profiles,
   roles,
   runMigrations,
   showroomTemplates,
+  subscriptions,
   transmissions,
   trims,
   user,
@@ -526,6 +531,78 @@ describe("@automotive-platform/database", () => {
           userId: "studio-user-1",
           listingId: "lst-1",
           createdAt: nowIso
+        })
+      ).rejects.toThrow();
+
+      await db.insert(plans).values({
+        code: "pro_test_monthly",
+        name: "PRO Test Monthly",
+        targetProfileType: "independent_pro",
+        billingCycle: "monthly",
+        amountMinor: 19900,
+        currencyCode: "BRL",
+        unlimitedListings: true,
+        aiCreditsMonthlyAllowance: 25,
+        isSandbox: true,
+        isActive: true,
+        createdAt: nowIso
+      });
+      await db.insert(subscriptions).values({
+        id: "sub-test-1",
+        userId: "studio-user-1",
+        planCode: "pro_test_monthly",
+        status: "active",
+        startsAt: nowIso,
+        expiresAt: nowIso,
+        isSandbox: true,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(paymentWebhookEvents).values({
+        id: "wh-1",
+        provider: "sandbox_mock",
+        providerEventId: "evt_sandbox_uniq_1",
+        eventType: "payment.succeeded",
+        signatureValid: true,
+        payloadJson: "{}",
+        processedAt: nowIso
+      });
+      await expect(
+        db.insert(paymentWebhookEvents).values({
+          id: "wh-2",
+          provider: "sandbox_mock",
+          providerEventId: "evt_sandbox_uniq_1",
+          eventType: "payment.succeeded",
+          signatureValid: true,
+          payloadJson: "{}",
+          processedAt: nowIso
+        })
+      ).rejects.toThrow();
+
+      await db.insert(conversations).values({
+        id: "conv-1",
+        listingId: "lst-1",
+        buyerUserId: "studio-user-1",
+        sellerUserId: "studio-user-1",
+        subject: "Proposta",
+        status: "open",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(conversationMembers).values({
+        id: "cm-1",
+        conversationId: "conv-1",
+        userId: "studio-user-1",
+        roleInConversation: "buyer",
+        joinedAt: nowIso
+      });
+      await expect(
+        db.insert(conversationMembers).values({
+          id: "cm-2",
+          conversationId: "conv-1",
+          userId: "studio-user-1",
+          roleInConversation: "seller",
+          joinedAt: nowIso
         })
       ).rejects.toThrow();
     } finally {

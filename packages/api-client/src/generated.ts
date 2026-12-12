@@ -605,6 +605,385 @@ export interface paths {
         patch: operations["update_presale_recommendation_api_v1_presale_recommendations__rec_id__patch"];
         trace?: never;
     };
+    "/api/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Commercial Plans Catalog */
+        get: operations["get_commercial_plans_catalog_api_v1_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Commercial Summary */
+        get: operations["get_commercial_summary_api_v1_commercial_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/sandbox/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Sandbox Checkout */
+        post: operations["create_sandbox_checkout_api_v1_payments_sandbox_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhooks/sandbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive Sandbox Webhook */
+        post: operations["receive_sandbox_webhook_api_v1_payments_webhooks_sandbox_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/{subscription_id}/simulate-expire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate Subscription Expire */
+        post: operations["simulate_subscription_expire_api_v1_subscriptions__subscription_id__simulate_expire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/{listing_id}/offer-threshold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Listing Offer Threshold */
+        get: operations["get_listing_offer_threshold_api_v1_listings__listing_id__offer_threshold_get"];
+        /** Upsert Listing Offer Threshold */
+        put: operations["upsert_listing_offer_threshold_api_v1_listings__listing_id__offer_threshold_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Simple Offer */
+        post: operations["submit_simple_offer_api_v1_offers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sent Offers */
+        get: operations["list_sent_offers_api_v1_offers_sent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Received Offers */
+        get: operations["list_received_offers_api_v1_offers_received_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Offer Status */
+        patch: operations["update_offer_status_api_v1_offers__offer_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/listings/{listing_id}/exchange-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Listing Exchange Preferences */
+        get: operations["get_listing_exchange_preferences_api_v1_listings__listing_id__exchange_preferences_get"];
+        /** Upsert Listing Exchange Preferences */
+        put: operations["upsert_listing_exchange_preferences_api_v1_listings__listing_id__exchange_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exchanges/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exchange Proposals */
+        get: operations["list_exchange_proposals_api_v1_exchanges_proposals_get"];
+        put?: never;
+        /** Create Exchange Proposal */
+        post: operations["create_exchange_proposal_api_v1_exchanges_proposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exchanges/proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Exchange Proposal Status */
+        patch: operations["update_exchange_proposal_status_api_v1_exchanges_proposals__proposal_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/exchanges/b2b/{listing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Dealer B2B Visibility */
+        put: operations["set_dealer_b2b_visibility_api_v1_exchanges_b2b__listing_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exchanges/b2b": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Dealer B2B Network */
+        get: operations["list_dealer_b2b_network_api_v1_exchanges_b2b_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Conversations */
+        get: operations["list_conversations_api_v1_conversations_get"];
+        put?: never;
+        /** Create Or Get Conversation */
+        post: operations["create_or_get_conversation_api_v1_conversations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{conversation_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Conversation Messages */
+        get: operations["list_conversation_messages_api_v1_conversations__conversation_id__messages_get"];
+        put?: never;
+        /** Send Conversation Message */
+        post: operations["send_conversation_message_api_v1_conversations__conversation_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{conversation_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report Conversation Abuse */
+        post: operations["report_conversation_abuse_api_v1_conversations__conversation_id__report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/{listing_id}/whatsapp-click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Track Listing Whatsapp Click */
+        post: operations["track_listing_whatsapp_click_api_v1_listings__listing_id__whatsapp_click_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{notification_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mark Notification Read */
+        patch: operations["mark_notification_read_api_v1_notifications__notification_id__read_patch"];
+        trace?: never;
+    };
+    "/api/v1/dealers/{organization_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Public Dealer Storefront */
+        get: operations["get_public_dealer_storefront_api_v1_dealers__organization_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sellers/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Public Pro Seller */
+        get: operations["get_public_pro_seller_api_v1_sellers__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/marketplace/packages": {
         parameters: {
             query?: never;
@@ -1031,6 +1410,34 @@ export interface components {
             /** Createdat */
             createdAt: string;
         };
+        /** CommercialCatalogRead */
+        CommercialCatalogRead: {
+            /** Plans */
+            plans: components["schemas"]["SandboxPlanRead"][];
+            /** Modules */
+            modules: components["schemas"]["SandboxModuleRead"][];
+            /** Packages */
+            packages: components["schemas"]["SandboxPackagePricingRead"][];
+            /** Topups */
+            topups: components["schemas"]["SandboxTopupRead"][];
+            /** Pricingnotice */
+            pricingNotice: string;
+            /** Paymentstestmode */
+            paymentsTestMode: boolean;
+        };
+        /** CommercialSummaryRead */
+        CommercialSummaryRead: {
+            /** Subscriptions */
+            subscriptions: components["schemas"]["SubscriptionRead"][];
+            /** Publicationorders */
+            publicationOrders: components["schemas"]["PublicationOrderRead"][];
+            /** Availablecredits */
+            availableCredits: number;
+            /** Reservedcredits */
+            reservedCredits: number;
+            /** Notifications */
+            notifications: components["schemas"]["NotificationRead"][];
+        };
         /** CompareRequest */
         CompareRequest: {
             /** Items */
@@ -1253,6 +1660,37 @@ export interface components {
             /** Recordedat */
             recordedAt: string;
         };
+        /** ConversationCreateRequest */
+        ConversationCreateRequest: {
+            /** Listingid */
+            listingId: string;
+            /** Initialmessage */
+            initialMessage?: string | null;
+        };
+        /** ConversationRead */
+        ConversationRead: {
+            /** Id */
+            id: string;
+            /** Listingid */
+            listingId: string;
+            /** Listingtitle */
+            listingTitle: string;
+            /** Buyeruserid */
+            buyerUserId: string;
+            /** Selleruserid */
+            sellerUserId: string;
+            /** Subject */
+            subject: string;
+            /** Status */
+            status: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** ConversationReportRequest */
+        ConversationReportRequest: {
+            /** Reason */
+            reason: string;
+        };
         /** CreditAccountRead */
         CreditAccountRead: {
             /** Id */
@@ -1309,6 +1747,78 @@ export interface components {
             probeTablesFound: string[];
             /** Timestamputc */
             timestampUtc: string;
+        };
+        /** DealerB2bInventoryItemRead */
+        DealerB2bInventoryItemRead: {
+            /** Listingid */
+            listingId: string;
+            /** Organizationid */
+            organizationId: string;
+            /** Organizationname */
+            organizationName: string;
+            /** Title */
+            title: string;
+            /**
+             * Countrycode
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /** City */
+            city: string;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Enabledforb2B */
+            enabledForB2b: boolean;
+            /** Wholesalenotes */
+            wholesaleNotes: string | null;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** DealerB2bVisibilityRequest */
+        DealerB2bVisibilityRequest: {
+            /** Enabledforb2B */
+            enabledForB2b: boolean;
+            /** Wholesalenotes */
+            wholesaleNotes?: string | null;
+        };
+        /** DealerBranchPublicRead */
+        DealerBranchPublicRead: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Countrycode */
+            countryCode: string;
+            /** City */
+            city: string;
+            /** Isheadquarters */
+            isHeadquarters: boolean;
+        };
+        /** DealerStorefrontRead */
+        DealerStorefrontRead: {
+            /** Organizationid */
+            organizationId: string;
+            /** Name */
+            name: string;
+            /** Orgtype */
+            orgType: string;
+            /** Countrycode */
+            countryCode: string;
+            /** Verificationstatus */
+            verificationStatus: string;
+            /** Verifiedbadgevisible */
+            verifiedBadgeVisible: boolean;
+            /** Commercialaddress */
+            commercialAddress: string | null;
+            /** Branches */
+            branches: components["schemas"]["DealerBranchPublicRead"][];
+            /** Listings */
+            listings: components["schemas"]["ListingSummaryRead"][];
         };
         /** DraftCreateRequest */
         DraftCreateRequest: {
@@ -1425,6 +1935,136 @@ export interface components {
             source: string;
             /** Expiresat */
             expiresAt?: string | null;
+        };
+        /** ExchangePreferenceRead */
+        ExchangePreferenceRead: {
+            /** Listingid */
+            listingId: string;
+            /** Acceptsexchange */
+            acceptsExchange: boolean;
+            /** Acceptedmakes */
+            acceptedMakes: string[];
+            /** Minmodelyear */
+            minModelYear: number | null;
+            /** Maxodometerkm */
+            maxOdometerKm: number | null;
+            /** Maxvalueminor */
+            maxValueMinor: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Acceptshighervalue */
+            acceptsHigherValue: boolean;
+            /** Acceptsanyforevaluation */
+            acceptsAnyForEvaluation: boolean;
+            /** Notes */
+            notes: string | null;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** ExchangePreferenceUpsertRequest */
+        ExchangePreferenceUpsertRequest: {
+            /** Acceptsexchange */
+            acceptsExchange: boolean;
+            /** Acceptedmakes */
+            acceptedMakes?: string[];
+            /** Minmodelyear */
+            minModelYear?: number | null;
+            /** Maxodometerkm */
+            maxOdometerKm?: number | null;
+            /** Maxvalueminor */
+            maxValueMinor?: number | null;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Acceptshighervalue
+             * @default false
+             */
+            acceptsHigherValue: boolean;
+            /**
+             * Acceptsanyforevaluation
+             * @default false
+             */
+            acceptsAnyForEvaluation: boolean;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ExchangeProposalCreateRequest */
+        ExchangeProposalCreateRequest: {
+            /** Targetlistingid */
+            targetListingId: string;
+            /** Offeredvehicleid */
+            offeredVehicleId?: string | null;
+            /** Offeredlistingid */
+            offeredListingId?: string | null;
+            /** Offeredsummary */
+            offeredSummary: string;
+            /** Estimatedvalueminor */
+            estimatedValueMinor?: number | null;
+            /** Cashdifferenceminor */
+            cashDifferenceMinor?: number | null;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Isb2B
+             * @default false
+             */
+            isB2b: boolean;
+        };
+        /** ExchangeProposalRead */
+        ExchangeProposalRead: {
+            /** Id */
+            id: string;
+            /** Targetlistingid */
+            targetListingId: string;
+            /** Targetlistingtitle */
+            targetListingTitle: string;
+            /** Proposeruserid */
+            proposerUserId: string;
+            /** Proposerorganizationid */
+            proposerOrganizationId: string | null;
+            /** Offeredvehicleid */
+            offeredVehicleId: string | null;
+            /** Offeredlistingid */
+            offeredListingId: string | null;
+            /** Offeredsummary */
+            offeredSummary: string;
+            /** Estimatedvalueminor */
+            estimatedValueMinor: number | null;
+            /** Cashdifferenceminor */
+            cashDifferenceMinor: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Isb2B */
+            isB2b: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "received" | "viewed" | "archived";
+            /** Createdat */
+            createdAt: string;
+        };
+        /** ExchangeProposalStatusUpdateRequest */
+        ExchangeProposalStatusUpdateRequest: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "viewed" | "archived";
         };
         /** FavoriteCreateRequest */
         FavoriteCreateRequest: {
@@ -1623,6 +2263,15 @@ export interface components {
             hasServiceRecords: boolean;
             /** Declaredannualinsuranceminor */
             declaredAnnualInsuranceMinor: number | null;
+            /** Organizationid */
+            organizationId?: string | null;
+            /** Proselleruserid */
+            proSellerUserId?: string | null;
+            /**
+             * Offersenabled
+             * @default true
+             */
+            offersEnabled: boolean;
             /** Locationnotice */
             locationNotice: string;
             /** Steeringposition */
@@ -1660,6 +2309,8 @@ export interface components {
             draftId: string;
             /** Packagecode */
             packageCode: string;
+            /** Publicationorderid */
+            publicationOrderId?: string | null;
             /** Idempotencykey */
             idempotencyKey: string;
             /** Amountminor */
@@ -1938,6 +2589,30 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** MessageCreateRequest */
+        MessageCreateRequest: {
+            /** Body */
+            body: string;
+            /** Attachmenturl */
+            attachmentUrl?: string | null;
+        };
+        /** MessageRead */
+        MessageRead: {
+            /** Id */
+            id: string;
+            /** Conversationid */
+            conversationId: string;
+            /** Senderuserid */
+            senderUserId: string;
+            /** Body */
+            body: string;
+            /** Attachmenturl */
+            attachmentUrl: string | null;
+            /** Isflaggedabuse */
+            isFlaggedAbuse: boolean;
+            /** Createdat */
+            createdAt: string;
+        };
         /** ModerationCaseRead */
         ModerationCaseRead: {
             /** Id */
@@ -1972,6 +2647,132 @@ export interface components {
             decision: "approved" | "resolved" | "rejected";
             /** Reviewnotes */
             reviewNotes: string;
+        };
+        /** NotificationRead */
+        NotificationRead: {
+            /** Id */
+            id: string;
+            /** Category */
+            category: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Entitytype */
+            entityType: string;
+            /** Entityid */
+            entityId: string;
+            /** Isread */
+            isRead: boolean;
+            /** Createdat */
+            createdAt: string;
+        };
+        /**
+         * OfferBuyerRead
+         * @description Visão do comprador: NUNCA expõe limiar privado do vendedor nem metPrivateThreshold.
+         */
+        OfferBuyerRead: {
+            /** Id */
+            id: string;
+            /** Listingid */
+            listingId: string;
+            /** Listingtitle */
+            listingTitle: string;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Message */
+            message: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "received" | "viewed" | "archived";
+            /** Createdat */
+            createdAt: string;
+            /** Negotiationrulenotice */
+            negotiationRuleNotice: string;
+        };
+        /** OfferCreateRequest */
+        OfferCreateRequest: {
+            /** Listingid */
+            listingId: string;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Message */
+            message?: string | null;
+        };
+        /** OfferMetricsRead */
+        OfferMetricsRead: {
+            /** Totalcount */
+            totalCount: number;
+            /** Averageamountminor */
+            averageAmountMinor: number | null;
+            /** Maxamountminor */
+            maxAmountMinor: number | null;
+            /** Archivedcount */
+            archivedCount: number;
+            /** Thresholdmetcount */
+            thresholdMetCount: number;
+        };
+        /** OfferSellerListResponse */
+        OfferSellerListResponse: {
+            /** Items */
+            items: components["schemas"]["OfferSellerRead"][];
+            metrics: components["schemas"]["OfferMetricsRead"];
+        };
+        /** OfferSellerRead */
+        OfferSellerRead: {
+            /** Id */
+            id: string;
+            /** Listingid */
+            listingId: string;
+            /** Listingtitle */
+            listingTitle: string;
+            /** Buyerdisplayname */
+            buyerDisplayName: string;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Listingaskingminor */
+            listingAskingMinor: number;
+            /** Message */
+            message: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "received" | "viewed" | "archived";
+            /** Metprivatethreshold */
+            metPrivateThreshold: boolean;
+            /** Viewedat */
+            viewedAt: string | null;
+            /** Archivedat */
+            archivedAt: string | null;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** OfferStatusUpdateRequest */
+        OfferStatusUpdateRequest: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "viewed" | "archived";
         };
         /** OperationalFlags */
         OperationalFlags: {
@@ -2155,6 +2956,58 @@ export interface components {
             /** Createdat */
             createdAt: string;
         };
+        /** PrivateOfferThresholdRead */
+        PrivateOfferThresholdRead: {
+            /** Listingid */
+            listingId: string;
+            /** Offersenabled */
+            offersEnabled: boolean;
+            /** Mininterestingamountminor */
+            minInterestingAmountMinor: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** PrivateOfferThresholdUpdateRequest */
+        PrivateOfferThresholdUpdateRequest: {
+            /**
+             * Offersenabled
+             * @default true
+             */
+            offersEnabled: boolean;
+            /** Mininterestingamountminor */
+            minInterestingAmountMinor?: number | null;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+        };
+        /** ProSellerPublicRead */
+        ProSellerPublicRead: {
+            /** Userid */
+            userId: string;
+            /** Displayname */
+            displayName: string;
+            /** Countrycode */
+            countryCode: string;
+            /** Regionlabel */
+            regionLabel: string | null;
+            /** Specialties */
+            specialties: string[];
+            /**
+             * Hasphysicalstore
+             * @default false
+             */
+            hasPhysicalStore: boolean;
+            /** Listings */
+            listings: components["schemas"]["ListingSummaryRead"][];
+        };
         /** ProcessingJobCreateRequest */
         ProcessingJobCreateRequest: {
             /** Draftid */
@@ -2289,12 +3142,182 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** PublicationOrderRead */
+        PublicationOrderRead: {
+            /** Id */
+            id: string;
+            /** Packagecode */
+            packageCode: string;
+            /** Listingid */
+            listingId: string | null;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Status */
+            status: string;
+            /** Paidat */
+            paidAt: string | null;
+            /** Publishedat */
+            publishedAt: string | null;
+            /** Expiresat */
+            expiresAt: string | null;
+            /** Clockstarted */
+            clockStarted: boolean;
+        };
         /** RollbackProbeResult */
         RollbackProbeResult: {
             /** Rolledback */
             rolledBack: boolean;
             /** Persistedrowsafterrollback */
             persistedRowsAfterRollback: number;
+        };
+        /** SandboxCheckoutRequest */
+        SandboxCheckoutRequest: {
+            /**
+             * Targettype
+             * @enum {string}
+             */
+            targetType: "subscription" | "publication_order" | "credit_topup";
+            /** Code */
+            code: string;
+            /** Organizationid */
+            organizationId?: string | null;
+            /** Idempotencykey */
+            idempotencyKey: string;
+            /**
+             * Autoconfirmsandbox
+             * @default true
+             */
+            autoConfirmSandbox: boolean;
+        };
+        /** SandboxCheckoutResponse */
+        SandboxCheckoutResponse: {
+            /** Attemptid */
+            attemptId: string;
+            /**
+             * Targettype
+             * @enum {string}
+             */
+            targetType: "subscription" | "publication_order" | "credit_topup";
+            /** Targetid */
+            targetId: string;
+            /** Status */
+            status: string;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            webhookResult?: components["schemas"]["SandboxWebhookResponse"] | null;
+        };
+        /** SandboxModuleRead */
+        SandboxModuleRead: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+        };
+        /** SandboxPackagePricingRead */
+        SandboxPackagePricingRead: {
+            /** Code */
+            code: string;
+            /** Namept */
+            namePt: string;
+            /** Namees */
+            nameEs: string;
+            /** Sellerscope */
+            sellerScope: string;
+            /** Durationdays */
+            durationDays: number;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Issandbox */
+            isSandbox: boolean;
+        };
+        /** SandboxPlanRead */
+        SandboxPlanRead: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Targetprofiletype */
+            targetProfileType: string;
+            /** Billingcycle */
+            billingCycle: string;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Unlimitedlistings */
+            unlimitedListings: boolean;
+            /** Aicreditsmonthlyallowance */
+            aiCreditsMonthlyAllowance: number;
+            /** Pricingstatus */
+            pricingStatus: string;
+            /** Issandbox */
+            isSandbox: boolean;
+            /** Modules */
+            modules: string[];
+        };
+        /** SandboxTopupRead */
+        SandboxTopupRead: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Credits */
+            credits: number;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Issandbox
+             * @default true
+             */
+            isSandbox: boolean;
+        };
+        /** SandboxWebhookPayload */
+        SandboxWebhookPayload: {
+            /** Providereventid */
+            providerEventId: string;
+            /**
+             * Eventtype
+             * @enum {string}
+             */
+            eventType: "payment.succeeded" | "payment.failed";
+            /** Attemptid */
+            attemptId: string;
+        };
+        /** SandboxWebhookResponse */
+        SandboxWebhookResponse: {
+            /** Eventid */
+            eventId: string;
+            /** Duplicate */
+            duplicate: boolean;
+            /** Applied */
+            applied: boolean;
+            /** Attemptstatus */
+            attemptStatus: string;
         };
         /** SavedSearchCreateRequest */
         SavedSearchCreateRequest: {
@@ -2486,6 +3509,29 @@ export interface components {
             observedAt: string;
             /** Iseditorialoverride */
             isEditorialOverride: boolean;
+        };
+        /** SubscriptionRead */
+        SubscriptionRead: {
+            /** Id */
+            id: string;
+            /** Plancode */
+            planCode: string;
+            /** Planname */
+            planName: string;
+            /** Organizationid */
+            organizationId: string | null;
+            /** Status */
+            status: string;
+            /** Unlimitedlistings */
+            unlimitedListings: boolean;
+            /** Aicreditsmonthlyallowance */
+            aiCreditsMonthlyAllowance: number;
+            /** Startsat */
+            startsAt: string;
+            /** Expiresat */
+            expiresAt: string;
+            /** Issandbox */
+            isSandbox: boolean;
         };
         /** TcoCalculationRead */
         TcoCalculationRead: {
@@ -2718,6 +3764,15 @@ export interface components {
             status: string;
             /** Createdat */
             createdAt: string;
+        };
+        /** WhatsAppClickResponse */
+        WhatsAppClickResponse: {
+            /** Listingid */
+            listingId: string;
+            /** Whatsappurl */
+            whatsappUrl: string;
+            /** Logged */
+            logged: boolean;
         };
     };
     responses: never;
@@ -3960,6 +5015,809 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresaleRecommendationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_commercial_plans_catalog_api_v1_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommercialCatalogRead"];
+                };
+            };
+        };
+    };
+    get_commercial_summary_api_v1_commercial_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommercialSummaryRead"];
+                };
+            };
+        };
+    };
+    create_sandbox_checkout_api_v1_payments_sandbox_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SandboxCheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxCheckoutResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_sandbox_webhook_api_v1_payments_webhooks_sandbox_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Sandbox-Signature"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SandboxWebhookPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxWebhookResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_subscription_expire_api_v1_subscriptions__subscription_id__simulate_expire_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_listing_offer_threshold_api_v1_listings__listing_id__offer_threshold_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateOfferThresholdRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_listing_offer_threshold_api_v1_listings__listing_id__offer_threshold_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivateOfferThresholdUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateOfferThresholdRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_simple_offer_api_v1_offers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferBuyerRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sent_offers_api_v1_offers_sent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferBuyerRead"][];
+                };
+            };
+        };
+    };
+    list_received_offers_api_v1_offers_received_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferSellerListResponse"];
+                };
+            };
+        };
+    };
+    update_offer_status_api_v1_offers__offer_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferStatusUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferSellerRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_listing_exchange_preferences_api_v1_listings__listing_id__exchange_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangePreferenceRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_listing_exchange_preferences_api_v1_listings__listing_id__exchange_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangePreferenceUpsertRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangePreferenceRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exchange_proposals_api_v1_exchanges_proposals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeProposalRead"][];
+                };
+            };
+        };
+    };
+    create_exchange_proposal_api_v1_exchanges_proposals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangeProposalCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeProposalRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_exchange_proposal_status_api_v1_exchanges_proposals__proposal_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangeProposalStatusUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeProposalRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_dealer_b2b_visibility_api_v1_exchanges_b2b__listing_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealerB2bVisibilityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealerB2bInventoryItemRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dealer_b2b_network_api_v1_exchanges_b2b_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealerB2bInventoryItemRead"][];
+                };
+            };
+        };
+    };
+    list_conversations_api_v1_conversations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRead"][];
+                };
+            };
+        };
+    };
+    create_or_get_conversation_api_v1_conversations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_conversation_messages_api_v1_conversations__conversation_id__messages_get: {
+        parameters: {
+            query?: {
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_conversation_message_api_v1_conversations__conversation_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_conversation_abuse_api_v1_conversations__conversation_id__report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    track_listing_whatsapp_click_api_v1_listings__listing_id__whatsapp_click_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppClickResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_notification_read_api_v1_notifications__notification_id__read_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_dealer_storefront_api_v1_dealers__organization_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealerStorefrontRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_pro_seller_api_v1_sellers__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProSellerPublicRead"];
                 };
             };
             /** @description Validation Error */

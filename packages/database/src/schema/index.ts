@@ -1,5 +1,6 @@
 export * from "./auth";
 export * from "./autostudio";
+export * from "./commercial";
 export * from "./foundation-probe";
 export * from "./identity";
 export * from "./marketplace";

@@ -187,6 +187,13 @@ export function AccountHub({ initialData }: { initialData: IdentityMePayload }) 
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link
+              href="/app/commercial"
+              data-testid="hub-commercial-link"
+              className="rounded-lg border border-[#FF6B00] bg-[#282C31] px-3.5 py-2 text-xs font-semibold text-[#FF9140] hover:bg-[#363B42]"
+            >
+              Central Comercial (Etapa 07)
+            </Link>
+            <Link
               href="/app/autostudio"
               data-testid="hub-autostudio-link"
               className="rounded-lg bg-[#FF6B00] px-3.5 py-2 text-xs font-semibold text-[#121416] hover:bg-[#FF9140]"

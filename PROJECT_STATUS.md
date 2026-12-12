@@ -2,8 +2,8 @@
 
 **Projeto:** Plataforma Automotiva Inteligente (`automotive-platform`)  
 **Última atualização:** 2026-12-12  
-**Branch ativa:** `feature/etapa-06-marketplace`  
-**Baseline:** `74f754a` (`main`, `develop` e Turso Cloud `dev` sincronizados com Etapas 01–05 no repositório privado `joao109861-boop/automotive-platform`)
+**Branch ativa:** `feature/etapa-07-commercialization`  
+**Baseline:** `4f42639` (`main`, `develop` e Turso Cloud `dev` sincronizados com Etapas 01–06 no repositório privado `joao109861-boop/automotive-platform`)
 
 ---
 
@@ -16,9 +16,9 @@
 | **03** | **Autenticação e Perfis (Organizações e Permissões)** | **Aprovada e integrada em `develop`** | Concluída |
 | **04** | **Vehicle Master (Catálogo e Base Técnica)** | **Aprovada e integrada em `develop` e `main`** | Concluída |
 | **05** | **AutoStudio (Fotos, Showroom, Moderação, Pré-venda)** | **Aprovada e integrada em `develop` e `main`** | Concluída (`74f754a`) |
-| **06** | **Marketplace (Busca, Voz, Anúncios, Comparador)** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
-| 07 | Comercialização (Planos, Ofertas, Permutas, Chat, Créditos) | Pendente | Bloqueada até aprovação da Etapa 06 |
-| 08 | AutoGarage e AutoService (Passaporte e Oficinas) | Pendente | Bloqueada |
+| **06** | **Marketplace (Busca, Voz, Anúncios, Comparador)** | **Aprovada e integrada em `develop` e `main`** | Concluída (`4f42639`) |
+| **07** | **Comercialização (Planos, Ofertas, Permutas, Chat, Créditos)** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
+| 08 | AutoGarage e AutoService (Passaporte e Oficinas) | Pendente | Bloqueada até aprovação da Etapa 07 |
 | 09 | AutoParts Connect | Pendente | Bloqueada |
 | 10 | AutoInsurance | Pendente | Bloqueada |
 | 11 | Inteligência Comercial (Dashboards, Reputação, Recalls, IA) | Pendente | Bloqueada |
@@ -48,3 +48,7 @@
 | `MK-03` | Motor explícito de `Vehicle Match Score` (critérios eliminatórios + ponderados + disclaimer) e proteção de `original_private` (`403`) | 06 | `apps/api/app/modules/marketplace/scoring.py`, `repository.py` | `test_marketplace.py` | Atendido | `403` em `original_private` + `MatchScoreRead` |
 | `MK-04` | Detalhe público `/marketplace/[listingId]` com localização aproximada para particulares e Calculadora TCO determinística sem dupla contagem de compra | 06 | `apps/web/src/app/marketplace/[listingId]/page.tsx`, `listing-detail.tsx` | `test_tco_never_double_counts_purchase_price`, `marketplace.spec.ts` | Atendido | `excludesPurchasePriceFromSum=true` |
 | `MK-05` | Comparador multi-veículo `/compare` (anúncio real vs configuração de catálogo), favoritos por usuário e buscas salvas | 06 | `apps/web/src/app/compare/page.tsx`, `comparator-view.tsx`, `/api/marketplace/*` | `test_marketplace.py`, `tests/e2e/marketplace.spec.ts` | Atendido | Screenshots `1440x900` e `390x844` |
+| `COM-01` | Schema Drizzle Comercialização (17 tabelas, 74 totais), planos/módulos sandbox, ordens e webhook HMAC idempotente | 07 | `packages/database/src/schema/commercial.ts`, `migrations/0005_little_jigsaw.sql` | `database.test.ts`, `test_commercial.py` | Atendido | `401` assinatura + `duplicate=True` idempotente |
+| `COM-02` | Vigência na publicação (`clockStarted`), assinatura ilimitada com créditos IA finitos (`25 -> 55`) e bloqueio pós-vencimento | 07 | `apps/api/app/modules/commercial/repository.py`, `marketplace/repository.py` | `test_commercial.py`, `tests/e2e/commercial.spec.ts` | Atendido | `simulate-expire` -> `422` em nova publicação |
+| `COM-03` | Mesa de Negócios (ofertas simples sem contraproposta/leilão/aceite automático) e privacidade estrita do limiar (`403` comprador) | 07 | `apps/api/app/modules/commercial/router.py`, `/marketplace/[listingId]`, `/app/commercial` | `test_commercial.py`, `tests/e2e/commercial.spec.ts` | Atendido | `offer_threshold_met` + `403` IDOR |
+| `COM-04` | Permutas com veículo próprio/IDOR, rede B2B restrita a `dealer`, chat por polling `?after=`, WhatsApp rastreado e vitrines `/dealers` & `/sellers` | 07 | `commercial-hub.tsx`, `dealers/[orgId]/page.tsx`, `sellers/[userId]/page.tsx` | `test_commercial.py`, `tests/e2e/commercial.spec.ts` | Atendido | Screenshots `1440x900` e `390x844` |

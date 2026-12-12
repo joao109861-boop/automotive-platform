@@ -217,6 +217,14 @@ export interface AutoStudioDraftDetail {
   }>;
 }
 
+export interface AutoStudioPaidOrder {
+  id: string;
+  packageCode: string;
+  status: string;
+  amountMinor: number;
+  currencyCode: "BRL" | "PYG" | "USD";
+}
+
 interface QuotePreview {
   jobType: string;
   templateId: string | null;
@@ -235,7 +243,8 @@ export function AutoStudioWorkspace({
   initialCredits,
   templates,
   captureSteps,
-  packages
+  packages,
+  paidOrders = []
 }: {
   vehicles: readonly PhysicalVehicleItem[];
   initialDrafts: readonly AutoStudioDraftSummary[];
@@ -244,6 +253,7 @@ export function AutoStudioWorkspace({
   templates: readonly AutoStudioTemplate[];
   captureSteps: readonly AutoStudioCaptureStep[];
   packages: readonly AutoStudioListingPackage[];
+  paidOrders?: readonly AutoStudioPaidOrder[];
 }) {
   const tStudio = useTranslations("autostudio");
   const tPortal = useTranslations("portal");
@@ -273,6 +283,7 @@ export function AutoStudioWorkspace({
   const [publishPackageCode, setPublishPackageCode] = useState<string>(
     packages[0]?.code ?? "sandbox_private_30d"
   );
+  const [publishOrderId, setPublishOrderId] = useState<string>(paidOrders[0]?.id ?? "");
   const [publishAmountMinor, setPublishAmountMinor] = useState<string>("14800000");
   const [publishCurrency, setPublishCurrency] = useState<"BRL" | "PYG" | "USD">("BRL");
   const [publishCountry, setPublishCountry] = useState<"BR" | "PY">("BR");
@@ -555,6 +566,7 @@ export function AutoStudioWorkspace({
         body: JSON.stringify({
           draftId: activeDetail.draft.id,
           packageCode: publishPackageCode,
+          publicationOrderId: publishOrderId || null,
           idempotencyKey: `pub-${activeDetail.draft.id}`,
           amountMinor: Number(publishAmountMinor),
           currencyCode: publishCurrency,
@@ -1237,6 +1249,21 @@ export function AutoStudioWorkspace({
                         label: isEs ? pkg.nameEs : pkg.namePt
                       }))}
                     />
+                    {paidOrders.length > 0 ? (
+                      <Select
+                        label="Ordem Paga (Sandbox — inicia prazo ao publicar)"
+                        value={publishOrderId}
+                        onChange={(e) => setPublishOrderId(e.target.value)}
+                        data-testid="publish-order-select"
+                        options={[
+                          { value: "", label: "Publicação direta sandbox" },
+                          ...paidOrders.map((ord) => ({
+                            value: ord.id,
+                            label: `${ord.packageCode} (${ord.id.slice(0, 8)})`
+                          }))
+                        ]}
+                      />
+                    ) : null}
                     <Input
                       label="Preço anunciado (unidade mínima)"
                       type="number"

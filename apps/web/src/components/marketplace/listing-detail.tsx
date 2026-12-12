@@ -3,15 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { Calculator, MapPin, ShieldCheck } from "lucide-react";
+import { Calculator, Handshake, MapPin, MessageSquare, PhoneCall, Repeat, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { SupportedLocale } from "@automotive-platform/types";
 import type { MarketplaceListingSummary } from "@/components/marketplace/marketplace-explorer";
+import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
 import { formatMinorCurrency } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 export interface MarketplaceTcoResult {
   currencyCode: "BRL" | "PYG" | "USD";
@@ -37,6 +39,9 @@ export interface MarketplaceListingDetailPayload {
   conditionSummary: string;
   hasServiceRecords: boolean;
   declaredAnnualInsuranceMinor: number | null;
+  organizationId?: string | null;
+  proSellerUserId?: string | null;
+  offersEnabled?: boolean;
   locationNotice: string;
   steeringPosition: string;
   steeringConversionStatus: string;
@@ -60,7 +65,22 @@ export interface MarketplaceListingDetailPayload {
   initialTco: MarketplaceTcoResult;
 }
 
-export function ListingDetailView({ detail }: { detail: MarketplaceListingDetailPayload }) {
+interface ChatThreadMessage {
+  id: string;
+  senderUserId: string;
+  body: string;
+  createdAt: string;
+}
+
+export function ListingDetailView({
+  detail,
+  isAuthenticated = false,
+  userVehicles = []
+}: {
+  detail: MarketplaceListingDetailPayload;
+  isAuthenticated?: boolean;
+  userVehicles?: readonly PhysicalVehicleItem[];
+}) {
   const locale = useLocale() as SupportedLocale;
   const s = detail.summary;
 
@@ -73,6 +93,163 @@ export function ListingDetailView({ detail }: { detail: MarketplaceListingDetail
       : "420000"
   );
   const [busyTco, setBusyTco] = useState(false);
+
+  // Etapa 07 — Ofertas, Permuta, Chat e WhatsApp
+  const [offerAmount, setOfferAmount] = useState(String(Math.max(1000, s.amountMinor - 200000)));
+  const [offerMessage, setOfferMessage] = useState("");
+  const [offerBanner, setOfferBanner] = useState<string | null>(null);
+  const [exchangeVehicleId, setExchangeVehicleId] = useState(userVehicles[0]?.id ?? "");
+  const [exchangeSummary, setExchangeSummary] = useState("");
+  const [exchangeDiff, setExchangeDiff] = useState("");
+  const [exchangeBanner, setExchangeBanner] = useState<string | null>(null);
+  const [chatMessage, setChatMessage] = useState("");
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [threadMessages, setThreadMessages] = useState<ChatThreadMessage[]>([]);
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
+  const [commError, setCommError] = useState<string | null>(null);
+  const [commBusy, setCommBusy] = useState<string | null>(null);
+
+  async function handleSubmitOffer(event: FormEvent) {
+    event.preventDefault();
+    setCommBusy("offer");
+    setCommError(null);
+    setOfferBanner(null);
+    try {
+      const res = await fetch("/api/commercial/offers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          listingId: s.id,
+          amountMinor: Number(offerAmount),
+          currencyCode: s.currencyCode,
+          message: offerMessage.trim() || null
+        })
+      });
+      const body = (await res.json().catch(() => null)) as {
+        id?: string;
+        negotiationRuleNotice?: string;
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok || !body?.id) {
+        setCommError(body?.detail?.message ?? "Faça login como interessado para enviar oferta.");
+        return;
+      }
+      setOfferBanner(
+        `Oferta registrada (${body.id.slice(0, 8)}). ${body.negotiationRuleNotice ?? ""}`
+      );
+      setOfferMessage("");
+    } finally {
+      setCommBusy(null);
+    }
+  }
+
+  async function handleSubmitExchange(event: FormEvent) {
+    event.preventDefault();
+    setCommBusy("exchange");
+    setCommError(null);
+    setExchangeBanner(null);
+    try {
+      const res = await fetch("/api/commercial/exchanges/proposals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetListingId: s.id,
+          offeredVehicleId: exchangeVehicleId || null,
+          offeredSummary: exchangeSummary.trim(),
+          cashDifferenceMinor: exchangeDiff.trim() ? Number(exchangeDiff) : null,
+          currencyCode: s.currencyCode
+        })
+      });
+      const body = (await res.json().catch(() => null)) as {
+        id?: string;
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok || !body?.id) {
+        setCommError(
+          body?.detail?.message ?? "Faça login para enviar uma proposta de permuta."
+        );
+        return;
+      }
+      setExchangeBanner(`Proposta de permuta registrada (${body.id.slice(0, 8)}).`);
+      setExchangeSummary("");
+    } finally {
+      setCommBusy(null);
+    }
+  }
+
+  async function loadThread(convId: string) {
+    const res = await fetch(
+      `/api/commercial/conversations/${encodeURIComponent(convId)}/messages`,
+      { cache: "no-store" }
+    );
+    if (res.ok) {
+      setThreadMessages((await res.json()) as ChatThreadMessage[]);
+    }
+  }
+
+  async function handleStartOrSendChat(event: FormEvent) {
+    event.preventDefault();
+    if (!chatMessage.trim()) return;
+    setCommBusy("chat");
+    setCommError(null);
+    try {
+      if (!conversationId) {
+        const res = await fetch("/api/commercial/conversations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            listingId: s.id,
+            initialMessage: chatMessage.trim()
+          })
+        });
+        const body = (await res.json().catch(() => null)) as {
+          id?: string;
+          detail?: { message?: string };
+        } | null;
+        if (!res.ok || !body?.id) {
+          setCommError(body?.detail?.message ?? "Faça login para iniciar o chat interno.");
+          return;
+        }
+        setConversationId(body.id);
+        setChatMessage("");
+        await loadThread(body.id);
+      } else {
+        const res = await fetch(
+          `/api/commercial/conversations/${encodeURIComponent(conversationId)}/messages`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ body: chatMessage.trim() })
+          }
+        );
+        if (!res.ok) {
+          setCommError("Não foi possível enviar a mensagem no chat.");
+          return;
+        }
+        setChatMessage("");
+        await loadThread(conversationId);
+      }
+    } finally {
+      setCommBusy(null);
+    }
+  }
+
+  async function handleWhatsAppClick() {
+    setCommBusy("wa");
+    setCommError(null);
+    try {
+      const res = await fetch(
+        `/api/commercial/listings/${encodeURIComponent(s.id)}/whatsapp-click`,
+        { method: "POST" }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { whatsappUrl: string };
+        setWhatsappUrl(data.whatsappUrl);
+      }
+    } finally {
+      setCommBusy(null);
+    }
+  }
 
   async function handleRecalculateTco(event: FormEvent) {
     event.preventDefault();
@@ -313,6 +490,239 @@ export function ListingDetailView({ detail }: { detail: MarketplaceListingDetail
                   Campos ausentes no cálculo: {tco.missingInputs.join("; ")}
                 </p>
               ) : null}
+            </CardContent>
+          </Card>
+
+          <Card className="min-w-0 overflow-hidden" data-testid="listing-commercial-card">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Handshake className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                Mesa de Negócios, Permuta & Contato
+              </CardTitle>
+              <CardDescription>
+                Envio simples de ofertas (sem contraproposta, leilão ou aceite automático).
+                Limiar do vendedor é estritamente privado.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 text-xs">
+              {detail.organizationId ? (
+                <Link
+                  href={`/dealers/${encodeURIComponent(detail.organizationId)}`}
+                  data-testid="listing-dealer-storefront-link"
+                  className="inline-flex w-full items-center justify-center rounded-lg border border-[#454C55] px-3 py-2 text-xs font-medium text-[#FF9140] hover:border-[#FF9140]"
+                >
+                  Ver vitrine da loja / concessionária
+                </Link>
+              ) : detail.proSellerUserId ? (
+                <Link
+                  href={`/sellers/${encodeURIComponent(detail.proSellerUserId)}`}
+                  data-testid="listing-pro-profile-link"
+                  className="inline-flex w-full items-center justify-center rounded-lg border border-[#454C55] px-3 py-2 text-xs font-medium text-[#FF9140] hover:border-[#FF9140]"
+                >
+                  Ver perfil do vendedor PRO
+                </Link>
+              ) : null}
+
+              {!isAuthenticated ? (
+                <p className="rounded-lg border border-[#363B42] bg-[#1C1F23] p-3 text-[#969DA6]">
+                  Para enviar oferta simples, propor permuta ou iniciar chat interno,{" "}
+                  <Link href="/auth/login" className="font-semibold text-[#FF9140] underline">
+                    entre na sua conta
+                  </Link>
+                  .
+                </p>
+              ) : null}
+
+              {commError ? (
+                <p
+                  role="alert"
+                  data-testid="commercial-detail-error"
+                  className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-2.5 text-rose-200"
+                >
+                  {commError}
+                </p>
+              ) : null}
+
+              <form
+                onSubmit={handleSubmitOffer}
+                className="space-y-2.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3"
+              >
+                <p className="font-semibold text-[#F4F5F7]">Oferta Simples</p>
+                <Input
+                  label={`Valor da oferta (${s.currencyCode} · unidade mínima)`}
+                  type="number"
+                  min="1"
+                  value={offerAmount}
+                  onChange={(e) => setOfferAmount(e.target.value)}
+                  data-testid="offer-amount-input"
+                  required
+                />
+                <Input
+                  label="Observação ao vendedor (opcional)"
+                  value={offerMessage}
+                  onChange={(e) => setOfferMessage(e.target.value)}
+                  placeholder="Ex.: Pagamento externo após vistoria."
+                  data-testid="offer-message-input"
+                />
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  className="w-full"
+                  loading={commBusy === "offer"}
+                  data-testid="offer-submit-btn"
+                >
+                  Enviar oferta simples
+                </Button>
+                {offerBanner ? (
+                  <p data-testid="offer-success-banner" className="text-[11px] text-emerald-300">
+                    {offerBanner}
+                  </p>
+                ) : null}
+              </form>
+
+              {s.acceptsExchange ? (
+                <form
+                  onSubmit={handleSubmitExchange}
+                  className="space-y-2.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3"
+                >
+                  <p className="flex items-center gap-1.5 font-semibold text-[#F4F5F7]">
+                    <Repeat className="h-3.5 w-3.5 text-[#FF9140]" aria-hidden="true" />
+                    Propor Permuta
+                  </p>
+                  {userVehicles.length > 0 ? (
+                    <Select
+                      label="Vincular unidade da minha garagem (opcional)"
+                      value={exchangeVehicleId}
+                      onChange={(e) => setExchangeVehicleId(e.target.value)}
+                      data-testid="exchange-vehicle-select"
+                      options={[
+                        { value: "", label: "Informar apenas resumo textual" },
+                        ...userVehicles.map((v) => ({
+                          value: v.id,
+                          label: `${v.modelYear} · ${v.maskedIdentifier} (${v.originMarketCode})`
+                        }))
+                      ]}
+                    />
+                  ) : null}
+                  <Input
+                    label="Veículo proposto na troca"
+                    value={exchangeSummary}
+                    onChange={(e) => setExchangeSummary(e.target.value)}
+                    placeholder="Ex.: Corolla Cross XRE 2022 + volta"
+                    data-testid="exchange-summary-input"
+                    required
+                  />
+                  <Input
+                    label={`Volta estimada (${s.currencyCode}, opcional)`}
+                    type="number"
+                    value={exchangeDiff}
+                    onChange={(e) => setExchangeDiff(e.target.value)}
+                    data-testid="exchange-diff-input"
+                  />
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    size="sm"
+                    className="w-full"
+                    loading={commBusy === "exchange"}
+                    data-testid="exchange-submit-btn"
+                  >
+                    Enviar proposta de permuta
+                  </Button>
+                  {exchangeBanner ? (
+                    <p
+                      data-testid="exchange-success-banner"
+                      className="text-[11px] text-emerald-300"
+                    >
+                      {exchangeBanner}
+                    </p>
+                  ) : null}
+                </form>
+              ) : null}
+
+              <div className="space-y-2.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3">
+                <p className="flex items-center gap-1.5 font-semibold text-[#F4F5F7]">
+                  <MessageSquare className="h-3.5 w-3.5 text-[#FF9140]" aria-hidden="true" />
+                  Chat Interno & WhatsApp
+                </p>
+                <form onSubmit={handleStartOrSendChat} className="space-y-2">
+                  <Input
+                    label="Mensagem no chat"
+                    value={chatMessage}
+                    onChange={(e) => setChatMessage(e.target.value)}
+                    placeholder="Pergunte sobre documentação, revisão ou visita"
+                    data-testid="chat-initial-message-input"
+                    required
+                  />
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    size="sm"
+                    className="w-full"
+                    loading={commBusy === "chat"}
+                    data-testid="chat-start-btn"
+                  >
+                    {conversationId ? "Enviar mensagem" : "Iniciar chat com anunciante"}
+                  </Button>
+                </form>
+
+                {conversationId ? (
+                  <div
+                    data-testid="chat-inline-thread"
+                    className="space-y-2 rounded border border-[#363B42] bg-[#121416] p-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[#969DA6]">
+                        Conversa #{conversationId.slice(0, 8)}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void loadThread(conversationId)}
+                        data-testid="chat-refresh-btn"
+                      >
+                        Atualizar
+                      </Button>
+                    </div>
+                    <div className="max-h-36 space-y-1.5 overflow-y-auto">
+                      {threadMessages.map((m) => (
+                        <div
+                          key={m.id}
+                          className="rounded bg-[#1C1F23] px-2.5 py-1.5 text-[11px] text-[#F4F5F7]"
+                        >
+                          {m.body}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  loading={commBusy === "wa"}
+                  onClick={() => void handleWhatsAppClick()}
+                  data-testid="whatsapp-click-btn"
+                >
+                  <PhoneCall className="h-3.5 w-3.5 text-[#FF9140]" aria-hidden="true" />
+                  Gerar link WhatsApp (rastreado)
+                </Button>
+                {whatsappUrl ? (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-testid="whatsapp-tracked-link"
+                    className="block truncate text-[11px] text-[#FF9140] underline"
+                  >
+                    {whatsappUrl}
+                  </a>
+                ) : null}
+              </div>
             </CardContent>
           </Card>
         </div>

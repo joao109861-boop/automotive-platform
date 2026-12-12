@@ -3,7 +3,12 @@ import {
   ListingDetailView,
   type MarketplaceListingDetailPayload
 } from "@/components/marketplace/listing-detail";
-import { getApiBaseUrl } from "@/lib/server-identity";
+import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import {
+  callFastApiAuthenticated,
+  getApiBaseUrl,
+  getServerAuthenticatedSession
+} from "@/lib/server-identity";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +18,30 @@ export default async function MarketplaceListingPage({
   params: Promise<{ listingId: string }>;
 }) {
   const { listingId } = await params;
-  const res = await fetch(
-    `${getApiBaseUrl()}/api/v1/marketplace/listings/${encodeURIComponent(listingId)}`,
-    { cache: "no-store" }
-  );
+  const [res, session] = await Promise.all([
+    fetch(
+      `${getApiBaseUrl()}/api/v1/marketplace/listings/${encodeURIComponent(listingId)}`,
+      { cache: "no-store" }
+    ),
+    getServerAuthenticatedSession().catch(() => null)
+  ]);
   if (!res.ok) {
     notFound();
   }
   const detail = (await res.json()) as MarketplaceListingDetailPayload;
-  return <ListingDetailView detail={detail} />;
+  let userVehicles: PhysicalVehicleItem[] = [];
+  if (session) {
+    const vehRes = await callFastApiAuthenticated<PhysicalVehicleItem[]>("/api/v1/vehicles", {
+      method: "GET",
+      token: session.token
+    });
+    userVehicles = vehRes.data ?? [];
+  }
+  return (
+    <ListingDetailView
+      detail={detail}
+      isAuthenticated={Boolean(session)}
+      userVehicles={userVehicles}
+    />
+  );
 }

@@ -65,10 +65,16 @@ Todos os endpoints abaixo exigem `Authorization: Bearer <JWT>` validado via JWKS
 | `POST /api/v1/marketplace/search/intent`, `POST /api/v1/ai/voice-intent` | Público / Auth opcional | Gateway IA sandbox (`AI_PAID_CALLS_ENABLED=false`), `buyer_intents`, `ai_usage_events` e `Match Score` |
 | `POST /api/v1/marketplace/compare`, `POST /api/v1/marketplace/tco` | Público | Comparador `listing` vs `catalog_configuration` e calculadora TCO sem dupla contagem de compra |
 | `GET/POST/DELETE /api/v1/marketplace/favorites*`, `GET/POST /api/v1/marketplace/saved-searches` | Bearer JWT + sessão | Favoritos persistentes por `user_id` e buscas salvas |
+| `GET /api/v1/plans`, `GET /api/v1/commercial/summary`, `POST /api/v1/payments/sandbox/checkout` | Público / Bearer JWT + sessão | Catálogo sandbox (`PAYMENTS_TEST_MODE=true`), assinaturas, ordens de publicação e recarga de créditos |
+| `POST /api/v1/payments/webhooks/sandbox`, `POST /api/v1/subscriptions/{id}/simulate-expire` | HMAC Webhook / Bearer JWT | Confirmação idempotente assinada HMAC (`401` inválida) e simulação controlada de vencimento |
+| `GET/PUT /api/v1/listings/{id}/offer-threshold`, `POST /api/v1/offers`, `GET /api/v1/offers/*`, `PATCH /api/v1/offers/{id}` | Bearer JWT + sessão | Mesa de Negócios simples (sem contraproposta/leilão), limiar privado isolado (`403` comprador) e arquivamento |
+| `GET/PUT /api/v1/listings/{id}/exchange-preferences`, `GET/POST/PATCH /api/v1/exchanges/proposals*`, `GET/PUT /api/v1/exchanges/b2b*` | Público / Bearer JWT / Dealer | Permutas individuais com IDOR em veículo e rede B2B isolada a lojas `dealer` |
+| `GET/POST /api/v1/conversations*`, `POST /api/v1/listings/{id}/whatsapp-click`, `PATCH /api/v1/notifications/{id}/read` | Bearer JWT / Opcional | Chat por polling incremental (`?after=`), denúncia de abuso, link WhatsApp rastreado e notificações |
+| `GET /api/v1/dealers/{orgId}`, `GET /api/v1/sellers/{userId}` | Público | Vitrine pública de loja (`verifiedBadgeVisible`) e perfil PRO sem simular loja física |
 
 ## 6. Endpoints Next.js (App Router + BFF)
 
 - `GET /api/health`: diagnóstico agregado de Web, FastAPI, Drizzle/libSQL e Better Auth JWKS.
 - `GET/POST /api/auth/[...all]`: handler oficial do Better Auth (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, `token`, `request-password-reset`, `jwks`).
-- `GET/POST/PATCH/DELETE /api/identity/*`, `/api/vehicles/*`, `/api/autostudio/*`, `/api/marketplace/*`: rotas BFF no servidor (com autenticação obrigatória para ações privadas e autenticação opcional em intenção/busca do Marketplace) que encaminham ao FastAPI.
+- `GET/POST/PATCH/PUT/DELETE /api/identity/*`, `/api/vehicles/*`, `/api/autostudio/*`, `/api/marketplace/*`, `/api/commercial/*`: rotas BFF no servidor que validam sessão `HttpOnly` e repassam JWT curto ao FastAPI.
 - `POST /api/locale`: valida e grava cookie `ap_locale` (`pt-BR` ou `es-PY`).

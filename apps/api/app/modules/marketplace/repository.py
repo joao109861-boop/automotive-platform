@@ -192,10 +192,60 @@ class MarketplaceRepository:
                 "At least one approved public image version (non-private) is required."
             )
 
+        org_id = str(draft[3]) if draft[3] is not None else None
+        seller_profile_type = self._resolve_seller_profile_type(user_id, org_id)
+        approx_location = seller_profile_type == "private_seller"
+
+        now_dt = datetime.now(UTC)
+        now = now_dt.isoformat().replace("+00:00", "Z")
+
+        if seller_profile_type in ("independent_pro", "dealer"):
+            sub_rows = self.conn.execute(
+                """
+                SELECT s.status, s.expires_at, p.unlimited_listings
+                FROM subscriptions s
+                JOIN plans p ON p.code = s.plan_code
+                WHERE s.user_id = ? OR (? IS NOT NULL AND s.organization_id = ?)
+                ORDER BY s.created_at DESC
+                """,
+                (user_id, org_id, org_id),
+            ).fetchall()
+            if sub_rows:
+                has_active_sub = any(
+                    str(sr[0]) == "active" and str(sr[1]) > now for sr in sub_rows
+                )
+                if not has_active_sub:
+                    raise BusinessRuleError(
+                        "Assinatura comercial vencida ou inativa: "
+                        "renove seu plano sandbox antes de publicar."
+                    )
+
+        validated_order_id: str | None = None
+        package_code_to_use = payload.package_code
+        if payload.publication_order_id:
+            order_row = self.conn.execute(
+                """
+                SELECT id, user_id, package_code, status
+                FROM publication_orders
+                WHERE id = ?
+                """,
+                (payload.publication_order_id,),
+            ).fetchone()
+            if order_row is None:
+                raise ResourceNotFoundError("Ordem de publicação não encontrada.")
+            if str(order_row[1]) != user_id:
+                raise PermissionDeniedError("Ordem de publicação pertence a outro usuário.")
+            if str(order_row[3]) != "paid_sandbox":
+                raise BusinessRuleError(
+                    "Ordem de publicação precisa estar em status paid_sandbox e não consumida."
+                )
+            validated_order_id = str(order_row[0])
+            package_code_to_use = str(order_row[2])
+
         pkg_row = self.conn.execute(
             "SELECT id, duration_days, is_sandbox FROM listing_packages "
             "WHERE code = ? AND is_active = 1",
-            (payload.package_code,),
+            (package_code_to_use,),
         ).fetchone()
         if pkg_row is None:
             raise BusinessRuleError("Selected sandbox listing package is invalid or inactive.")
@@ -207,14 +257,8 @@ class MarketplaceRepository:
         if veh_row is None:
             raise ResourceNotFoundError("Physical vehicle not found.")
 
-        org_id = str(draft[3]) if draft[3] is not None else None
-        seller_profile_type = self._resolve_seller_profile_type(user_id, org_id)
-        approx_location = seller_profile_type == "private_seller"
-
         listing_id = str(uuid4())
         slug = f"{_slugify(str(draft[4]))}-{listing_id[:8]}"
-        now_dt = datetime.now(UTC)
-        now = now_dt.isoformat().replace("+00:00", "Z")
         expires_at = (
             (now_dt + timedelta(days=int(pkg_row[1]))).isoformat().replace("+00:00", "Z")
         )
@@ -333,10 +377,20 @@ class MarketplaceRepository:
                     str(uuid4()),
                     payload.draft_id,
                     user_id,
-                    f"marketplace_published:{payload.package_code}",
+                    f"marketplace_published:{package_code_to_use}",
                     now,
                 ),
             )
+            if validated_order_id is not None:
+                self.conn.execute(
+                    """
+                    UPDATE publication_orders
+                    SET status = 'consumed', listing_id = ?, published_at = ?,
+                        expires_at = ?, updated_at = ?
+                    WHERE id = ? AND status = 'paid_sandbox'
+                    """,
+                    (listing_id, now, expires_at, now, validated_order_id),
+                )
             self.conn.commit()
 
         run_with_lock_retry(_publish_tx)
@@ -575,6 +629,24 @@ class MarketplaceRepository:
         declared_insurance = (
             int(cond_row[2]) if cond_row and cond_row[2] is not None else None
         )
+        owner_meta = self.conn.execute(
+            "SELECT owner_user_id, organization_id FROM listings WHERE id = ?",
+            (listing_id,),
+        ).fetchone()
+        threshold_row = self.conn.execute(
+            "SELECT offers_enabled FROM private_offer_thresholds WHERE listing_id = ?",
+            (listing_id,),
+        ).fetchone()
+        org_public_id = (
+            str(owner_meta[1]) if owner_meta and owner_meta[1] is not None else None
+        )
+        pro_public_user_id = (
+            str(owner_meta[0])
+            if owner_meta and summary.seller_profile_type == "independent_pro"
+            else None
+        )
+        offers_enabled = bool(threshold_row[0]) if threshold_row is not None else True
+
         initial_tco = calculate_tco(
             TcoCalculationRequest(
                 amountMinor=summary.amount_minor,
@@ -596,6 +668,9 @@ class MarketplaceRepository:
             conditionSummary=str(cond_row[0]) if cond_row else "Condição declarada pelo vendedor.",
             hasServiceRecords=bool(cond_row[1]) if cond_row else False,
             declaredAnnualInsuranceMinor=declared_insurance,
+            organizationId=org_public_id,
+            proSellerUserId=pro_public_user_id,
+            offersEnabled=offers_enabled,
             locationNotice=location_notice,
             steeringPosition=str(row[19]),
             steeringConversionStatus=str(row[20]),

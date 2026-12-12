@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
+## [0.7.0] — 2026-12-12 — Etapa 07: Comercialização (Planos Sandbox, Mesa de Negócios, Permutas e Chat)
+
+### Adicionado
+- Schema Drizzle incremental (`0005_little_jigsaw.sql`, total 74 tabelas): `plans`, `modules`, `plan_modules`, `subscriptions`, `publication_orders`, `payment_attempts`, `payment_webhook_events`, `private_offer_thresholds`, `offers`, `exchange_preferences`, `exchange_proposals`, `dealer_exchange_visibility`, `conversations`, `conversation_members`, `messages`, `notifications`, `outbox_events`.
+- Módulo FastAPI `app/modules/commercial` com checkout e webhook sandbox assinados HMAC-SHA256 e idempotentes (`401` assinatura inválida, replay seguro), ordens cujo prazo só inicia na publicação, assinaturas com anúncios ilimitados mas franquia finita de créditos de IA, bloqueio de publicação em assinatura vencida, Mesa de Negócios simples (sem contraproposta/leilão/aceite automático e limiar privado protegido contra comprador com `403`), permutas e rede B2B exclusiva de lojas `dealer`, chat por polling incremental (`?after=`), link WhatsApp rastreado e vitrines `/dealers/{orgId}` e `/sellers/{userId}`.
+- Frontend Web: `/app/commercial` com 4 abas operacionais, integração de ordem paga no `/app/autostudio`, seção de oferta simples/permuta/chat/WhatsApp no `/marketplace/[listingId]`, páginas públicas `/dealers/[orgId]` e `/sellers/[userId]`, 15 rotas BFF `/api/commercial/*` e traduções `pt-BR`/`es-PY`.
+- Suítes `apps/api/tests/test_commercial.py`, cobertura em `packages/database/tests/database.test.ts` e E2E `tests/e2e/commercial.spec.ts` com 4 evidências visuais em `docs/evidence/etapa-07/`.
+
 ## [0.6.0] — 2026-12-12 — Etapa 06: Marketplace (AutoMarket)
 
 ### Adicionado

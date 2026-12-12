@@ -357,5 +357,22 @@
     "title": "Comparador Técnico y Anuncios Reales",
     "subtitle": "Compare lado a lado anuncios publicados (unidades reales) y configuraciones del catálogo técnico Vehicle Master sin mezclar precios ni datos no disponibles.",
     "compareBtn": "Comparar seleccionados"
+  },
+  "commercial": {
+    "badge": "Etapa 07 — Comercialización, Mesa de Negocios y Chat",
+    "title": "Central Comercial (Sandbox) · Planes, Ofertas, Permutas y Chat",
+    "subtitle": "Gestione paquetes por anuncio y suscripciones ilimitadas (sin IA ilimitada), configure su umbral privado de ofertas, revise propuestas de permuta y responda a compradores con auditoría.",
+    "sandboxBanner": "Entorno sandbox (PAYMENTS_TEST_MODE=true / NOTIFICATIONS_TEST_MODE=true): pagos simulados mediante webhook HMAC firmado; la negociación ocurre fuera de la plataforma.",
+    "tabPlans": "Planes, Paquetes y Créditos",
+    "tabOffers": "Mesa de Negocios (Ofertas)",
+    "tabExchanges": "Permutas y Red B2B",
+    "tabChat": "Chat y Notificaciones",
+    "noCounterOfferNotice": "Regla comercial: la Mesa de Negocios acepta solo envío/recepción de ofertas simples (sin contraoferta estructurada, subasta ni aceptación automática).",
+    "offerThresholdTitle": "Umbral Privado del Anunciante (Nunca expuesto al comprador)",
+    "saveThresholdBtn": "Guardar umbral privado",
+    "submitOfferBtn": "Enviar oferta simple",
+    "submitExchangeBtn": "Enviar propuesta de permuta",
+    "openChatBtn": "Abrir / enviar en chat interno",
+    "whatsappBtn": "Contacto WhatsApp (enlace rastreado)"
   }
 }

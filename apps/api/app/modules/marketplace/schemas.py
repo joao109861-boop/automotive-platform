@@ -30,6 +30,7 @@ class ListingPackageRead(BaseModel):
 class ListingPublishRequest(BaseModel):
     draft_id: str = Field(alias="draftId", min_length=1)
     package_code: str = Field(alias="packageCode", min_length=1)
+    publication_order_id: str | None = Field(default=None, alias="publicationOrderId")
     idempotency_key: str = Field(alias="idempotencyKey", min_length=4, max_length=120)
     amount_minor: int = Field(alias="amountMinor", gt=0)
     currency_code: CurrencyCode = Field(default="BRL", alias="currencyCode")
@@ -157,6 +158,9 @@ class ListingDetailRead(BaseModel):
     condition_summary: str = Field(alias="conditionSummary")
     has_service_records: bool = Field(alias="hasServiceRecords")
     declared_annual_insurance_minor: int | None = Field(alias="declaredAnnualInsuranceMinor")
+    organization_id: str | None = Field(default=None, alias="organizationId")
+    pro_seller_user_id: str | None = Field(default=None, alias="proSellerUserId")
+    offers_enabled: bool = Field(default=True, alias="offersEnabled")
     location_notice: str = Field(alias="locationNotice")
     steering_position: str = Field(alias="steeringPosition")
     steering_conversion_status: str = Field(alias="steeringConversionStatus")

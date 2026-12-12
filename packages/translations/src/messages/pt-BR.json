@@ -357,5 +357,22 @@
     "title": "Comparador Técnico & Anúncios Reais",
     "subtitle": "Compare lado a lado anúncios publicados (unidades reais) e configurações do catálogo técnico Vehicle Master sem misturar preços ou dados indisponíveis.",
     "compareBtn": "Comparar selecionados"
+  },
+  "commercial": {
+    "badge": "Etapa 07 — Comercialização, Mesa de Negócios e Chat",
+    "title": "Central Comercial (Sandbox) · Planos, Ofertas, Permutas e Chat",
+    "subtitle": "Gerencie pacotes por anúncio e assinaturas ilimitadas (sem IA ilimitada), defina seu limiar privado de ofertas, acompanhe propostas de permuta e responda interessados com auditoria.",
+    "sandboxBanner": "Ambiente sandbox (PAYMENTS_TEST_MODE=true / NOTIFICATIONS_TEST_MODE=true): pagamentos simulados por webhook HMAC assinado; negociação de veículos ocorre fora da plataforma.",
+    "tabPlans": "Planos, Pacotes & Créditos",
+    "tabOffers": "Mesa de Negócios (Ofertas)",
+    "tabExchanges": "Permutas & Rede B2B",
+    "tabChat": "Chat & Notificações",
+    "noCounterOfferNotice": "Regra comercial: a Mesa de Negócios aceita exclusivamente envio/recebimento de ofertas simples (sem contraproposta estruturada, leilão ou aceite automático).",
+    "offerThresholdTitle": "Limiar Privado do Anunciante (Nunca exposto ao comprador)",
+    "saveThresholdBtn": "Salvar limiar privado",
+    "submitOfferBtn": "Enviar oferta simples",
+    "submitExchangeBtn": "Enviar proposta de permuta",
+    "openChatBtn": "Abrir / enviar no chat interno",
+    "whatsappBtn": "Contato WhatsApp (link rastreado)"
   }
 }

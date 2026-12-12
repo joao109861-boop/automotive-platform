@@ -139,6 +139,7 @@ export const presaleRecommendationStatusSchema = z.enum([
 export const listingPublishSchema = z.object({
   draftId: z.string().min(1),
   packageCode: z.string().min(1),
+  publicationOrderId: z.string().min(1).nullable().optional(),
   idempotencyKey: z.string().min(4).max(120),
   amountMinor: z.number().int().positive(),
   currencyCode: currencyCodeSchema.default("BRL"),
@@ -148,6 +149,38 @@ export const listingPublishSchema = z.object({
   description: z.string().trim().min(10).max(2000),
   acceptsExchange: z.boolean().default(false),
   exchangeNotes: z.string().trim().max(400).nullable().optional()
+});
+
+export const sandboxCheckoutSchema = z.object({
+  targetType: z.enum(["subscription", "publication_order", "credit_topup"]),
+  code: z.string().min(1),
+  organizationId: z.string().min(1).nullable().optional(),
+  idempotencyKey: z.string().min(4).max(120),
+  autoConfirmSandbox: z.boolean().default(true)
+});
+
+export const offerCreateSchema = z.object({
+  listingId: z.string().min(1),
+  amountMinor: z.number().int().positive(),
+  currencyCode: currencyCodeSchema.default("BRL"),
+  message: z.string().trim().max(500).nullable().optional()
+});
+
+export const offerThresholdSchema = z.object({
+  offersEnabled: z.boolean().default(true),
+  minInterestingAmountMinor: z.number().int().positive().nullable().optional(),
+  currencyCode: currencyCodeSchema.default("BRL")
+});
+
+export const exchangeProposalCreateSchema = z.object({
+  targetListingId: z.string().min(1),
+  offeredVehicleId: z.string().min(1).nullable().optional(),
+  offeredListingId: z.string().min(1).nullable().optional(),
+  offeredSummary: z.string().trim().min(5).max(500),
+  estimatedValueMinor: z.number().int().positive().nullable().optional(),
+  cashDifferenceMinor: z.number().int().nullable().optional(),
+  currencyCode: currencyCodeSchema.default("BRL"),
+  isB2b: z.boolean().default(false)
 });
 
 export const tcoCalculationRequestSchema = z.object({

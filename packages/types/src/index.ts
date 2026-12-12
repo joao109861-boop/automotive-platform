@@ -75,6 +75,16 @@ export type ComparableItemType = "listing" | "catalog_configuration";
 
 export type IntentInputMode = "text" | "voice";
 
+export type SubscriptionStatus = "active" | "past_due" | "expired" | "cancelled";
+export type PublicationOrderStatus =
+  | "pending"
+  | "paid_sandbox"
+  | "consumed"
+  | "expired"
+  | "cancelled";
+export type SimpleOfferStatus = "received" | "viewed" | "archived";
+export type ConversationStatus = "open" | "archived" | "blocked";
+
 /**
  * Monetary amounts are always stored in integer minor units of the original currency
  * (e.g., centavos for BRL/USD, guaraníes for PYG), preserving original currency and optional FX quote.

@@ -2003,6 +2003,1251 @@
         }
       }
     },
+    "/api/v1/plans": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Get Commercial Plans Catalog",
+        "operationId": "get_commercial_plans_catalog_api_v1_plans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialCatalogRead"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/commercial/summary": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Get Commercial Summary",
+        "operationId": "get_commercial_summary_api_v1_commercial_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialSummaryRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/sandbox/checkout": {
+      "post": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Create Sandbox Checkout",
+        "operationId": "create_sandbox_checkout_api_v1_payments_sandbox_checkout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxCheckoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxCheckoutResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/webhooks/sandbox": {
+      "post": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Receive Sandbox Webhook",
+        "operationId": "receive_sandbox_webhook_api_v1_payments_webhooks_sandbox_post",
+        "parameters": [
+          {
+            "name": "X-Sandbox-Signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Sandbox-Signature"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxWebhookPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxWebhookResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/{subscription_id}/simulate-expire": {
+      "post": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Simulate Subscription Expire",
+        "operationId": "simulate_subscription_expire_api_v1_subscriptions__subscription_id__simulate_expire_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subscription_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Subscription Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/{listing_id}/offer-threshold": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Get Listing Offer Threshold",
+        "operationId": "get_listing_offer_threshold_api_v1_listings__listing_id__offer_threshold_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivateOfferThresholdRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Upsert Listing Offer Threshold",
+        "operationId": "upsert_listing_offer_threshold_api_v1_listings__listing_id__offer_threshold_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivateOfferThresholdUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivateOfferThresholdRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/offers": {
+      "post": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Submit Simple Offer",
+        "operationId": "submit_simple_offer_api_v1_offers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferBuyerRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/offers/sent": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "List Sent Offers",
+        "operationId": "list_sent_offers_api_v1_offers_sent_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OfferBuyerRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Sent Offers Api V1 Offers Sent Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/offers/received": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "List Received Offers",
+        "operationId": "list_received_offers_api_v1_offers_received_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferSellerListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/offers/{offer_id}": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Update Offer Status",
+        "operationId": "update_offer_status_api_v1_offers__offer_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferStatusUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferSellerRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/{listing_id}/exchange-preferences": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Get Listing Exchange Preferences",
+        "operationId": "get_listing_exchange_preferences_api_v1_listings__listing_id__exchange_preferences_get",
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangePreferenceRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Upsert Listing Exchange Preferences",
+        "operationId": "upsert_listing_exchange_preferences_api_v1_listings__listing_id__exchange_preferences_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangePreferenceUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangePreferenceRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exchanges/proposals": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "List Exchange Proposals",
+        "operationId": "list_exchange_proposals_api_v1_exchanges_proposals_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExchangeProposalRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Exchange Proposals Api V1 Exchanges Proposals Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Create Exchange Proposal",
+        "operationId": "create_exchange_proposal_api_v1_exchanges_proposals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeProposalCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeProposalRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/exchanges/proposals/{proposal_id}": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Update Exchange Proposal Status",
+        "operationId": "update_exchange_proposal_status_api_v1_exchanges_proposals__proposal_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Proposal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeProposalStatusUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeProposalRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exchanges/b2b/{listing_id}": {
+      "put": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Set Dealer B2B Visibility",
+        "operationId": "set_dealer_b2b_visibility_api_v1_exchanges_b2b__listing_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DealerB2bVisibilityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealerB2bInventoryItemRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exchanges/b2b": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "List Dealer B2B Network",
+        "operationId": "list_dealer_b2b_network_api_v1_exchanges_b2b_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DealerB2bInventoryItemRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Dealer B2B Network Api V1 Exchanges B2B Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "List Conversations",
+        "operationId": "list_conversations_api_v1_conversations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConversationRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Conversations Api V1 Conversations Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Create Or Get Conversation",
+        "operationId": "create_or_get_conversation_api_v1_conversations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/messages": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "List Conversation Messages",
+        "operationId": "list_conversation_messages_api_v1_conversations__conversation_id__messages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageRead"
+                  },
+                  "title": "Response List Conversation Messages Api V1 Conversations  Conversation Id  Messages Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Send Conversation Message",
+        "operationId": "send_conversation_message_api_v1_conversations__conversation_id__messages_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/report": {
+      "post": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Report Conversation Abuse",
+        "operationId": "report_conversation_abuse_api_v1_conversations__conversation_id__report_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/{listing_id}/whatsapp-click": {
+      "post": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Track Listing Whatsapp Click",
+        "operationId": "track_listing_whatsapp_click_api_v1_listings__listing_id__whatsapp_click_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppClickResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/{notification_id}/read": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Mark Notification Read",
+        "operationId": "mark_notification_read_api_v1_notifications__notification_id__read_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Notification Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dealers/{organization_id}": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Get Public Dealer Storefront",
+        "operationId": "get_public_dealer_storefront_api_v1_dealers__organization_id__get",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Organization Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealerStorefrontRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sellers/{user_id}": {
+      "get": {
+        "tags": [
+          "foundation",
+          "commercial"
+        ],
+        "summary": "Get Public Pro Seller",
+        "operationId": "get_public_pro_seller_api_v1_sellers__user_id__get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProSellerPublicRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/packages": {
       "get": {
         "tags": [
@@ -3182,6 +4427,98 @@
         ],
         "title": "BranchRead"
       },
+      "CommercialCatalogRead": {
+        "properties": {
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxPlanRead"
+            },
+            "type": "array",
+            "title": "Plans"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxModuleRead"
+            },
+            "type": "array",
+            "title": "Modules"
+          },
+          "packages": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxPackagePricingRead"
+            },
+            "type": "array",
+            "title": "Packages"
+          },
+          "topups": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxTopupRead"
+            },
+            "type": "array",
+            "title": "Topups"
+          },
+          "pricingNotice": {
+            "type": "string",
+            "title": "Pricingnotice"
+          },
+          "paymentsTestMode": {
+            "type": "boolean",
+            "title": "Paymentstestmode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plans",
+          "modules",
+          "packages",
+          "topups",
+          "pricingNotice",
+          "paymentsTestMode"
+        ],
+        "title": "CommercialCatalogRead"
+      },
+      "CommercialSummaryRead": {
+        "properties": {
+          "subscriptions": {
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionRead"
+            },
+            "type": "array",
+            "title": "Subscriptions"
+          },
+          "publicationOrders": {
+            "items": {
+              "$ref": "#/components/schemas/PublicationOrderRead"
+            },
+            "type": "array",
+            "title": "Publicationorders"
+          },
+          "availableCredits": {
+            "type": "integer",
+            "title": "Availablecredits"
+          },
+          "reservedCredits": {
+            "type": "integer",
+            "title": "Reservedcredits"
+          },
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationRead"
+            },
+            "type": "array",
+            "title": "Notifications"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subscriptions",
+          "publicationOrders",
+          "availableCredits",
+          "reservedCredits",
+          "notifications"
+        ],
+        "title": "CommercialSummaryRead"
+      },
       "CompareRequest": {
         "properties": {
           "items": {
@@ -3913,6 +5250,95 @@
         ],
         "title": "ConsentRead"
       },
+      "ConversationCreateRequest": {
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Listingid"
+          },
+          "initialMessage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initialmessage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listingId"
+        ],
+        "title": "ConversationCreateRequest"
+      },
+      "ConversationRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "listingId": {
+            "type": "string",
+            "title": "Listingid"
+          },
+          "listingTitle": {
+            "type": "string",
+            "title": "Listingtitle"
+          },
+          "buyerUserId": {
+            "type": "string",
+            "title": "Buyeruserid"
+          },
+          "sellerUserId": {
+            "type": "string",
+            "title": "Selleruserid"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "listingId",
+          "listingTitle",
+          "buyerUserId",
+          "sellerUserId",
+          "subject",
+          "status",
+          "updatedAt"
+        ],
+        "title": "ConversationRead"
+      },
+      "ConversationReportRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ConversationReportRequest"
+      },
       "CreditAccountRead": {
         "properties": {
           "id": {
@@ -4055,6 +5481,209 @@
           "timestampUtc"
         ],
         "title": "DatabaseHealthResponse"
+      },
+      "DealerB2bInventoryItemRead": {
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "title": "Listingid"
+          },
+          "organizationId": {
+            "type": "string",
+            "title": "Organizationid"
+          },
+          "organizationName": {
+            "type": "string",
+            "title": "Organizationname"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "enabledForB2b": {
+            "type": "boolean",
+            "title": "Enabledforb2B"
+          },
+          "wholesaleNotes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wholesalenotes"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listingId",
+          "organizationId",
+          "organizationName",
+          "title",
+          "countryCode",
+          "city",
+          "amountMinor",
+          "currencyCode",
+          "enabledForB2b",
+          "wholesaleNotes",
+          "updatedAt"
+        ],
+        "title": "DealerB2bInventoryItemRead"
+      },
+      "DealerB2bVisibilityRequest": {
+        "properties": {
+          "enabledForB2b": {
+            "type": "boolean",
+            "title": "Enabledforb2B"
+          },
+          "wholesaleNotes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wholesalenotes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabledForB2b"
+        ],
+        "title": "DealerB2bVisibilityRequest"
+      },
+      "DealerBranchPublicRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "isHeadquarters": {
+            "type": "boolean",
+            "title": "Isheadquarters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "countryCode",
+          "city",
+          "isHeadquarters"
+        ],
+        "title": "DealerBranchPublicRead"
+      },
+      "DealerStorefrontRead": {
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "title": "Organizationid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "orgType": {
+            "type": "string",
+            "title": "Orgtype"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "verificationStatus": {
+            "type": "string",
+            "title": "Verificationstatus"
+          },
+          "verifiedBadgeVisible": {
+            "type": "boolean",
+            "title": "Verifiedbadgevisible"
+          },
+          "commercialAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercialaddress"
+          },
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/DealerBranchPublicRead"
+            },
+            "type": "array",
+            "title": "Branches"
+          },
+          "listings": {
+            "items": {
+              "$ref": "#/components/schemas/ListingSummaryRead"
+            },
+            "type": "array",
+            "title": "Listings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "organizationId",
+          "name",
+          "orgType",
+          "countryCode",
+          "verificationStatus",
+          "verifiedBadgeVisible",
+          "commercialAddress",
+          "branches",
+          "listings"
+        ],
+        "title": "DealerStorefrontRead"
       },
       "DraftCreateRequest": {
         "properties": {
@@ -4478,6 +6107,416 @@
           "source"
         ],
         "title": "EntitlementRead"
+      },
+      "ExchangePreferenceRead": {
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "title": "Listingid"
+          },
+          "acceptsExchange": {
+            "type": "boolean",
+            "title": "Acceptsexchange"
+          },
+          "acceptedMakes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Acceptedmakes"
+          },
+          "minModelYear": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minmodelyear"
+          },
+          "maxOdometerKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxodometerkm"
+          },
+          "maxValueMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxvalueminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "acceptsHigherValue": {
+            "type": "boolean",
+            "title": "Acceptshighervalue"
+          },
+          "acceptsAnyForEvaluation": {
+            "type": "boolean",
+            "title": "Acceptsanyforevaluation"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listingId",
+          "acceptsExchange",
+          "acceptedMakes",
+          "minModelYear",
+          "maxOdometerKm",
+          "maxValueMinor",
+          "currencyCode",
+          "acceptsHigherValue",
+          "acceptsAnyForEvaluation",
+          "notes",
+          "updatedAt"
+        ],
+        "title": "ExchangePreferenceRead"
+      },
+      "ExchangePreferenceUpsertRequest": {
+        "properties": {
+          "acceptsExchange": {
+            "type": "boolean",
+            "title": "Acceptsexchange"
+          },
+          "acceptedMakes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Acceptedmakes"
+          },
+          "minModelYear": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2029.0,
+                "minimum": 1950.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minmodelyear"
+          },
+          "maxOdometerKm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxodometerkm"
+          },
+          "maxValueMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxvalueminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "acceptsHigherValue": {
+            "type": "boolean",
+            "title": "Acceptshighervalue",
+            "default": false
+          },
+          "acceptsAnyForEvaluation": {
+            "type": "boolean",
+            "title": "Acceptsanyforevaluation",
+            "default": false
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "acceptsExchange"
+        ],
+        "title": "ExchangePreferenceUpsertRequest"
+      },
+      "ExchangeProposalCreateRequest": {
+        "properties": {
+          "targetListingId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Targetlistingid"
+          },
+          "offeredVehicleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offeredvehicleid"
+          },
+          "offeredListingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offeredlistingid"
+          },
+          "offeredSummary": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Offeredsummary"
+          },
+          "estimatedValueMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimatedvalueminor"
+          },
+          "cashDifferenceMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cashdifferenceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "isB2b": {
+            "type": "boolean",
+            "title": "Isb2B",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "targetListingId",
+          "offeredSummary"
+        ],
+        "title": "ExchangeProposalCreateRequest"
+      },
+      "ExchangeProposalRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "targetListingId": {
+            "type": "string",
+            "title": "Targetlistingid"
+          },
+          "targetListingTitle": {
+            "type": "string",
+            "title": "Targetlistingtitle"
+          },
+          "proposerUserId": {
+            "type": "string",
+            "title": "Proposeruserid"
+          },
+          "proposerOrganizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposerorganizationid"
+          },
+          "offeredVehicleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offeredvehicleid"
+          },
+          "offeredListingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offeredlistingid"
+          },
+          "offeredSummary": {
+            "type": "string",
+            "title": "Offeredsummary"
+          },
+          "estimatedValueMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimatedvalueminor"
+          },
+          "cashDifferenceMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cashdifferenceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "isB2b": {
+            "type": "boolean",
+            "title": "Isb2B"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "received",
+              "viewed",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "targetListingId",
+          "targetListingTitle",
+          "proposerUserId",
+          "proposerOrganizationId",
+          "offeredVehicleId",
+          "offeredListingId",
+          "offeredSummary",
+          "estimatedValueMinor",
+          "cashDifferenceMinor",
+          "currencyCode",
+          "isB2b",
+          "status",
+          "createdAt"
+        ],
+        "title": "ExchangeProposalRead"
+      },
+      "ExchangeProposalStatusUpdateRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "viewed",
+              "archived"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ExchangeProposalStatusUpdateRequest"
       },
       "FavoriteCreateRequest": {
         "properties": {
@@ -5025,6 +7064,33 @@
             ],
             "title": "Declaredannualinsuranceminor"
           },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "proSellerUserId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proselleruserid"
+          },
+          "offersEnabled": {
+            "type": "boolean",
+            "title": "Offersenabled",
+            "default": true
+          },
           "locationNotice": {
             "type": "string",
             "title": "Locationnotice"
@@ -5131,6 +7197,17 @@
             "type": "string",
             "minLength": 1,
             "title": "Packagecode"
+          },
+          "publicationOrderId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicationorderid"
           },
           "idempotencyKey": {
             "type": "string",
@@ -5961,6 +8038,83 @@
         ],
         "title": "MemberRead"
       },
+      "MessageCreateRequest": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "attachmentUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attachmenturl"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "MessageCreateRequest"
+      },
+      "MessageRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "conversationId": {
+            "type": "string",
+            "title": "Conversationid"
+          },
+          "senderUserId": {
+            "type": "string",
+            "title": "Senderuserid"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "attachmentUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attachmenturl"
+          },
+          "isFlaggedAbuse": {
+            "type": "boolean",
+            "title": "Isflaggedabuse"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "conversationId",
+          "senderUserId",
+          "body",
+          "attachmentUrl",
+          "isFlaggedAbuse",
+          "createdAt"
+        ],
+        "title": "MessageRead"
+      },
       "ModerationCaseRead": {
         "properties": {
           "id": {
@@ -6062,6 +8216,355 @@
           "reviewNotes"
         ],
         "title": "ModerationReviewRequest"
+      },
+      "NotificationRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "entityType": {
+            "type": "string",
+            "title": "Entitytype"
+          },
+          "entityId": {
+            "type": "string",
+            "title": "Entityid"
+          },
+          "isRead": {
+            "type": "boolean",
+            "title": "Isread"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "title",
+          "body",
+          "entityType",
+          "entityId",
+          "isRead",
+          "createdAt"
+        ],
+        "title": "NotificationRead"
+      },
+      "OfferBuyerRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "listingId": {
+            "type": "string",
+            "title": "Listingid"
+          },
+          "listingTitle": {
+            "type": "string",
+            "title": "Listingtitle"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "received",
+              "viewed",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "negotiationRuleNotice": {
+            "type": "string",
+            "title": "Negotiationrulenotice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "listingId",
+          "listingTitle",
+          "amountMinor",
+          "currencyCode",
+          "message",
+          "status",
+          "createdAt",
+          "negotiationRuleNotice"
+        ],
+        "title": "OfferBuyerRead",
+        "description": "Visão do comprador: NUNCA expõe limiar privado do vendedor nem metPrivateThreshold."
+      },
+      "OfferCreateRequest": {
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Listingid"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listingId",
+          "amountMinor"
+        ],
+        "title": "OfferCreateRequest"
+      },
+      "OfferMetricsRead": {
+        "properties": {
+          "totalCount": {
+            "type": "integer",
+            "title": "Totalcount"
+          },
+          "averageAmountMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Averageamountminor"
+          },
+          "maxAmountMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxamountminor"
+          },
+          "archivedCount": {
+            "type": "integer",
+            "title": "Archivedcount"
+          },
+          "thresholdMetCount": {
+            "type": "integer",
+            "title": "Thresholdmetcount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "totalCount",
+          "averageAmountMinor",
+          "maxAmountMinor",
+          "archivedCount",
+          "thresholdMetCount"
+        ],
+        "title": "OfferMetricsRead"
+      },
+      "OfferSellerListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OfferSellerRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/OfferMetricsRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "metrics"
+        ],
+        "title": "OfferSellerListResponse"
+      },
+      "OfferSellerRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "listingId": {
+            "type": "string",
+            "title": "Listingid"
+          },
+          "listingTitle": {
+            "type": "string",
+            "title": "Listingtitle"
+          },
+          "buyerDisplayName": {
+            "type": "string",
+            "title": "Buyerdisplayname"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "listingAskingMinor": {
+            "type": "integer",
+            "title": "Listingaskingminor"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "received",
+              "viewed",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "metPrivateThreshold": {
+            "type": "boolean",
+            "title": "Metprivatethreshold"
+          },
+          "viewedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewedat"
+          },
+          "archivedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archivedat"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "listingId",
+          "listingTitle",
+          "buyerDisplayName",
+          "amountMinor",
+          "currencyCode",
+          "listingAskingMinor",
+          "message",
+          "status",
+          "metPrivateThreshold",
+          "viewedAt",
+          "archivedAt",
+          "createdAt"
+        ],
+        "title": "OfferSellerRead"
+      },
+      "OfferStatusUpdateRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "viewed",
+              "archived"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "OfferStatusUpdateRequest"
       },
       "OperationalFlags": {
         "properties": {
@@ -6646,6 +9149,140 @@
         ],
         "title": "PresaleReportRead"
       },
+      "PrivateOfferThresholdRead": {
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "title": "Listingid"
+          },
+          "offersEnabled": {
+            "type": "boolean",
+            "title": "Offersenabled"
+          },
+          "minInterestingAmountMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mininterestingamountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listingId",
+          "offersEnabled",
+          "minInterestingAmountMinor",
+          "currencyCode",
+          "updatedAt"
+        ],
+        "title": "PrivateOfferThresholdRead"
+      },
+      "PrivateOfferThresholdUpdateRequest": {
+        "properties": {
+          "offersEnabled": {
+            "type": "boolean",
+            "title": "Offersenabled",
+            "default": true
+          },
+          "minInterestingAmountMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mininterestingamountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          }
+        },
+        "type": "object",
+        "title": "PrivateOfferThresholdUpdateRequest"
+      },
+      "ProSellerPublicRead": {
+        "properties": {
+          "userId": {
+            "type": "string",
+            "title": "Userid"
+          },
+          "displayName": {
+            "type": "string",
+            "title": "Displayname"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "regionLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regionlabel"
+          },
+          "specialties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Specialties"
+          },
+          "hasPhysicalStore": {
+            "type": "boolean",
+            "title": "Hasphysicalstore",
+            "default": false
+          },
+          "listings": {
+            "items": {
+              "$ref": "#/components/schemas/ListingSummaryRead"
+            },
+            "type": "array",
+            "title": "Listings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "userId",
+          "displayName",
+          "countryCode",
+          "regionLabel",
+          "specialties",
+          "listings"
+        ],
+        "title": "ProSellerPublicRead"
+      },
       "ProcessingJobCreateRequest": {
         "properties": {
           "draftId": {
@@ -7025,6 +9662,97 @@
         ],
         "title": "PublicListingMediaRead"
       },
+      "PublicationOrderRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "packageCode": {
+            "type": "string",
+            "title": "Packagecode"
+          },
+          "listingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listingid"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "paidAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paidat"
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publishedat"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat"
+          },
+          "clockStarted": {
+            "type": "boolean",
+            "title": "Clockstarted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "packageCode",
+          "listingId",
+          "amountMinor",
+          "currencyCode",
+          "status",
+          "paidAt",
+          "publishedAt",
+          "expiresAt",
+          "clockStarted"
+        ],
+        "title": "PublicationOrderRead"
+      },
       "RollbackProbeResult": {
         "properties": {
           "rolledBack": {
@@ -7042,6 +9770,359 @@
           "persistedRowsAfterRollback"
         ],
         "title": "RollbackProbeResult"
+      },
+      "SandboxCheckoutRequest": {
+        "properties": {
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "subscription",
+              "publication_order",
+              "credit_topup"
+            ],
+            "title": "Targettype"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Code"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 4,
+            "title": "Idempotencykey"
+          },
+          "autoConfirmSandbox": {
+            "type": "boolean",
+            "title": "Autoconfirmsandbox",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "targetType",
+          "code",
+          "idempotencyKey"
+        ],
+        "title": "SandboxCheckoutRequest"
+      },
+      "SandboxCheckoutResponse": {
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "title": "Attemptid"
+          },
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "subscription",
+              "publication_order",
+              "credit_topup"
+            ],
+            "title": "Targettype"
+          },
+          "targetId": {
+            "type": "string",
+            "title": "Targetid"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "webhookResult": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SandboxWebhookResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "attemptId",
+          "targetType",
+          "targetId",
+          "status",
+          "amountMinor",
+          "currencyCode"
+        ],
+        "title": "SandboxCheckoutResponse"
+      },
+      "SandboxModuleRead": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description"
+        ],
+        "title": "SandboxModuleRead"
+      },
+      "SandboxPackagePricingRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "namePt": {
+            "type": "string",
+            "title": "Namept"
+          },
+          "nameEs": {
+            "type": "string",
+            "title": "Namees"
+          },
+          "sellerScope": {
+            "type": "string",
+            "title": "Sellerscope"
+          },
+          "durationDays": {
+            "type": "integer",
+            "title": "Durationdays"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "isSandbox": {
+            "type": "boolean",
+            "title": "Issandbox"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "namePt",
+          "nameEs",
+          "sellerScope",
+          "durationDays",
+          "amountMinor",
+          "currencyCode",
+          "isSandbox"
+        ],
+        "title": "SandboxPackagePricingRead"
+      },
+      "SandboxPlanRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "targetProfileType": {
+            "type": "string",
+            "title": "Targetprofiletype"
+          },
+          "billingCycle": {
+            "type": "string",
+            "title": "Billingcycle"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "unlimitedListings": {
+            "type": "boolean",
+            "title": "Unlimitedlistings"
+          },
+          "aiCreditsMonthlyAllowance": {
+            "type": "integer",
+            "title": "Aicreditsmonthlyallowance"
+          },
+          "pricingStatus": {
+            "type": "string",
+            "title": "Pricingstatus"
+          },
+          "isSandbox": {
+            "type": "boolean",
+            "title": "Issandbox"
+          },
+          "modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Modules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "targetProfileType",
+          "billingCycle",
+          "amountMinor",
+          "currencyCode",
+          "unlimitedListings",
+          "aiCreditsMonthlyAllowance",
+          "pricingStatus",
+          "isSandbox",
+          "modules"
+        ],
+        "title": "SandboxPlanRead"
+      },
+      "SandboxTopupRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "credits": {
+            "type": "integer",
+            "title": "Credits"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "isSandbox": {
+            "type": "boolean",
+            "title": "Issandbox",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "credits",
+          "amountMinor",
+          "currencyCode"
+        ],
+        "title": "SandboxTopupRead"
+      },
+      "SandboxWebhookPayload": {
+        "properties": {
+          "providerEventId": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 4,
+            "title": "Providereventid"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "payment.succeeded",
+              "payment.failed"
+            ],
+            "title": "Eventtype"
+          },
+          "attemptId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Attemptid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "providerEventId",
+          "eventType",
+          "attemptId"
+        ],
+        "title": "SandboxWebhookPayload"
+      },
+      "SandboxWebhookResponse": {
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "title": "Eventid"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "title": "Duplicate"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "attemptStatus": {
+            "type": "string",
+            "title": "Attemptstatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eventId",
+          "duplicate",
+          "applied",
+          "attemptStatus"
+        ],
+        "title": "SandboxWebhookResponse"
       },
       "SavedSearchCreateRequest": {
         "properties": {
@@ -7674,6 +10755,71 @@
         ],
         "title": "SpecificationProvenanceRead"
       },
+      "SubscriptionRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "planCode": {
+            "type": "string",
+            "title": "Plancode"
+          },
+          "planName": {
+            "type": "string",
+            "title": "Planname"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "unlimitedListings": {
+            "type": "boolean",
+            "title": "Unlimitedlistings"
+          },
+          "aiCreditsMonthlyAllowance": {
+            "type": "integer",
+            "title": "Aicreditsmonthlyallowance"
+          },
+          "startsAt": {
+            "type": "string",
+            "title": "Startsat"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
+          },
+          "isSandbox": {
+            "type": "boolean",
+            "title": "Issandbox"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "planCode",
+          "planName",
+          "organizationId",
+          "status",
+          "unlimitedListings",
+          "aiCreditsMonthlyAllowance",
+          "startsAt",
+          "expiresAt",
+          "isSandbox"
+        ],
+        "title": "SubscriptionRead"
+      },
       "TcoCalculationRead": {
         "properties": {
           "currencyCode": {
@@ -8287,6 +11433,29 @@
           "createdAt"
         ],
         "title": "VehicleRead"
+      },
+      "WhatsAppClickResponse": {
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "title": "Listingid"
+          },
+          "whatsappUrl": {
+            "type": "string",
+            "title": "Whatsappurl"
+          },
+          "logged": {
+            "type": "boolean",
+            "title": "Logged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listingId",
+          "whatsappUrl",
+          "logged"
+        ],
+        "title": "WhatsAppClickResponse"
       }
     },
     "securitySchemes": {
