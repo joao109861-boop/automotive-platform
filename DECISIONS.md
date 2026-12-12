@@ -47,6 +47,11 @@
 - **Contexto:** O Plano 01 exige separar unidade física de configuração técnica e mercado de origem (`BR`, `PY`, `JP` etc.), aceitar chassis não padronizados legítimos (ex.: JDM), nunca expor VIN/chassi integral por padrão e nunca inventar especificações ausentes enquanto APIs automotivas definitivas permanecem pendentes.
 - **Decisão:** Modelar 12 tabelas de catálogo + `vehicles`/`vehicle_identifiers` via Drizzle (`0002_vengeful_robin_chapel.sql`). `vehicle_identifiers` armazena apenas `normalized_hash` (SHA-256 para unicidade) e `masked_value` (`9BR**********3456` / `NZE161-****765`), não persistindo nem retornando o identificador bruto. Dados de catálogo usam a fixture interna explicitamente rotulada `authorized_fixture_2026_12` (`license_status="authorized_fixture"`) com campos ausentes marcados `availability="unavailable"`, sujeitos a correção editorial auditada por `admin`.
 
+### ADR-010 — Integração Remota Técnica (GitHub Privado + Turso Cloud `dev` + Vercel Preview Web/API)
+- **Data:** 2026-12-12 | **Status:** Aprovado e validado ao vivo
+- **Contexto:** Antes da Etapa 05, o proprietário optou por conectar o repositório privado no GitHub, o banco remoto Turso Cloud (`dev`) e os dois projetos independentes na Vercel para validar a comunicação ponta a ponta em ambiente técnico com dados sintéticos (sem lançamento comercial).
+- **Decisão:** Publicar `apps/web` (`automotive-platform-web.vercel.app`) e `apps/api` (`automotive-platform-api.vercel.app`, runtime Python `3.12` via `uv.lock` + `libsql==0.1.11`, mantendo `services/media-worker-python` fora da Vercel) conectados ao Turso Cloud `dev` (`32` tabelas migradas via Drizzle + fixture seedada). Endurecer `packages/authentication/src/deployment-env.ts` e `apps/api/app/core/config.py` para ignorar URLs de loopback (`localhost`/`127.0.0.1`) e `APP_ENV=development` quando executando sob runtime `VERCEL`, exigindo `BETTER_AUTH_SECRET` forte (>= 32 chars) via *Environment Variables* sem fallback efêmero e mantendo `APP_ENV=staging`, `AI_PAID_CALLS_ENABLED=false`, `NOTIFICATIONS_TEST_MODE=true` e `PAYMENTS_TEST_MODE=true`.
+
 ---
 
 ## 2. Pendências Comerciais e Técnicas em Aberto (Não Decididas)

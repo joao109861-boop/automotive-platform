@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
+## [0.4.1] — 2026-12-12 — Integração Remota Técnica (GitHub + Turso Cloud `dev` + Vercel Preview)
+
+### Alterado / Validado
+- Repositório privado conectado no GitHub (`joao109861-boop/automotive-platform`) com `main` e `develop` sincronizados e correções de caminho Linux para `db:seed:catalog`.
+- Banco remoto Turso Cloud (`dev`) migrado (`0000`–`0002`, 32 tabelas), populado com fixture do Vehicle Master (`5 configs, 25 specs`) e comprovado via FastAPI `libsql` + `@libsql/client` (`pnpm db:verify:remote`, com rotação de token).
+- Projetos independentes na Vercel (`apps/api` e `apps/web`) validados em modo técnico (`APP_ENV=staging`, `AI_PAID_CALLS_ENABLED=false`, `NOTIFICATIONS_TEST_MODE=true`, `PAYMENTS_TEST_MODE=true`): `/api/v1/health`, `/api/v1/health/db`, `/api/health`, `/api/auth/jwks` (`EdDSA`/`Ed25519`), CORS e BFF `/api/catalog/configurations/cfg-toyota-corolla-jp-2019-axio` respondendo `200 OK`.
+- Endurecimento de runtime Vercel (`packages/authentication/src/deployment-env.ts`, `apps/api/app/core/config.py`) e documentação atualizada (`PROJECT_STATUS.md`, `DECISIONS.md` ADR-010, `docs/integrations/INTEGRATIONS.md`, `docs/deployment/DEPLOYMENT.md`).
+
 ## [0.4.0] — 2026-12-12 — Etapa 04: Vehicle Master (Catálogo e Base Técnica Automotiva)
 
 ### Adicionado

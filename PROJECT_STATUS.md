@@ -2,8 +2,8 @@
 
 **Projeto:** Plataforma Automotiva Inteligente (`automotive-platform`)  
 **Última atualização:** 2026-12-12  
-**Branch ativa:** `feature/etapa-04-vehicle-master`  
-**Baseline:** `7591cae` (`main`) | `72f9740` (`develop` / Etapas 01–03)
+**Branch ativa:** `develop`  
+**Baseline:** `bbca17e` (`main` e `develop` sincronizados no repositório privado `joao109861-boop/automotive-platform`)
 
 ---
 
@@ -14,8 +14,8 @@
 | **01** | **Fundação Tecnológica** | **Aprovada e integrada em `develop`** | Concluída |
 | **02** | **Identidade Visual (Design System)** | **Aprovada e integrada em `develop`** | Concluída |
 | **03** | **Autenticação e Perfis (Organizações e Permissões)** | **Aprovada e integrada em `develop`** | Concluída |
-| **04** | **Vehicle Master (Catálogo e Base Técnica)** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
-| 05 | AutoStudio (Fotos, Showroom, Moderação, Pré-venda) | Pendente | Bloqueada até aprovação da Etapa 04 |
+| **04** | **Vehicle Master (Catálogo e Base Técnica)** | **Aprovada e integrada em `develop` e `main`** | Concluída |
+| 05 | AutoStudio (Fotos, Showroom, Moderação, Pré-venda) | Pendente | **Aguardando aprovação expressa do proprietário** |
 | 06 | Marketplace (Busca, Voz, Anúncios, Comparador) | Pendente | Bloqueada |
 | 07 | Comercialização (Planos, Ofertas, Permutas, Chat, Créditos) | Pendente | Bloqueada |
 | 08 | AutoGarage e AutoService (Passaporte e Oficinas) | Pendente | Bloqueada |
@@ -37,3 +37,4 @@
 | `VM-02` | Normalização determinística de unidades e validação/hash/máscara VIN ISO-17 e JDM | 04 | `apps/api/app/modules/vehicle_master/normalization.py` | `apps/api/tests/test_vehicle_master.py` | Atendido | Conversões + máscara `NZE161-****765` |
 | `VM-03` | Fixture autorizada (`BR`/`PY`/`JP`) sem misturar mercados e sem inventar ausentes | 04 | `authorized_catalog_fixture.json`, `scripts/seed_vehicle_master.py`, `/catalog` | `test_vehicle_master.py`, `vehicle-master.spec.ts` | Atendido | `Indisponível (não inventado)` visível |
 | `VM-04` | Correção editorial revisada por admin + proteção de exposição de chassi + IDOR veículos | 04 | `apps/api/app/modules/vehicle_master/router.py`, `/app/vehicles` | `test_vehicle_master.py`, `vehicle-master.spec.ts` | Atendido | `403` admin/IDOR + `409` duplicado |
+| `CLOUD-01` | Integração remota técnica: GitHub privado + Turso `dev` (32 tabelas) + Vercel Preview Web/API (`staging`) | 01–04 | `.github/workflows/ci.yml`, `scripts/verify_turso_remote.py`, `deployment-env.ts`, `config.py`, `vercel.json` | `pnpm db:verify:remote` + smoke tests HTTP ao vivo (`bbca17e`) | Atendido | `/api/health`, `/api/auth/jwks` (`EdDSA`), BFF `/api/catalog/...`, CORS `200 OK` |
