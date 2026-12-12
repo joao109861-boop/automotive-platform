@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-export function LoginForm() {
+export function LoginForm({ nextPath = "/app" }: { nextPath?: string }) {
   const tAuth = useTranslations("auth");
   const router = useRouter();
 
@@ -33,7 +33,7 @@ export function LoginForm() {
         setErrorMsg(body?.message || tAuth("genericError"));
         return;
       }
-      router.push("/app");
+      router.push(nextPath);
       router.refresh();
     } catch {
       setErrorMsg(tAuth("genericError"));
@@ -97,7 +97,14 @@ export function LoginForm() {
               <Link href="/auth/forgot-password" className="hover:text-[#FF9140]">
                 {tAuth("forgotLink")}
               </Link>
-              <Link href="/auth/register" className="text-[#FF9140] hover:underline">
+              <Link
+                href={
+                  nextPath !== "/app"
+                    ? `/auth/register?next=${encodeURIComponent(nextPath)}`
+                    : "/auth/register"
+                }
+                className="text-[#FF9140] hover:underline"
+              >
                 {tAuth("noAccountLink")}
               </Link>
             </div>

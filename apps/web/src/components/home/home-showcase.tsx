@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -249,13 +250,94 @@ export function HomeShowcase() {
       {/* Conteúdo principal: Sidebar filtros + Vitrine */}
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#363B42] bg-[#1C1F23] px-4 py-3">
-          <p className="text-xs text-[#969DA6]" role="status">
-            {tHome(`shortcutNotices.${activeShortcut}`)}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-xs text-[#969DA6]" role="status">
+              {tHome(`shortcutNotices.${activeShortcut}`)}
+            </p>
+            {activeShortcut === "buy" || activeShortcut === "exchange" ? (
+              <Link href="/marketplace" className="text-xs font-semibold text-[#FF9140] hover:underline">
+                {tHome("shortcutCtas.marketplace")} →
+              </Link>
+            ) : null}
+            {activeShortcut === "parts" ? (
+              <Link href="/app/parts" className="text-xs font-semibold text-[#FF9140] hover:underline">
+                {tHome("shortcutCtas.parts")} →
+              </Link>
+            ) : null}
+            {activeShortcut === "maintenance" ? (
+              <span className="flex items-center gap-2 text-xs font-semibold">
+                <Link href="/app/garage" className="text-[#FF9140] hover:underline">
+                  {tHome("shortcutCtas.garage")} →
+                </Link>
+                <span className="text-[#363B42]">|</span>
+                <Link href="/app/workshops" className="text-[#FF9140] hover:underline">
+                  {tHome("shortcutCtas.workshops")} →
+                </Link>
+              </span>
+            ) : null}
+          </div>
           <span className="text-xs font-semibold text-[#F4F5F7] tabular-nums" data-testid="results-count">
             {tHome("resultsCount", { count: filteredVehicles.length })}
           </span>
         </div>
+
+        {activeShortcut === "sell" ? (
+          <section
+            data-testid="home-sell-panel"
+            aria-label={tHome("sellPanel.title")}
+            className="mb-6 space-y-4 rounded-xl border border-[#FF6B00]/50 bg-[#1C1F23] p-5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="max-w-2xl space-y-1.5">
+                <Badge variant="accent">{tHome("sellPanel.badge")}</Badge>
+                <h2 className="text-lg font-bold text-[#F4F5F7]">{tHome("sellPanel.title")}</h2>
+                <p className="text-xs leading-relaxed text-[#969DA6]">
+                  {tHome("sellPanel.subtitle")}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/app/sell"
+                  data-testid="home-sell-start-btn"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#FF6B00] px-4 text-xs font-semibold text-[#121416] transition-colors hover:bg-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                >
+                  <Tag className="h-4 w-4" aria-hidden="true" />
+                  {tHome("sellPanel.startBtn")}
+                </Link>
+                <Link
+                  href="/app/commercial"
+                  data-testid="home-sell-plans-btn"
+                  className="inline-flex h-10 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-4 text-xs font-semibold text-[#F4F5F7] transition-colors hover:border-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                >
+                  {tHome("sellPanel.plansBtn")}
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="rounded-lg border border-[#363B42] bg-[#282C31] p-3.5">
+                <p className="text-xs font-semibold text-[#FF9140]">{tHome("sellPanel.privateTitle")}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#969DA6]">
+                  {tHome("sellPanel.privateDesc")}
+                </p>
+              </div>
+              <div className="rounded-lg border border-[#363B42] bg-[#282C31] p-3.5">
+                <p className="text-xs font-semibold text-[#FF9140]">{tHome("sellPanel.proTitle")}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#969DA6]">
+                  {tHome("sellPanel.proDesc")}
+                </p>
+              </div>
+              <div className="rounded-lg border border-[#363B42] bg-[#282C31] p-3.5">
+                <p className="text-xs font-semibold text-[#FF9140]">{tHome("sellPanel.dealerTitle")}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#969DA6]">
+                  {tHome("sellPanel.dealerDesc")}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-[11px] font-medium text-[#969DA6]">{tHome("sellPanel.flowSummary")}</p>
+          </section>
+        ) : null}
 
         <div className="flex flex-col gap-6 lg:flex-row">
           <aside

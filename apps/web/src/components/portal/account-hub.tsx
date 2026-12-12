@@ -187,6 +187,13 @@ export function AccountHub({ initialData }: { initialData: IdentityMePayload }) 
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link
+              href="/app/sell"
+              data-testid="hub-sell-link"
+              className="rounded-lg bg-[#FF6B00] px-3.5 py-2 text-xs font-semibold text-[#121416] hover:bg-[#FF9140]"
+            >
+              Vender / Anunciar Veículo
+            </Link>
+            <Link
               href="/app/garage"
               data-testid="hub-garage-link"
               className="rounded-lg border border-[#363B42] bg-[#282C31] px-3.5 py-2 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"

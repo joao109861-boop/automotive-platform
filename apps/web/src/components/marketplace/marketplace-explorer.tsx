@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeftRight, Heart, MapPin, Mic, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeftRight, Heart, MapPin, Mic, Search, ShieldCheck, Sparkles, Tag } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { SupportedLocale } from "@automotive-platform/types";
 import { formatMinorCurrency } from "@/lib/format";
@@ -236,10 +236,22 @@ export function MarketplaceExplorer({
   return (
     <div className="mx-auto max-w-7xl space-y-6 overflow-x-hidden px-4 py-8 sm:px-6">
       <section className="rounded-xl border border-[#363B42] bg-[#1C1F23] p-6">
-        <Badge variant="accent">{tMkt("badge")}</Badge>
-        <h1 className="mt-2 text-2xl font-bold text-[#F4F5F7]">{tMkt("title")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-[#969DA6]">{tMkt("subtitle")}</p>
-        <p className="mt-2 text-xs text-[#FF9140]">{tMkt("publishNotice")}</p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <Badge variant="accent">{tMkt("badge")}</Badge>
+            <h1 className="mt-2 text-2xl font-bold text-[#F4F5F7]">{tMkt("title")}</h1>
+            <p className="mt-1 max-w-3xl text-sm text-[#969DA6]">{tMkt("subtitle")}</p>
+            <p className="mt-2 text-xs text-[#FF9140]">{tMkt("publishNotice")}</p>
+          </div>
+          <Link
+            href="/app/sell"
+            data-testid="marketplace-sell-link"
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#FF6B00] px-4 text-xs font-semibold text-[#121416] transition-colors hover:bg-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+          >
+            <Tag className="h-4 w-4" aria-hidden="true" />
+            {tMkt("sellCta")}
+          </Link>
+        </div>
 
         <form onSubmit={handleFilterSearch} className="mt-5 space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row">

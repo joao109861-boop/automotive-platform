@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Heart, LogIn, LogOut, Menu, Shield, UserPlus } from "lucide-react";
+import { Heart, LogIn, LogOut, Menu, Shield, Tag, UserPlus } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { SupportedLocale } from "@automotive-platform/types";
 import { SYNTHETIC_DEMO_VEHICLES } from "@/data/demo-showcase";
@@ -32,11 +32,14 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
-  const navItems = [
+  const primaryNavItems = [
     { href: "/", label: tNav("home") },
     { href: "/marketplace", label: tNav("marketplace") },
     { href: "/compare", label: tNav("compare") },
-    { href: "/catalog", label: tNav("catalog") },
+    { href: "/catalog", label: tNav("catalog") }
+  ] as const;
+
+  const secondaryNavItems = [
     { href: "/design-system", label: tNav("designSystem") },
     { href: "/layouts/dealer", label: tNav("dealerLayout") },
     { href: "/layouts/pro", label: tNav("proLayout") },
@@ -115,15 +118,15 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
             </Link>
           </div>
 
-          <nav aria-label="Navegação principal" className="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1">
-            {navItems.map((item) => {
+          <nav aria-label="Navegação principal" className="hidden min-w-0 items-center gap-1 lg:flex xl:gap-1.5">
+            {primaryNavItems.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] ${
+                  className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] ${
                     active
                       ? "bg-[#282C31] text-[#FF9140]"
                       : "text-[#969DA6] hover:bg-[#282C31]/60 hover:text-[#F4F5F7]"
@@ -133,6 +136,15 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
                 </Link>
               );
             })}
+            <Link
+              href="/app/sell"
+              data-testid="header-sell-link"
+              aria-current={pathname === "/app/sell" ? "page" : undefined}
+              className="ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#FF6B00] px-3 py-1.5 text-xs font-semibold text-[#121416] transition-colors hover:bg-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+            >
+              <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+              {tNav("sell")}
+            </Link>
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -232,7 +244,7 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
       >
         <div className="space-y-4">
           <nav aria-label="Menu mobile" className="flex flex-col gap-1.5">
-            {navItems.map((item) => {
+            {primaryNavItems.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
@@ -249,6 +261,34 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
                 </Link>
               );
             })}
+            <Link
+              href="/app/sell"
+              data-testid="mobile-sell-link"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2 rounded-lg bg-[#FF6B00] px-3 py-2 text-sm font-semibold text-[#121416]"
+            >
+              <Tag className="h-4 w-4" aria-hidden="true" />
+              {tNav("sell")}
+            </Link>
+            <div className="my-1 border-t border-[#363B42] pt-2">
+              {secondaryNavItems.map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`mb-1 block rounded-lg px-3 py-1.5 text-xs font-medium ${
+                      active
+                        ? "bg-[#282C31] text-[#FF9140]"
+                        : "text-[#969DA6] hover:bg-[#282C31] hover:text-[#F4F5F7]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
             {initialUser ? (
               <Link
                 href="/app"

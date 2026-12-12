@@ -1,0 +1,138 @@
+import { redirect } from "next/navigation";
+import type {
+  AutoStudioCaptureStep,
+  AutoStudioCreditAccount,
+  AutoStudioDraftDetail,
+  AutoStudioDraftSummary,
+  AutoStudioListingPackage,
+  AutoStudioTemplate
+} from "@/components/autostudio/autostudio-workspace";
+import type { CatalogConfigurationSummary } from "@/components/catalog/catalog-explorer";
+import type {
+  CommercialCatalogPayload,
+  CommercialSummaryPayload
+} from "@/components/commercial/commercial-hub";
+import type { IdentityMePayload } from "@/components/portal/account-hub";
+import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import { SellWizard } from "@/components/sell/sell-wizard";
+import {
+  callFastApiAuthenticated,
+  getApiBaseUrl,
+  getServerAuthenticatedSession
+} from "@/lib/server-identity";
+
+export const dynamic = "force-dynamic";
+
+export default async function SellPage() {
+  const session = await getServerAuthenticatedSession();
+  if (!session) {
+    redirect("/auth/login?next=/app/sell");
+  }
+
+  const baseApi = getApiBaseUrl();
+  const [
+    identityRes,
+    vehiclesRes,
+    configsRes,
+    draftsRes,
+    creditsRes,
+    templatesRes,
+    stepsRes,
+    packagesRes,
+    plansRes,
+    commSummaryRes
+  ] = await Promise.all([
+    callFastApiAuthenticated<IdentityMePayload>("/api/v1/identity/me", {
+      method: "GET",
+      token: session.token
+    }),
+    callFastApiAuthenticated<PhysicalVehicleItem[]>("/api/v1/vehicles", {
+      method: "GET",
+      token: session.token
+    }),
+    fetch(`${baseApi}/api/v1/catalog/configurations`, { cache: "no-store" }),
+    callFastApiAuthenticated<AutoStudioDraftSummary[]>("/api/v1/autostudio/drafts", {
+      method: "GET",
+      token: session.token
+    }),
+    callFastApiAuthenticated<AutoStudioCreditAccount>("/api/v1/credits/account", {
+      method: "GET",
+      token: session.token
+    }),
+    fetch(`${baseApi}/api/v1/showrooms/templates`, { cache: "no-store" }),
+    fetch(`${baseApi}/api/v1/media/capture-steps`, { cache: "no-store" }),
+    fetch(`${baseApi}/api/v1/marketplace/packages`, { cache: "no-store" }),
+    fetch(`${baseApi}/api/v1/plans`, { cache: "no-store" }),
+    callFastApiAuthenticated<CommercialSummaryPayload>("/api/v1/commercial/summary", {
+      method: "GET",
+      token: session.token
+    })
+  ]);
+
+  if (
+    identityRes.status === 401 ||
+    vehiclesRes.status === 401 ||
+    draftsRes.status === 401 ||
+    !identityRes.data
+  ) {
+    redirect("/auth/login?next=/app/sell");
+  }
+
+  const drafts = draftsRes.data ?? [];
+  const activeDraftCandidate = drafts.find((d) => d.status !== "published") ?? drafts[0] ?? null;
+
+  let initialDetail: AutoStudioDraftDetail | null = null;
+  if (activeDraftCandidate) {
+    const detailRes = await callFastApiAuthenticated<AutoStudioDraftDetail>(
+      `/api/v1/autostudio/drafts/${encodeURIComponent(activeDraftCandidate.id)}`,
+      { method: "GET", token: session.token }
+    );
+    initialDetail = detailRes.data;
+  }
+
+  const configurations = configsRes.ok
+    ? ((await configsRes.json()) as CatalogConfigurationSummary[])
+    : [];
+  const templates = templatesRes.ok
+    ? ((await templatesRes.json()) as AutoStudioTemplate[])
+    : [];
+  const captureSteps = stepsRes.ok
+    ? ((await stepsRes.json()) as AutoStudioCaptureStep[])
+    : [];
+  const packages = packagesRes.ok
+    ? ((await packagesRes.json()) as AutoStudioListingPackage[])
+    : [];
+  const catalog: CommercialCatalogPayload = plansRes.ok
+    ? ((await plansRes.json()) as CommercialCatalogPayload)
+    : {
+        plans: [],
+        packages: [],
+        topups: [],
+        pricingNotice: "",
+        paymentsTestMode: true
+      };
+
+  const commercialSummary: CommercialSummaryPayload = commSummaryRes.data ?? {
+    subscriptions: [],
+    publicationOrders: [],
+    availableCredits: creditsRes.data?.availableCredits ?? 0,
+    reservedCredits: creditsRes.data?.reservedCredits ?? 0,
+    notifications: []
+  };
+
+  return (
+    <SellWizard
+      initialIdentity={identityRes.data}
+      initialVehicles={vehiclesRes.data ?? []}
+      configurations={configurations}
+      initialDrafts={drafts}
+      initialDetail={initialDetail}
+      initialCredits={creditsRes.data}
+      templates={templates}
+      captureSteps={captureSteps}
+      packages={packages}
+      catalog={catalog}
+      initialCommercialSummary={commercialSummary}
+    />
+  );
+}

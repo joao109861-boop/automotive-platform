@@ -90,6 +90,7 @@
   "nav": {
     "home": "Inicio",
     "marketplace": "Marketplace",
+    "sell": "Vender",
     "compare": "Comparador",
     "catalog": "Catálogo",
     "designSystem": "Design System",
@@ -163,12 +164,32 @@
       "maintenance": "Mantenimiento"
     },
     "shortcutNotices": {
-      "buy": "Acceso Comprar activo: mostrando todos los vehículos sintéticos disponibles en vitrina.",
-      "sell": "El flujo de venta (AutoStudio + paquetes/suscripciones) entra en las Etapas 05–07.",
+      "buy": "Acceso Comprar activo: mostrando la vitrina demostrativa en el Inicio.",
+      "sell": "Publica como particular, profesional PRO o tienda física con preparación fotográfica en AutoStudio y publicación controlada.",
       "exchange": "Acceso Permutar activo: filtrando solo anuncios sintéticos que aceptan permuta.",
       "insurance": "El simulador y cotizaciones con corredoras habilitadas (Modelo B) entran en la Etapa 10.",
-      "parts": "AutoParts Connect (búsqueda multimodal y leads regionales) entra en la Etapa 09.",
-      "maintenance": "AutoPassport y agenda en talleres especializados entran en la Etapa 08."
+      "parts": "AutoParts Connect disponible: busca repuestos por código OEM, voz o foto y solicita cotizaciones regionales.",
+      "maintenance": "AutoPassport y Talleres disponibles: consulta el historial de mantenimiento y agenda servicios verificados."
+    },
+    "shortcutCtas": {
+      "marketplace": "Abrir Marketplace real",
+      "parts": "Abrir AutoParts Connect",
+      "garage": "Abrir Mi Garaje",
+      "workshops": "Ver Talleres"
+    },
+    "sellPanel": {
+      "badge": "Asistente Guiado de Anuncio",
+      "title": "Prepara fotos en AutoStudio y publica en el Marketplace con transparencia",
+      "subtitle": "Elige cómo deseas anunciar y completa todo en un flujo continuo sin perder tu progreso.",
+      "privateTitle": "Vendedor Particular",
+      "privateDesc": "Pago por anuncio con paquetes de duración configurables; el plazo solo comienza al publicar y la dirección residencial no se expone.",
+      "proTitle": "Profesional Independiente PRO",
+      "proDesc": "Anuncios ilimitados durante suscripción activa (procesamiento de IA por créditos), vitrina profesional y recomendaciones públicas.",
+      "dealerTitle": "Tienda Física / Concesionaria",
+      "dealerDesc": "Suscripción modular con showroom propio, sucursales, red B2B de permutas e identidad visual de la tienda.",
+      "flowSummary": "1. Perfil y Unidad Física → 2. Fotos y AutoStudio → 3. Paquete / Suscripción → 4. Revisión y Publicación",
+      "startBtn": "Iniciar anuncio ahora",
+      "plansBtn": "Ver planes y paquetes (Sandbox)"
     },
     "filtersTitle": "Filtros de Búsqueda",
     "openFilters": "Filtrar",
@@ -313,7 +334,7 @@
     "badge": "Etapa 05 — AutoStudio y Preparación Comercial",
     "title": "AutoStudio · Fotos Guiadas, Showroom Virtual y Preventa",
     "subtitle": "Capture o suba fotos preservando el 100% de la carrocería real, oculte patentes en versiones públicas, componga escenarios con presupuesto sandbox transparente y genere su informe preventivo.",
-    "sandboxNotice": "Entorno sandbox Etapa 05: créditos y procesamiento local sin cobro real; la publicación directa permanece bloqueada hasta la Etapa 06.",
+    "sandboxNotice": "Entorno sandbox: créditos y procesamiento local sin cobro real; la publicación controlada exige borrador listo y fotos aprobadas.",
     "openStudioBtn": "Abrir AutoStudio",
     "createDraftTitle": "1. Borrador de Anuncio (Autoguardado)",
     "draftTitleLabel": "Título del borrador",
@@ -350,7 +371,23 @@
     "voiceUnsupported": "Reconocimiento de voz nativo no disponible en este navegador; escriba en el campo y presione Interpretar para usar el AI Gateway sandbox.",
     "emptyTitle": "Ningún anuncio publicado coincidente encontrado",
     "emptyDescription": "Publique un borrador listo desde AutoStudio o ajuste los filtros. No se crean vehículos ficticios.",
-    "publishNotice": "Publicación vinculada a paquete sandbox (Etapa 06); el cobro comercial entra en la Etapa 07."
+    "publishNotice": "Publicación controlada vía AutoStudio vinculada a paquete particular o suscripción activa en modo sandbox.",
+    "sellCta": "Publicar vehículo"
+  },
+  "sell": {
+    "badge": "Flujo Unificado de Venta · Etapas 04–07",
+    "title": "Asistente de Anuncio y Venta",
+    "subtitle": "Registra o elige tu vehículo físico, prepara las fotos en AutoStudio preservando el 100% de la carrocería real, activa tu paquete o suscripción y publica en el Marketplace.",
+    "step1Title": "1. Perfil y Vehículo",
+    "step2Title": "2. Fotos y AutoStudio",
+    "step3Title": "3. Paquete / Suscripción",
+    "step4Title": "4. Revisión y Publicar",
+    "advancedStudioLink": "Modo avanzado (/app/autostudio)",
+    "commercialHubLink": "Central Comercial (/app/commercial)",
+    "newListingBtn": "Nuevo anuncio",
+    "privacyNote": "Los vendedores particulares muestran solo ciudad y zona aproximada en el Marketplace — la dirección residencial nunca se expone.",
+    "publishedSuccess": "¡Anuncio publicado en el Marketplace con éxito!",
+    "viewListingBtn": "Ver anuncio publicado"
   },
   "compare": {
     "badge": "Etapa 06 — Comparador Multi-Vehículo",

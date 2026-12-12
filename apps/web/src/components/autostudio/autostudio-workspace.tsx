@@ -616,6 +616,10 @@ export function AutoStudioWorkspace({
           </div>
           <div className="flex flex-col items-start gap-2 sm:items-end">
             <div className="flex flex-wrap items-center gap-2">
+              <Link href="/app/sell" className="text-xs font-semibold text-[#FF9140] hover:underline">
+                Assistente Guiado de Venda
+              </Link>
+              <span className="text-[#363B42]">|</span>
               <Link href="/app/vehicles" className="text-xs text-[#FF9140] hover:underline">
                 {tPortal("vehiclesShortcut")}
               </Link>
@@ -665,7 +669,7 @@ export function AutoStudioWorkspace({
             <CardHeader>
               <CardTitle>{tStudio("createDraftTitle")}</CardTitle>
               <CardDescription>
-                {drafts.length} rascunho(s) salvos · publicação apenas na Etapa 06
+                {drafts.length} rascunho(s) salvos · publicação controlada após aprovação das fotos
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

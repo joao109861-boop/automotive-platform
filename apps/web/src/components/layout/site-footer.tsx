@@ -18,6 +18,9 @@ export function SiteFooter() {
           <Link href="/marketplace" className="hover:text-[#FF9140]">
             {tNav("marketplace")}
           </Link>
+          <Link href="/app/sell" className="hover:text-[#FF9140]">
+            {tNav("sell")}
+          </Link>
           <Link href="/compare" className="hover:text-[#FF9140]">
             {tNav("compare")}
           </Link>

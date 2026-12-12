@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 
-export function RegisterForm() {
+export function RegisterForm({ nextPath = "/app" }: { nextPath?: string }) {
   const tAuth = useTranslations("auth");
   const locale = useLocale();
   const router = useRouter();
@@ -71,7 +71,7 @@ export function RegisterForm() {
         })
       });
 
-      router.push("/app");
+      router.push(nextPath);
       router.refresh();
     } catch {
       setErrorMsg(tAuth("genericError"));
@@ -157,7 +157,14 @@ export function RegisterForm() {
             </Button>
 
             <div className="pt-2 text-center text-xs text-[#969DA6]">
-              <Link href="/auth/login" className="text-[#FF9140] hover:underline">
+              <Link
+                href={
+                  nextPath !== "/app"
+                    ? `/auth/login?next=${encodeURIComponent(nextPath)}`
+                    : "/auth/login"
+                }
+                className="text-[#FF9140] hover:underline"
+              >
                 {tAuth("hasAccountLink")}
               </Link>
             </div>

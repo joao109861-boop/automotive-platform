@@ -1,0 +1,2023 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  AlertTriangle,
+  Building2,
+  Camera,
+  CarFront,
+  CheckCircle2,
+  ChevronRight,
+  Coins,
+  CreditCard,
+  FileCheck2,
+  Handshake,
+  Image as ImageIcon,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Tag,
+  UploadCloud,
+  UserCheck
+} from "lucide-react";
+import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import type { ProfileType, SupportedLocale } from "@automotive-platform/types";
+import type {
+  AutoStudioCaptureStep,
+  AutoStudioCreditAccount,
+  AutoStudioDraftDetail,
+  AutoStudioDraftSummary,
+  AutoStudioListingPackage,
+  AutoStudioTemplate
+} from "@/components/autostudio/autostudio-workspace";
+import type { CatalogConfigurationSummary } from "@/components/catalog/catalog-explorer";
+import type {
+  CommercialCatalogPayload,
+  CommercialSummaryPayload
+} from "@/components/commercial/commercial-hub";
+import type { IdentityMePayload } from "@/components/portal/account-hub";
+import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import {
+  formatMinorCurrency,
+  formatMinorToMajorInput,
+  parseMajorToMinorCurrency
+} from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+
+type SellerProfileChoice = "private_seller" | "independent_pro" | "dealer";
+type WizardStep = 1 | 2 | 3 | 4;
+
+interface QuotePreview {
+  draftId: string;
+  mediaAssetId: string;
+  jobType: string;
+  templateId: string | null;
+  quotedCredits: number;
+  availableCredits: number;
+  reservedCredits: number;
+  sufficient: boolean;
+  isSandbox: boolean;
+  notice: string;
+}
+
+const SELLER_PROFILE_OPTIONS: Array<{
+  type: SellerProfileChoice;
+  titlePt: string;
+  titleEs: string;
+  descPt: string;
+  descEs: string;
+}> = [
+  {
+    type: "private_seller",
+    titlePt: "Vendedor Particular",
+    titleEs: "Vendedor Particular",
+    descPt: "Pacote por anúncio com vigência a partir da publicação; endereço residencial oculto.",
+    descEs: "Paquete por anuncio con vigencia al publicar; dirección residencial oculta."
+  },
+  {
+    type: "independent_pro",
+    titlePt: "Independente PRO",
+    titleEs: "Independiente PRO",
+    descPt: "Anúncios ilimitados na assinatura ativa (IA por créditos) e perfil profissional.",
+    descEs: "Anuncios ilimitados durante suscripción activa (IA por créditos) y perfil profesional."
+  },
+  {
+    type: "dealer",
+    titlePt: "Loja Física / Concessionária",
+    titleEs: "Tienda Física / Concesionaria",
+    descPt: "Assinatura modular com showroom próprio, filiais e rede B2B de permutas.",
+    descEs: "Suscripción modular con showroom propio, sucursales y red B2B de permutas."
+  }
+];
+
+function resolveEffectiveSellerProfile(profiles: IdentityMePayload["profiles"]): SellerProfileChoice | null {
+  const activeTypes = new Set(
+    profiles.filter((p) => p.status === "active").map((p) => p.profileType as ProfileType)
+  );
+  if (activeTypes.has("dealer")) return "dealer";
+  if (activeTypes.has("independent_pro")) return "independent_pro";
+  if (activeTypes.has("private_seller")) return "private_seller";
+  return null;
+}
+
+export function SellWizard({
+  initialIdentity,
+  initialVehicles,
+  configurations,
+  initialDrafts,
+  initialDetail,
+  initialCredits,
+  templates,
+  captureSteps,
+  packages,
+  catalog,
+  initialCommercialSummary
+}: {
+  initialIdentity: IdentityMePayload;
+  initialVehicles: readonly PhysicalVehicleItem[];
+  configurations: readonly CatalogConfigurationSummary[];
+  initialDrafts: readonly AutoStudioDraftSummary[];
+  initialDetail: AutoStudioDraftDetail | null;
+  initialCredits: AutoStudioCreditAccount | null;
+  templates: readonly AutoStudioTemplate[];
+  captureSteps: readonly AutoStudioCaptureStep[];
+  packages: readonly AutoStudioListingPackage[];
+  catalog: CommercialCatalogPayload;
+  initialCommercialSummary: CommercialSummaryPayload;
+}) {
+  const tSell = useTranslations("sell");
+  const tStudio = useTranslations("autostudio");
+  const tVeh = useTranslations("vehicles");
+  const locale = useLocale() as SupportedLocale;
+  const isEs = locale === "es-PY";
+
+  const [identity, setIdentity] = useState<IdentityMePayload>(initialIdentity);
+  const [vehicles, setVehicles] = useState<PhysicalVehicleItem[]>([...initialVehicles]);
+  const [drafts, setDrafts] = useState<AutoStudioDraftSummary[]>([...initialDrafts]);
+  const [activeDetail, setActiveDetail] = useState<AutoStudioDraftDetail | null>(initialDetail);
+  const [credits, setCredits] = useState<AutoStudioCreditAccount | null>(initialCredits);
+  const [commercialSummary, setCommercialSummary] =
+    useState<CommercialSummaryPayload>(initialCommercialSummary);
+
+  const [currentStep, setCurrentStep] = useState<WizardStep>(() => {
+    if (!initialDetail) return 1;
+    if (initialDetail.draft.status === "ready") return 3;
+    return 2;
+  });
+
+  // Passo 1 — Perfil, Veículo Inline & Rascunho
+  const effectiveSeller = resolveEffectiveSellerProfile(identity.profiles);
+  const defaultCountry: "BR" | "PY" =
+    identity.profiles[0]?.countryCode === "PY" ? "PY" : "BR";
+
+  const [showNewVehicleForm, setShowNewVehicleForm] = useState<boolean>(
+    initialVehicles.length === 0
+  );
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string>(
+    initialDetail?.draft.vehicleId ?? initialVehicles[0]?.id ?? ""
+  );
+
+  // Campos de unidade física inline
+  const [vehConfigId, setVehConfigId] = useState<string>("");
+  const [vehMfgYear, setVehMfgYear] = useState<string>("2022");
+  const [vehModelYear, setVehModelYear] = useState<string>("2023");
+  const [vehOriginMarket, setVehOriginMarket] = useState<string>(defaultCountry);
+  const [vehSaleCountry, setVehSaleCountry] = useState<string>(defaultCountry);
+  const [vehSteering, setVehSteering] = useState<string>("LHD");
+  const [vehConversion, setVehConversion] = useState<string>("original");
+  const [vehIdType, setVehIdType] = useState<string>("vin_iso17");
+  const [vehIdValue, setVehIdValue] = useState<string>("");
+  const [vehColor, setVehColor] = useState<string>("");
+  const [vehOdometer, setVehOdometer] = useState<string>("");
+
+  // Rascunho inicial (preço humano)
+  const [draftTitle, setDraftTitle] = useState<string>(
+    initialDetail?.draft.title ?? "Anúncio AutoPlatform"
+  );
+  const [draftCurrency, setDraftCurrency] = useState<"BRL" | "PYG" | "USD">(
+    (initialDetail?.draft.currencyCode as "BRL" | "PYG" | "USD") ??
+      (defaultCountry === "PY" ? "USD" : "BRL")
+  );
+  const [draftMajorPrice, setDraftMajorPrice] = useState<string>(() =>
+    formatMinorToMajorInput(
+      initialDetail?.draft.askingPriceMinor ?? null,
+      (initialDetail?.draft.currencyCode as "BRL" | "PYG" | "USD") ?? "BRL"
+    )
+  );
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
+    initialDetail?.draft.selectedTemplateId ?? templates[0]?.id ?? "tpl-neutral-studio"
+  );
+
+  // Passo 2 — Fotos & AutoStudio
+  const [captureStepCode, setCaptureStepCode] = useState<string>(
+    captureSteps[0]?.code ?? "front_left_34"
+  );
+  const [plateDetected, setPlateDetected] = useState<boolean>(true);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [quote, setQuote] = useState<QuotePreview | null>(null);
+  const [showPresaleDrawer, setShowPresaleDrawer] = useState<boolean>(false);
+
+  // Passo 3 — Pacote / Assinatura
+  const paidOrders = useMemo(
+    () => commercialSummary.publicationOrders.filter((o) => o.status === "paid_sandbox"),
+    [commercialSummary.publicationOrders]
+  );
+  const activeSubscriptions = useMemo(
+    () =>
+      commercialSummary.subscriptions.filter(
+        (s) => s.status === "active" && s.expiresAt > new Date().toISOString()
+      ),
+    [commercialSummary.subscriptions]
+  );
+
+  const [publishPackageCode, setPublishPackageCode] = useState<string>(
+    packages[0]?.code ?? "sandbox_private_30d"
+  );
+  const [publishOrderId, setPublishOrderId] = useState<string>(paidOrders[0]?.id ?? "");
+
+  // Passo 4 — Revisão, Publicação e Mesa de Negócios
+  const [publishMajorPrice, setPublishMajorPrice] = useState<string>(() =>
+    formatMinorToMajorInput(
+      initialDetail?.draft.askingPriceMinor ?? 14800000,
+      (initialDetail?.draft.currencyCode as "BRL" | "PYG" | "USD") ?? "BRL"
+    )
+  );
+  const [publishCurrency, setPublishCurrency] = useState<"BRL" | "PYG" | "USD">(
+    (initialDetail?.draft.currencyCode as "BRL" | "PYG" | "USD") ?? "BRL"
+  );
+  const [publishCountry, setPublishCountry] = useState<"BR" | "PY">(defaultCountry);
+  const [publishCity, setPublishCity] = useState<string>(
+    defaultCountry === "PY" ? "Asunción" : "São Paulo"
+  );
+  const [publishRegion, setPublishRegion] = useState<string>(
+    defaultCountry === "PY" ? "Villa Morra" : "Zona Sul"
+  );
+  const [publishDescription, setPublishDescription] = useState<string>(
+    "Veículo preparado no AutoStudio com fotos públicas anonimizadas e histórico transparente."
+  );
+  const [publishAcceptsExchange, setPublishAcceptsExchange] = useState<boolean>(true);
+  const [publishedListingId, setPublishedListingId] = useState<string | null>(null);
+
+  // Mesa de Negócios pós-publicação
+  const [offersEnabled, setOffersEnabled] = useState<boolean>(true);
+  const [thresholdMajorPrice, setThresholdMajorPrice] = useState<string>("");
+  const [thresholdSaved, setThresholdSaved] = useState<boolean>(false);
+
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const parsedDraftMinor = parseMajorToMinorCurrency(draftMajorPrice, draftCurrency);
+  const parsedPublishMinor = parseMajorToMinorCurrency(publishMajorPrice, publishCurrency);
+
+  const publicVersions = useMemo(
+    () =>
+      (activeDetail?.assets ?? []).flatMap((a) =>
+        a.versions.filter((v) => v.versionKind !== "original_private")
+      ),
+    [activeDetail]
+  );
+  const pendingApprovalIds = useMemo(
+    () =>
+      publicVersions
+        .filter((v) => v.approvalStatus === "pending_approval")
+        .map((v) => v.id),
+    [publicVersions]
+  );
+  const approvedVersionsCount = useMemo(
+    () => publicVersions.filter((v) => v.approvalStatus === "approved").length,
+    [publicVersions]
+  );
+  const openModerationCount = useMemo(
+    () =>
+      (activeDetail?.moderationCases ?? []).filter((mc) =>
+        ["open", "split_suggested", "rejected"].includes(mc.status)
+      ).length,
+    [activeDetail]
+  );
+  const uploadedStepCodes = useMemo(
+    () => new Set((activeDetail?.assets ?? []).map((a) => a.captureStepCode)),
+    [activeDetail]
+  );
+  const activeStep = captureSteps.find((s) => s.code === captureStepCode) ?? captureSteps[0];
+
+  const isProOrDealer =
+    effectiveSeller === "independent_pro" || effectiveSeller === "dealer";
+  const hasCommercialCoverage = isProOrDealer
+    ? activeSubscriptions.length > 0
+    : paidOrders.length > 0;
+
+  async function refreshIdentity() {
+    const res = await fetch("/api/identity/me", { cache: "no-store" });
+    if (res.ok) {
+      const payload = (await res.json()) as IdentityMePayload;
+      setIdentity(payload);
+    }
+  }
+
+  async function refreshVehicles(selectId?: string) {
+    const res = await fetch("/api/vehicles", { cache: "no-store" });
+    if (res.ok) {
+      const list = (await res.json()) as PhysicalVehicleItem[];
+      setVehicles(list);
+      if (selectId) {
+        setSelectedVehicleId(selectId);
+      } else if (!selectedVehicleId && list[0]) {
+        setSelectedVehicleId(list[0].id);
+      }
+    }
+  }
+
+  async function refreshCommercial() {
+    const res = await fetch("/api/commercial/summary", { cache: "no-store" });
+    if (res.ok) {
+      const sum = (await res.json()) as CommercialSummaryPayload;
+      setCommercialSummary(sum);
+      const nextPaid = sum.publicationOrders.filter((o) => o.status === "paid_sandbox");
+      if (nextPaid[0] && (!publishOrderId || !nextPaid.some((o) => o.id === publishOrderId))) {
+        setPublishOrderId(nextPaid[0].id);
+        setPublishPackageCode(nextPaid[0].packageCode);
+      }
+    }
+  }
+
+  async function refreshDraftState(draftId: string) {
+    const [detailRes, creditsRes, draftsRes] = await Promise.all([
+      fetch(`/api/autostudio/drafts/${encodeURIComponent(draftId)}`, { cache: "no-store" }),
+      fetch("/api/autostudio/credits", { cache: "no-store" }),
+      fetch("/api/autostudio/drafts", { cache: "no-store" })
+    ]);
+    if (detailRes.ok) {
+      const detail = (await detailRes.json()) as AutoStudioDraftDetail;
+      setActiveDetail(detail);
+      setDraftTitle(detail.draft.title);
+      if (detail.draft.askingPriceMinor && detail.draft.askingPriceMinor > 0) {
+        const cur = detail.draft.currencyCode as "BRL" | "PYG" | "USD";
+        setPublishCurrency(cur);
+        setPublishMajorPrice(formatMinorToMajorInput(detail.draft.askingPriceMinor, cur));
+      }
+    }
+    if (creditsRes.ok) {
+      setCredits((await creditsRes.json()) as AutoStudioCreditAccount);
+    }
+    if (draftsRes.ok) {
+      setDrafts((await draftsRes.json()) as AutoStudioDraftSummary[]);
+    }
+  }
+
+  async function handleActivateSellerProfile(profileType: SellerProfileChoice) {
+    setBusyAction(`profile-${profileType}`);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/identity/profiles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profileType,
+          countryCode: defaultCountry,
+          preferredLocale: isEs ? "es-PY" : "pt-BR"
+        })
+      });
+      if (!res.ok) {
+        setErrorMessage("Não foi possível ativar o perfil de vendedor.");
+        return;
+      }
+      await refreshIdentity();
+      setStatusMessage("Perfil de vendedor ativado na sua conta.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleRegisterVehicle(event: FormEvent) {
+    event.preventDefault();
+    if (!vehIdValue.trim()) return;
+    setBusyAction("create-vehicle");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/vehicles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          configurationId: vehConfigId || null,
+          manufactureYear: Number(vehMfgYear),
+          modelYear: Number(vehModelYear),
+          originMarketCode: vehOriginMarket,
+          saleCountryCode: vehSaleCountry,
+          steeringPosition: vehSteering,
+          steeringConversionStatus: vehConversion,
+          identifierType: vehIdType,
+          identifierValue: vehIdValue.trim(),
+          exteriorColor: vehColor.trim() || null,
+          currentOdometerKm: vehOdometer.trim() ? Number(vehOdometer) : null
+        })
+      });
+      const body = (await res.json().catch(() => null)) as {
+        id?: string;
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok || !body?.id) {
+        setErrorMessage(body?.detail?.message ?? "Erro ao registrar unidade física.");
+        return;
+      }
+
+      setVehIdValue("");
+      setVehColor("");
+      setVehOdometer("");
+      setPublishCountry(vehSaleCountry === "PY" ? "PY" : "BR");
+      setPublishCity(vehSaleCountry === "PY" ? "Asunción" : "São Paulo");
+      await refreshVehicles(body.id);
+      setShowNewVehicleForm(false);
+      setStatusMessage("Unidade física registrada e selecionada para o anúncio.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleCreateDraftAndContinue(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedVehicleId || !draftTitle.trim()) return;
+    setBusyAction("create-draft");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const askingMinor = parsedDraftMinor;
+      const res = await fetch("/api/autostudio/drafts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vehicleId: selectedVehicleId,
+          title: draftTitle.trim(),
+          askingPriceMinor: askingMinor,
+          currencyCode: draftCurrency,
+          selectedTemplateId
+        })
+      });
+      const body = (await res.json().catch(() => null)) as {
+        id?: string;
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok || !body?.id) {
+        setErrorMessage(body?.detail?.message ?? "Erro ao criar rascunho no AutoStudio.");
+        return;
+      }
+
+      if (askingMinor && askingMinor > 0) {
+        setPublishCurrency(draftCurrency);
+        setPublishMajorPrice(formatMinorToMajorInput(askingMinor, draftCurrency));
+      }
+      setPublishedListingId(null);
+      await refreshDraftState(body.id);
+      setCurrentStep(2);
+      setStatusMessage("Rascunho salvo! Envie agora as fotos do veículo.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleSelectExistingDraft(draftId: string) {
+    setBusyAction("select-draft");
+    setQuote(null);
+    setPublishedListingId(null);
+    setErrorMessage(null);
+    try {
+      await refreshDraftState(draftId);
+      const selected = drafts.find((d) => d.id === draftId);
+      if (selected?.vehicleId) {
+        setSelectedVehicleId(selected.vehicleId);
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    setSelectedFile(event.target.files?.[0] ?? null);
+  }
+
+  async function handleUploadPhoto(event: FormEvent) {
+    event.preventDefault();
+    if (!activeDetail || !selectedFile) return;
+    setBusyAction("upload");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const form = new FormData();
+      form.append("file", selectedFile);
+      form.append("draftId", activeDetail.draft.id);
+      form.append("captureStepCode", captureStepCode);
+      form.append("plateDetected", plateDetected ? "true" : "false");
+      form.append("vehiclesOfferedForSale", "1");
+
+      const res = await fetch("/api/autostudio/upload", {
+        method: "POST",
+        body: form
+      });
+      const body = (await res.json().catch(() => null)) as {
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(body?.detail?.message ?? "Falha ao enviar foto validada.");
+        return;
+      }
+      setSelectedFile(null);
+      await refreshDraftState(activeDetail.draft.id);
+      setStatusMessage(
+        "Foto validada sem EXIF no cofre privado e versão pública anonimizada gerada."
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleQuoteShowroom() {
+    if (!activeDetail || !activeDetail.assets[0]) return;
+    setBusyAction("quote");
+    setErrorMessage(null);
+    try {
+      const res = await fetch("/api/autostudio/jobs/quote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draftId: activeDetail.draft.id,
+          mediaAssetId: activeDetail.assets[0].id,
+          jobType: "showroom_compose",
+          templateId: selectedTemplateId
+        })
+      });
+      const body = (await res.json().catch(() => null)) as
+        | (QuotePreview & { detail?: { message?: string } })
+        | null;
+      if (!res.ok || !body) {
+        setErrorMessage(body?.detail?.message ?? "Erro ao consultar orçamento em créditos.");
+        return;
+      }
+      setQuote(body);
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleRunShowroom() {
+    if (!activeDetail || !activeDetail.assets[0]) return;
+    setBusyAction("run-showroom");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const createRes = await fetch("/api/autostudio/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draftId: activeDetail.draft.id,
+          mediaAssetId: activeDetail.assets[0].id,
+          jobType: "showroom_compose",
+          templateId: selectedTemplateId,
+          idempotencyKey: `sell-${activeDetail.draft.id}-${selectedTemplateId}-${Date.now()}`,
+          simulateFailure: false
+        })
+      });
+      const job = (await createRes.json().catch(() => null)) as {
+        id?: string;
+        detail?: { message?: string };
+      } | null;
+      if (!createRes.ok || !job?.id) {
+        setErrorMessage(job?.detail?.message ?? "Não foi possível reservar créditos para o showroom.");
+        return;
+      }
+
+      await fetch(`/api/autostudio/jobs/${encodeURIComponent(job.id)}/run`, {
+        method: "POST"
+      });
+      await refreshDraftState(activeDetail.draft.id);
+      setQuote(null);
+      setStatusMessage("Showroom virtual gerado preservando 100% da carroceria real.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleApprovalDecision(
+    versionIds: string[],
+    decision: "approved" | "rejected"
+  ) {
+    if (!activeDetail || versionIds.length === 0) return;
+    setBusyAction(`approval-${decision}`);
+    setErrorMessage(null);
+    try {
+      const res = await fetch("/api/autostudio/approvals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draftId: activeDetail.draft.id,
+          mediaVersionIds: versionIds,
+          decision
+        })
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => null)) as {
+          detail?: { message?: string };
+        } | null;
+        setErrorMessage(err?.detail?.message ?? "Erro ao registrar aprovação.");
+        return;
+      }
+      await refreshDraftState(activeDetail.draft.id);
+      setStatusMessage(
+        decision === "approved"
+          ? "Fotos aprovadas! Rascunho liberado para contratação e publicação."
+          : "Versão rejeitada pelo anunciante."
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleGeneratePresaleReport() {
+    if (!activeDetail) return;
+    setBusyAction("presale");
+    setErrorMessage(null);
+    try {
+      const res = await fetch(
+        `/api/autostudio/presale/${encodeURIComponent(activeDetail.draft.id)}`,
+        { method: "POST" }
+      );
+      if (!res.ok) {
+        setErrorMessage("Não foi possível gerar o relatório pré-venda.");
+        return;
+      }
+      await refreshDraftState(activeDetail.draft.id);
+      setShowPresaleDrawer(true);
+      setStatusMessage("Relatório pré-venda atualizado com amostra real e transparência.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleUpdateRecommendation(recId: string, status: string) {
+    if (!activeDetail) return;
+    setBusyAction(`rec-${recId}`);
+    try {
+      const res = await fetch(
+        `/api/autostudio/presale/recommendations/${encodeURIComponent(recId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status })
+        }
+      );
+      if (res.ok) {
+        await refreshDraftState(activeDetail.draft.id);
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleSandboxCheckout(
+    targetType: "subscription" | "publication_order" | "credit_topup",
+    code: string
+  ) {
+    setBusyAction(`checkout-${code}`);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/commercial/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType,
+          code,
+          idempotencyKey: `sell-${targetType}-${code}-${Date.now()}`,
+          autoConfirmSandbox: true
+        })
+      });
+      const data = (await res.json().catch(() => null)) as {
+        targetId?: string;
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(data?.detail?.message ?? "Falha ao ativar item sandbox.");
+        return;
+      }
+
+      if (targetType === "publication_order" && data?.targetId) {
+        setPublishOrderId(data.targetId);
+        setPublishPackageCode(code);
+      }
+      await refreshCommercial();
+      if (activeDetail) {
+        await refreshDraftState(activeDetail.draft.id);
+      }
+      setStatusMessage(
+        targetType === "publication_order"
+          ? "Pacote sandbox ativado! A vigência começará somente quando você publicar."
+          : "Assinatura / recarga sandbox confirmada."
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handlePublishListing(event: FormEvent) {
+    event.preventDefault();
+    if (!activeDetail) return;
+    if (!parsedPublishMinor) {
+      setErrorMessage("Informe um preço válido maior que zero.");
+      return;
+    }
+    setBusyAction("publish");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/marketplace/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draftId: activeDetail.draft.id,
+          packageCode: publishPackageCode,
+          publicationOrderId: publishOrderId || null,
+          idempotencyKey: `pub-${activeDetail.draft.id}`,
+          amountMinor: parsedPublishMinor,
+          currencyCode: publishCurrency,
+          countryCode: publishCountry,
+          regionLabel: publishRegion.trim() || "Centro",
+          city: publishCity.trim() || "São Paulo",
+          description: publishDescription.trim(),
+          acceptsExchange: publishAcceptsExchange
+        })
+      });
+      const body = (await res.json().catch(() => null)) as {
+        summary?: { id?: string };
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok || !body?.summary?.id) {
+        setErrorMessage(body?.detail?.message ?? "Não foi possível publicar o anúncio.");
+        return;
+      }
+      setPublishedListingId(body.summary.id);
+      await Promise.all([refreshDraftState(activeDetail.draft.id), refreshCommercial()]);
+      setStatusMessage(tSell("publishedSuccess"));
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleSaveThreshold(event: FormEvent) {
+    event.preventDefault();
+    if (!publishedListingId) return;
+    setBusyAction("threshold");
+    setErrorMessage(null);
+    try {
+      const thresholdMinor = thresholdMajorPrice.trim()
+        ? parseMajorToMinorCurrency(thresholdMajorPrice, publishCurrency)
+        : null;
+      const res = await fetch(
+        `/api/commercial/listings/${encodeURIComponent(publishedListingId)}/threshold`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            offersEnabled,
+            minInterestingAmountMinor: thresholdMinor,
+            currencyCode: publishCurrency
+          })
+        }
+      );
+      if (!res.ok) {
+        setErrorMessage("Erro ao salvar limiar privado da Mesa de Negócios.");
+        return;
+      }
+      setThresholdSaved(true);
+      setStatusMessage("Limiar privado da Mesa de Negócios salvo (nunca exibido ao comprador).");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  function handleResetForNewListing() {
+    setActiveDetail(null);
+    setPublishedListingId(null);
+    setThresholdSaved(false);
+    setQuote(null);
+    setDraftTitle("Anúncio AutoPlatform");
+    setDraftMajorPrice("");
+    setCurrentStep(1);
+    setStatusMessage(null);
+    setErrorMessage(null);
+  }
+
+  const stepsMeta: Array<{
+    step: WizardStep;
+    label: string;
+    completed: boolean;
+  }> = [
+    {
+      step: 1,
+      label: tSell("step1Title"),
+      completed: Boolean(effectiveSeller && activeDetail)
+    },
+    {
+      step: 2,
+      label: tSell("step2Title"),
+      completed: activeDetail?.draft.status === "ready" || activeDetail?.draft.status === "published"
+    },
+    {
+      step: 3,
+      label: tSell("step3Title"),
+      completed: hasCommercialCoverage || activeDetail?.draft.status === "published"
+    },
+    {
+      step: 4,
+      label: tSell("step4Title"),
+      completed: Boolean(publishedListingId) || activeDetail?.draft.status === "published"
+    }
+  ];
+
+  const compatiblePlans = useMemo(() => {
+    if (!isProOrDealer) return [];
+    const target = effectiveSeller === "dealer" ? "dealer" : "independent_pro";
+    return catalog.plans.filter((p) => p.targetProfileType === target);
+  }, [catalog.plans, effectiveSeller, isProOrDealer]);
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 overflow-x-hidden px-4 py-8 sm:px-6">
+      {/* Cabeçalho e Stepper */}
+      <section className="rounded-xl border border-[#363B42] bg-[#1C1F23] p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 max-w-3xl space-y-2">
+            <Badge variant="accent">{tSell("badge")}</Badge>
+            <h1 className="text-2xl font-bold text-[#F4F5F7]">{tSell("title")}</h1>
+            <p className="text-sm text-[#969DA6]">{tSell("subtitle")}</p>
+          </div>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <Link href="/app/autostudio" className="text-[#FF9140] hover:underline">
+                {tSell("advancedStudioLink")}
+              </Link>
+              <span className="text-[#363B42]">|</span>
+              <Link href="/app/commercial" className="text-[#FF9140] hover:underline">
+                {tSell("commercialHubLink")}
+              </Link>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {credits ? (
+                <div
+                  data-testid="sell-credits-pill"
+                  className="flex items-center gap-2 rounded-lg border border-[#363B42] bg-[#282C31] px-3 py-1.5 text-xs tabular-nums"
+                >
+                  <Coins className="h-3.5 w-3.5 text-[#FF9140]" aria-hidden="true" />
+                  <span className="text-[#969DA6]">Créditos IA:</span>
+                  <strong className="text-[#F4F5F7]">{credits.availableCredits} disp.</strong>
+                </div>
+              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleResetForNewListing}
+                data-testid="sell-new-listing-btn"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                {tSell("newListingBtn")}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Seletor rápido para retomar rascunho existente */}
+        {drafts.length > 0 ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#363B42] pt-4 text-xs">
+            <span className="font-medium text-[#969DA6]">Retomar rascunho:</span>
+            {drafts.slice(0, 5).map((d) => {
+              const isActive = activeDetail?.draft.id === d.id;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => void handleSelectExistingDraft(d.id)}
+                  data-testid={`sell-draft-chip-${d.id}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition ${
+                    isActive
+                      ? "border-[#FF6B00] bg-[#FF6B00]/15 text-[#FF9140]"
+                      : "border-[#363B42] bg-[#282C31] text-[#F4F5F7] hover:border-[#969DA6]"
+                  }`}
+                >
+                  <span className="max-w-[160px] truncate">{d.title}</span>
+                  <span className="text-[10px] opacity-80">({d.status})</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* Stepper visual de 4 passos */}
+        <nav aria-label="Etapas do anúncio" className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {stepsMeta.map((item) => {
+            const isCurrent = currentStep === item.step;
+            return (
+              <button
+                key={item.step}
+                type="button"
+                onClick={() => setCurrentStep(item.step)}
+                data-testid={`sell-step-${item.step}`}
+                aria-current={isCurrent ? "step" : undefined}
+                className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] ${
+                  isCurrent
+                    ? "border-[#FF6B00] bg-[#FF6B00]/15 text-[#FF9140]"
+                    : item.completed
+                      ? "border-emerald-500/40 bg-emerald-950/20 text-emerald-200"
+                      : "border-[#363B42] bg-[#282C31] text-[#969DA6] hover:text-[#F4F5F7]"
+                }`}
+              >
+                <span className="truncate">{item.label}</span>
+                {item.completed ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {statusMessage ? (
+          <p
+            role="status"
+            data-testid="sell-status-msg"
+            className="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-200"
+          >
+            {statusMessage}
+          </p>
+        ) : null}
+        {errorMessage ? (
+          <p
+            role="alert"
+            data-testid="sell-error-msg"
+            className="mt-4 rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs text-rose-200"
+          >
+            {errorMessage}
+          </p>
+        ) : null}
+      </section>
+
+      {/* PASSO 1 — Perfil de Vendedor, Veículo Físico e Rascunho */}
+      {currentStep === 1 ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <UserCheck className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                  Perfil de Vendedor
+                </CardTitle>
+                <CardDescription>
+                  Cadastro progressivo: não exige documentos empresariais para começar a anunciar.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {effectiveSeller ? (
+                  <div
+                    data-testid="sell-active-profile"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-3 text-xs"
+                  >
+                    <span className="text-emerald-200">
+                      Perfil ativo:{" "}
+                      <strong>
+                        {SELLER_PROFILE_OPTIONS.find((o) => o.type === effectiveSeller)?.titlePt}
+                      </strong>
+                    </span>
+                    <Link href="/app" className="text-[#FF9140] hover:underline">
+                      Gerenciar perfis/lojas em Minha Conta →
+                    </Link>
+                  </div>
+                ) : (
+                  <p className="text-xs text-amber-200">
+                    Sua conta ainda possui apenas o perfil Comprador. Escolha abaixo como deseja
+                    anunciar (ativação instantânea):
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 gap-2.5">
+                  {SELLER_PROFILE_OPTIONS.map((opt) => {
+                    const isAlreadyActive = identity.profiles.some(
+                      (p) => p.profileType === opt.type && p.status === "active"
+                    );
+                    return (
+                      <div
+                        key={opt.type}
+                        className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 ${
+                          isAlreadyActive
+                            ? "border-[#FF6B00]/60 bg-[#282C31]"
+                            : "border-[#363B42] bg-[#1C1F23]"
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <p className="text-xs font-semibold text-[#F4F5F7]">
+                            {isEs ? opt.titleEs : opt.titlePt}
+                          </p>
+                          <p className="text-[11px] text-[#969DA6]">
+                            {isEs ? opt.descEs : opt.descPt}
+                          </p>
+                        </div>
+                        {isAlreadyActive ? (
+                          <Badge variant="ok">Ativo</Badge>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            loading={busyAction === `profile-${opt.type}`}
+                            onClick={() => void handleActivateSellerProfile(opt.type)}
+                            data-testid={`sell-activate-${opt.type}`}
+                          >
+                            Ativar
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <CarFront className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                      Unidade Física do Veículo
+                    </CardTitle>
+                    <CardDescription>
+                      Veículo físico permanente (separado do anúncio; VIN/chassi protegido).
+                    </CardDescription>
+                  </div>
+                  {vehicles.length > 0 ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setShowNewVehicleForm((prev) => !prev)}
+                      data-testid="sell-toggle-new-vehicle"
+                    >
+                      {showNewVehicleForm ? "Usar veículo salvo" : "+ Cadastrar novo"}
+                    </Button>
+                  ) : null}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {vehicles.length > 0 && !showNewVehicleForm ? (
+                  <Select
+                    label="Selecione uma unidade física da conta"
+                    value={selectedVehicleId}
+                    onChange={(e) => setSelectedVehicleId(e.target.value)}
+                    data-testid="sell-vehicle-select"
+                    options={vehicles.map((v) => ({
+                      value: v.id,
+                      label: `${v.configurationSummary ?? "Unidade"} · ${v.modelYear} · ${v.maskedIdentifier}`
+                    }))}
+                  />
+                ) : (
+                  <form onSubmit={handleRegisterVehicle} className="space-y-3">
+                    <Select
+                      label={tVeh("configLabel")}
+                      value={vehConfigId}
+                      onChange={(e) => setVehConfigId(e.target.value)}
+                      data-testid="sell-veh-config-select"
+                      options={[
+                        { value: "", label: tVeh("noConfigOption") },
+                        ...configurations.map((c) => ({
+                          value: c.id,
+                          label: `${c.makeName} ${c.modelName} ${c.trimName} (${c.marketCode} · ${c.modelYear})`
+                        }))
+                      ]}
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <Input
+                        label={tVeh("manufactureYearLabel")}
+                        type="number"
+                        required
+                        value={vehMfgYear}
+                        onChange={(e) => setVehMfgYear(e.target.value)}
+                      />
+                      <Input
+                        label={tVeh("modelYearLabel")}
+                        type="number"
+                        required
+                        value={vehModelYear}
+                        onChange={(e) => setVehModelYear(e.target.value)}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Select
+                        label={tVeh("originMarketLabel")}
+                        value={vehOriginMarket}
+                        onChange={(e) => setVehOriginMarket(e.target.value)}
+                        options={[
+                          { value: "BR", label: "Brasil (BR)" },
+                          { value: "PY", label: "Paraguay (PY)" },
+                          { value: "JP", label: "Japan JDM (JP)" }
+                        ]}
+                      />
+                      <Select
+                        label={tVeh("saleCountryLabel")}
+                        value={vehSaleCountry}
+                        onChange={(e) => setVehSaleCountry(e.target.value)}
+                        options={[
+                          { value: "BR", label: "Brasil (BR)" },
+                          { value: "PY", label: "Paraguay (PY)" }
+                        ]}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Select
+                        label={tVeh("steeringLabel")}
+                        value={vehSteering}
+                        onChange={(e) => setVehSteering(e.target.value)}
+                        options={[
+                          { value: "LHD", label: "LHD (Esquerda)" },
+                          { value: "RHD", label: "RHD (Direita)" }
+                        ]}
+                      />
+                      <Select
+                        label={tVeh("conversionLabel")}
+                        value={vehConversion}
+                        onChange={(e) => setVehConversion(e.target.value)}
+                        options={[
+                          { value: "original", label: tVeh("conversionOriginal") },
+                          { value: "converted_documented", label: tVeh("conversionDocumented") },
+                          { value: "converted_unverified", label: tVeh("conversionUnverified") }
+                        ]}
+                      />
+                    </div>
+                    <Select
+                      label={tVeh("identifierTypeLabel")}
+                      value={vehIdType}
+                      onChange={(e) => setVehIdType(e.target.value)}
+                      data-testid="sell-veh-id-type-select"
+                      options={[
+                        { value: "vin_iso17", label: "VIN ISO-17 (17 chars)" },
+                        { value: "chassis_jdm", label: "Chassi JDM (ex.: NZE161-7012345)" },
+                        { value: "chassis_non_standard", label: "Chassi não padronizado" }
+                      ]}
+                    />
+                    <Input
+                      label={tVeh("identifierValueLabel")}
+                      required
+                      placeholder="9BWZZZ377VT004251"
+                      value={vehIdValue}
+                      onChange={(e) => setVehIdValue(e.target.value)}
+                      data-testid="sell-veh-id-value-input"
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <Input
+                        label={tVeh("colorLabel")}
+                        value={vehColor}
+                        onChange={(e) => setVehColor(e.target.value)}
+                      />
+                      <Input
+                        label={tVeh("odometerLabel")}
+                        type="number"
+                        min={0}
+                        value={vehOdometer}
+                        onChange={(e) => setVehOdometer(e.target.value)}
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      variant="secondary"
+                      className="w-full"
+                      loading={busyAction === "create-vehicle"}
+                      data-testid="sell-veh-submit-btn"
+                    >
+                      {tVeh("submitBtn")}
+                    </Button>
+                  </form>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Dados do Rascunho */}
+          <Card className="self-start">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Tag className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                Dados Iniciais do Anúncio (Rascunho AutoStudio)
+              </CardTitle>
+              <CardDescription>
+                Informe um título comercial e o preço pretendido em valor normal (sem precisar
+                converter para centavos).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <form onSubmit={handleCreateDraftAndContinue} className="space-y-4">
+                <Input
+                  label="Título do anúncio"
+                  required
+                  value={draftTitle}
+                  onChange={(e) => setDraftTitle(e.target.value)}
+                  data-testid="sell-draft-title-input"
+                />
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input
+                    label="Preço pretendido"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder={draftCurrency === "PYG" ? "115000000" : "148000"}
+                    value={draftMajorPrice}
+                    onChange={(e) => setDraftMajorPrice(e.target.value)}
+                    data-testid="sell-draft-price-input"
+                  />
+                  <Select
+                    label="Moeda original"
+                    value={draftCurrency}
+                    onChange={(e) =>
+                      setDraftCurrency(e.target.value as "BRL" | "PYG" | "USD")
+                    }
+                    data-testid="sell-draft-currency-select"
+                    options={[
+                      { value: "BRL", label: "BRL (R$)" },
+                      { value: "PYG", label: "PYG (₲)" },
+                      { value: "USD", label: "USD ($)" }
+                    ]}
+                  />
+                </div>
+
+                {parsedDraftMinor ? (
+                  <p className="text-xs text-[#969DA6] tabular-nums">
+                    Valor formatado:{" "}
+                    <strong className="text-[#FF9140]">
+                      {formatMinorCurrency(parsedDraftMinor, draftCurrency, locale)}
+                    </strong>
+                  </p>
+                ) : null}
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="w-full"
+                  disabled={!selectedVehicleId || !draftTitle.trim()}
+                  loading={busyAction === "create-draft"}
+                  data-testid="sell-create-draft-btn"
+                >
+                  Criar rascunho e ir para Fotos →
+                </Button>
+              </form>
+
+              {activeDetail ? (
+                <div className="border-t border-[#363B42] pt-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-full"
+                    onClick={() => setCurrentStep(2)}
+                    data-testid="sell-continue-step-2"
+                  >
+                    Continuar com rascunho selecionado ({activeDetail.draft.title}) →
+                  </Button>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* PASSO 2 — Fotos Guiadas, Showroom Virtual, Aprovação & Pré-Venda */}
+      {currentStep === 2 ? (
+        <div className="space-y-6">
+          {!activeDetail ? (
+            <Card>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 py-6 text-xs">
+                <span className="text-[#969DA6]">
+                  Selecione ou crie um rascunho no Passo 1 para iniciar o envio de fotos.
+                </span>
+                <Button type="button" variant="primary" size="sm" onClick={() => setCurrentStep(1)}>
+                  Voltar ao Passo 1
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {/* Upload Guiado */}
+              <Card className="self-start">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Camera className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                    {tStudio("captureTitle")}
+                  </CardTitle>
+                  <CardDescription>
+                    {uploadedStepCodes.size} / {captureSteps.length} ângulos registrados ·
+                    carroceria 100% preservada
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <form onSubmit={handleUploadPhoto} className="space-y-3">
+                    <Select
+                      label={tStudio("stepLabel")}
+                      value={captureStepCode}
+                      onChange={(e) => setCaptureStepCode(e.target.value)}
+                      data-testid="sell-capture-step-select"
+                      options={captureSteps.map((step) => ({
+                        value: step.code,
+                        label: `${step.sortOrder}. ${isEs ? step.titleEs : step.titlePt} ${
+                          step.isRequired ? "*" : "(opc.)"
+                        }`
+                      }))}
+                    />
+                    {activeStep ? (
+                      <p className="rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5 text-xs text-[#969DA6]">
+                        {isEs ? activeStep.guideEs : activeStep.guidePt}
+                      </p>
+                    ) : null}
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="sell-file-input"
+                        className="block text-xs font-medium text-[#F4F5F7]"
+                      >
+                        Arquivo de foto (JPEG / PNG / WEBP)
+                      </label>
+                      <input
+                        id="sell-file-input"
+                        data-testid="sell-file-input"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleFileChange}
+                        className="block w-full max-w-full min-w-0 rounded-lg border border-[#363B42] bg-[#1C1F23] px-3 py-2 text-xs text-[#F4F5F7] file:mr-3 file:rounded file:border-0 file:bg-[#FF6B00] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#121416]"
+                      />
+                    </div>
+                    <Checkbox
+                      id="sell-plate-check"
+                      label={tStudio("plateToggle")}
+                      checked={plateDetected}
+                      onChange={(e) => setPlateDetected(e.target.checked)}
+                    />
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      className="w-full"
+                      disabled={!selectedFile}
+                      loading={busyAction === "upload"}
+                      data-testid="sell-upload-btn"
+                    >
+                      <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                      {tStudio("uploadBtn")}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              {/* Showroom + Aprovação Antes/Depois */}
+              <div className="space-y-6 lg:col-span-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                      Cenário Virtual (Opcional)
+                    </CardTitle>
+                    <CardDescription>
+                      Componha o ambiente virtual preservando integralmente o veículo real; veja o
+                      orçamento em créditos antes de confirmar.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      {templates.map((tpl) => {
+                        const selected = selectedTemplateId === tpl.id;
+                        return (
+                          <button
+                            key={tpl.id}
+                            type="button"
+                            data-testid={`sell-template-${tpl.slug}`}
+                            onClick={() => setSelectedTemplateId(tpl.id)}
+                            className={`rounded-lg border p-2.5 text-left transition ${
+                              selected
+                                ? "border-[#FF6B00] bg-[#282C31]"
+                                : "border-[#363B42] bg-[#1C1F23] hover:border-[#969DA6]"
+                            }`}
+                          >
+                            <div
+                              className="mb-1.5 h-7 w-full rounded"
+                              style={{
+                                background: `linear-gradient(180deg, ${tpl.paletteTopHex} 0%, ${tpl.paletteBottomHex} 62%, ${tpl.floorHex} 100%)`
+                              }}
+                            />
+                            <p className="text-xs font-semibold text-[#F4F5F7]">
+                              {isEs ? tpl.nameEs : tpl.namePt}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 border-t border-[#363B42] pt-3">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={activeDetail.assets.length === 0}
+                        loading={busyAction === "quote"}
+                        onClick={() => void handleQuoteShowroom()}
+                        data-testid="sell-quote-btn"
+                      >
+                        {tStudio("quoteBtn")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        disabled={activeDetail.assets.length === 0}
+                        loading={busyAction === "run-showroom"}
+                        onClick={() => void handleRunShowroom()}
+                        data-testid="sell-run-showroom-btn"
+                      >
+                        {tStudio("runShowroomBtn")}
+                      </Button>
+                    </div>
+
+                    {quote ? (
+                      <div
+                        data-testid="sell-quote-panel"
+                        className="rounded-lg border border-[#FF6B00]/50 bg-[#1C1F23] p-3 text-xs"
+                      >
+                        <p className="font-semibold text-[#F4F5F7]">{quote.notice}</p>
+                        <p className="mt-1 text-[#969DA6] tabular-nums">
+                          Custo:{" "}
+                          <strong className="text-[#FF9140]">
+                            {quote.quotedCredits} crédito(s)
+                          </strong>{" "}
+                          · Disponível agora: {quote.availableCredits}
+                        </p>
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <CardTitle className="flex items-center gap-2">
+                          <ImageIcon className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                          Revisão e Aprovação das Fotos Públicas
+                        </CardTitle>
+                        <CardDescription>
+                          Aprove ao menos 1 foto pública (placa oculta) para destravar a publicação.
+                        </CardDescription>
+                      </div>
+                      {pendingApprovalIds.length > 0 ? (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          loading={busyAction === "approval-approved"}
+                          onClick={() =>
+                            void handleApprovalDecision(pendingApprovalIds, "approved")
+                          }
+                          data-testid="sell-approve-all-btn"
+                        >
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                          {tStudio("approveAllBtn")} ({pendingApprovalIds.length})
+                        </Button>
+                      ) : null}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {publicVersions.length === 0 ? (
+                      <p className="text-xs text-[#969DA6]">
+                        Envie uma foto ao lado para visualizar a versão pública anonimizada (e o
+                        Showroom virtual, se gerar).
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        {publicVersions.map((ver) => (
+                          <div
+                            key={ver.id}
+                            className="space-y-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <Badge variant={ver.isVirtualEnvironment ? "accent" : "default"}>
+                                {ver.isVirtualEnvironment
+                                  ? "Ambiente virtual"
+                                  : "Original anonimizada"}
+                              </Badge>
+                              <Badge
+                                variant={ver.approvalStatus === "approved" ? "ok" : "warning"}
+                              >
+                                {ver.approvalStatus}
+                              </Badge>
+                            </div>
+                            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-[#121416]">
+                              <Image
+                                src={`/api/autostudio/media/${encodeURIComponent(ver.id)}`}
+                                alt={
+                                  ver.isVirtualEnvironment
+                                    ? "Showroom virtual do veículo"
+                                    : "Original anonimizada do veículo"
+                                }
+                                fill
+                                unoptimized
+                                className="object-contain"
+                              />
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#969DA6] tabular-nums">
+                              <span>
+                                Preservação:{" "}
+                                <strong className="text-[#F4F5F7]">
+                                  {(ver.vehiclePreservationScore / 100).toFixed(2)}%
+                                </strong>
+                              </span>
+                              <span>
+                                Placa oculta:{" "}
+                                <strong className="text-[#F4F5F7]">
+                                  {ver.plateAnonymized ? "Sim" : "Não"}
+                                </strong>
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
+                                onClick={() => void handleApprovalDecision([ver.id], "approved")}
+                              >
+                                {tStudio("approveBtn")}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => void handleApprovalDecision([ver.id], "rejected")}
+                              >
+                                {tStudio("rejectBtn")}
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Relatório Pré-Venda opcional & Moderação */}
+                    <div className="rounded-lg border border-[#363B42] bg-[#1C1F23] p-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-2 font-semibold text-[#F4F5F7]">
+                          <FileCheck2 className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                          Relatório Pré-Venda F1 (Opcional)
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            loading={busyAction === "presale"}
+                            onClick={() => void handleGeneratePresaleReport()}
+                            data-testid="sell-presale-btn"
+                          >
+                            {activeDetail.latestPresaleReport
+                              ? "Atualizar relatório"
+                              : tStudio("generateReportBtn")}
+                          </Button>
+                          {activeDetail.latestPresaleReport ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setShowPresaleDrawer((prev) => !prev)}
+                            >
+                              {showPresaleDrawer ? "Ocultar" : "Ver relatório"}
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {showPresaleDrawer && activeDetail.latestPresaleReport ? (
+                        <div className="mt-3 space-y-2 border-t border-[#363B42] pt-3">
+                          <p className="text-[#969DA6]">
+                            Completude:{" "}
+                            <strong className="text-[#F4F5F7]">
+                              {activeDetail.latestPresaleReport.completenessScore}/100
+                            </strong>{" "}
+                            · Cobertura fotos:{" "}
+                            <strong className="text-[#F4F5F7]">
+                              {activeDetail.latestPresaleReport.photoCoveragePct}%
+                            </strong>
+                          </p>
+                          <p className="text-[11px] text-[#969DA6]">
+                            {activeDetail.latestPresaleReport.disclaimerText}
+                          </p>
+                          {activeDetail.latestPresaleReport.recommendations.map((rec) => (
+                            <div
+                              key={rec.id}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#363B42] bg-[#282C31] px-2.5 py-1.5"
+                            >
+                              <span>{rec.title}</span>
+                              <button
+                                type="button"
+                                onClick={() => void handleUpdateRecommendation(rec.id, "dismissed")}
+                                className="text-[11px] text-[#FF9140] hover:underline"
+                              >
+                                {rec.status === "dismissed" ? "Dispensada" : "Dispensar opcional"}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {openModerationCount > 0 ? (
+                      <div className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-950/20 p-3 text-xs text-amber-200">
+                        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        Existem {openModerationCount} pendência(s) de moderação neste rascunho.
+                        Resolva no{" "}
+                        <Link href="/app/autostudio" className="underline">
+                          AutoStudio avançado
+                        </Link>
+                        .
+                      </div>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#363B42] pt-3">
+                      <Button type="button" variant="outline" onClick={() => setCurrentStep(1)}>
+                        ← Voltar ao Passo 1
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        disabled={
+                          activeDetail.draft.status !== "ready" &&
+                          activeDetail.draft.status !== "published"
+                        }
+                        onClick={() => setCurrentStep(3)}
+                        data-testid="sell-goto-step-3"
+                      >
+                        Avançar para Pacote / Assinatura →
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* PASSO 3 — Pacote de Publicação ou Assinatura (Sandbox) */}
+      {currentStep === 3 ? (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                {isProOrDealer
+                  ? "Assinatura Profissional / Loja (Sandbox)"
+                  : "Pacote de Publicação Particular (Sandbox)"}
+              </CardTitle>
+              <CardDescription>{catalog.pricingNotice}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              {isProOrDealer ? (
+                <div className="space-y-4">
+                  {activeSubscriptions.length > 0 ? (
+                    <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-4 text-xs">
+                      <p className="font-semibold text-emerald-200">
+                        Assinatura ativa: {activeSubscriptions[0]?.planName}
+                      </p>
+                      <p className="mt-1 text-[#969DA6]">
+                        Anúncios ilimitados durante a vigência (até{" "}
+                        {activeSubscriptions[0]?.expiresAt.slice(0, 10)}) · Créditos IA
+                        disponíveis: {credits?.availableCredits ?? 0}.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      {compatiblePlans.map((plan) => (
+                        <div
+                          key={plan.code}
+                          className="flex flex-col justify-between gap-3 rounded-lg border border-[#363B42] bg-[#1C1F23] p-4"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-semibold text-[#F4F5F7]">
+                                {plan.name}
+                              </span>
+                              <Badge variant="accent">Sandbox</Badge>
+                            </div>
+                            <p className="text-lg font-bold text-[#FF9140] tabular-nums">
+                              {formatMinorCurrency(plan.amountMinor, plan.currencyCode, locale)}
+                            </p>
+                            <p className="text-xs text-[#969DA6]">
+                              Anúncios ilimitados + {plan.aiCreditsMonthlyAllowance} créditos IA/mês
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            loading={busyAction === `checkout-${plan.code}`}
+                            onClick={() => void handleSandboxCheckout("subscription", plan.code)}
+                            data-testid={`sell-buy-plan-${plan.code}`}
+                          >
+                            Ativar assinatura (Sandbox)
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {catalog.packages.map((pkg) => {
+                      const hasOrderForPkg = paidOrders.some((o) => o.packageCode === pkg.code);
+                      return (
+                        <div
+                          key={pkg.code}
+                          className="flex flex-col justify-between gap-3 rounded-lg border border-[#363B42] bg-[#1C1F23] p-4"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-semibold text-[#F4F5F7]">
+                                {isEs ? pkg.nameEs : pkg.namePt}
+                              </span>
+                              <Badge variant="accent">{pkg.durationDays} dias</Badge>
+                            </div>
+                            <p className="text-lg font-bold text-[#FF9140] tabular-nums">
+                              {formatMinorCurrency(pkg.amountMinor, pkg.currencyCode, locale)}
+                            </p>
+                            <p className="text-xs text-[#969DA6]">
+                              O prazo de {pkg.durationDays} dias só começa na publicação do anúncio.
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant={hasOrderForPkg ? "secondary" : "primary"}
+                            size="sm"
+                            loading={busyAction === `checkout-${pkg.code}`}
+                            onClick={() =>
+                              void handleSandboxCheckout("publication_order", pkg.code)
+                            }
+                            data-testid={`sell-buy-pkg-${pkg.code}`}
+                          >
+                            {hasOrderForPkg
+                              ? "Comprar mais um pacote (Sandbox)"
+                              : "Ativar pacote (Sandbox)"}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {paidOrders.length > 0 ? (
+                    <div
+                      data-testid="sell-paid-orders-box"
+                      className="rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-4 text-xs"
+                    >
+                      <Select
+                        label="Ordem paga pronta para usar na publicação (prazo inicia ao publicar)"
+                        value={publishOrderId}
+                        onChange={(e) => {
+                          setPublishOrderId(e.target.value);
+                          const ord = paidOrders.find((o) => o.id === e.target.value);
+                          if (ord) setPublishPackageCode(ord.packageCode);
+                        }}
+                        data-testid="sell-order-select"
+                        options={[
+                          ...paidOrders.map((ord) => ({
+                            value: ord.id,
+                            label: `${ord.packageCode} · ${ord.id.slice(0, 8)} (paid_sandbox)`
+                          })),
+                          { value: "", label: "Publicação direta sandbox (sem ordem)" }
+                        ]}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#363B42] pt-3">
+                <Button type="button" variant="outline" onClick={() => setCurrentStep(2)}>
+                  ← Voltar para Fotos
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => setCurrentStep(4)}
+                  data-testid="sell-goto-step-4"
+                >
+                  Avançar para Revisão e Publicação →
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* PASSO 4 — Revisão Final, Publicação e Mesa de Negócios */}
+      {currentStep === 4 ? (
+        <div className="space-y-6">
+          {publishedListingId ? (
+            <Card className="border-emerald-500/40 bg-emerald-950/15">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <Badge variant="ok">
+                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      Publicado no Marketplace
+                    </Badge>
+                    <CardTitle>{tSell("publishedSuccess")}</CardTitle>
+                    <CardDescription>
+                      Seu anúncio já está visível com fotos anonimizadas e ficha técnica vinculada.
+                    </CardDescription>
+                  </div>
+                  <Link
+                    href={`/marketplace/${publishedListingId}`}
+                    data-testid="sell-view-listing-link"
+                    className="inline-flex h-10 items-center rounded-lg bg-[#FF6B00] px-4 text-xs font-semibold text-[#121416] hover:bg-[#FF9140]"
+                  >
+                    {tSell("viewListingBtn")} →
+                  </Link>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div
+                  data-testid="sell-publish-success"
+                  className="rounded-lg border border-[#363B42] bg-[#1C1F23] p-4"
+                >
+                  <p className="flex items-center gap-2 text-sm font-semibold text-[#F4F5F7]">
+                    <Handshake className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                    Configurar Mesa de Negócios (Opcional)
+                  </p>
+                  <p className="mt-1 text-xs text-[#969DA6]">
+                    Receba ofertas simples dos compradores e defina um valor mínimo privado para ser
+                    notificado imediatamente. Esse limiar nunca é revelado ao comprador.
+                  </p>
+                  <form onSubmit={handleSaveThreshold} className="mt-3 space-y-3">
+                    <Checkbox
+                      id="sell-offers-enabled"
+                      label="Permitir recebimento de ofertas simples neste anúncio"
+                      checked={offersEnabled}
+                      onChange={(e) => setOffersEnabled(e.target.checked)}
+                    />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Input
+                        label={`Limiar privado de oferta (${publishCurrency})`}
+                        type="text"
+                        inputMode="decimal"
+                        placeholder={publishCurrency === "PYG" ? "110000000" : "140000"}
+                        value={thresholdMajorPrice}
+                        onChange={(e) => setThresholdMajorPrice(e.target.value)}
+                        data-testid="sell-threshold-input"
+                      />
+                      <div className="flex items-end">
+                        <Button
+                          type="submit"
+                          variant="secondary"
+                          loading={busyAction === "threshold"}
+                          data-testid="sell-threshold-save-btn"
+                        >
+                          {thresholdSaved ? "Limiar salvo ✓" : "Salvar limiar privado"}
+                        </Button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/app/commercial"
+                    className="inline-flex h-9 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-4 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+                  >
+                    Abrir Central Comercial (Ofertas, Permutas e Chat)
+                  </Link>
+                  <Button type="button" variant="outline" onClick={handleResetForNewListing}>
+                    Anunciar outro veículo
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                  Revisão Final e Publicação no Marketplace
+                </CardTitle>
+                <CardDescription>{tSell("privacyNote")}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {!activeDetail ? (
+                  <p className="text-xs text-[#969DA6]">
+                    Crie um rascunho no Passo 1 antes de publicar.
+                  </p>
+                ) : activeDetail.draft.status === "published" ? (
+                  <p className="text-xs text-emerald-300">
+                    Este rascunho já foi publicado no Marketplace.
+                  </p>
+                ) : activeDetail.draft.status !== "ready" || approvedVersionsCount === 0 ? (
+                  <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-950/20 p-4 text-xs text-amber-200">
+                    <p>
+                      Para publicar, é necessário aprovar ao menos 1 foto pública no Passo 2 (status
+                      atual: <strong>{activeDetail.draft.status}</strong>).
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setCurrentStep(2)}
+                    >
+                      Ir para Passo 2 (Aprovar fotos)
+                    </Button>
+                  </div>
+                ) : (
+                  <form onSubmit={handlePublishListing} className="space-y-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Input
+                        label="Preço anunciado (valor normal)"
+                        type="text"
+                        inputMode="decimal"
+                        required
+                        value={publishMajorPrice}
+                        onChange={(e) => setPublishMajorPrice(e.target.value)}
+                        data-testid="sell-publish-price-input"
+                      />
+                      <Select
+                        label="Moeda"
+                        value={publishCurrency}
+                        onChange={(e) =>
+                          setPublishCurrency(e.target.value as "BRL" | "PYG" | "USD")
+                        }
+                        options={[
+                          { value: "BRL", label: "BRL (R$)" },
+                          { value: "PYG", label: "PYG (₲)" },
+                          { value: "USD", label: "USD ($)" }
+                        ]}
+                      />
+                      <Select
+                        label="País de venda"
+                        value={publishCountry}
+                        onChange={(e) => setPublishCountry(e.target.value as "BR" | "PY")}
+                        options={[
+                          { value: "BR", label: "Brasil (BR)" },
+                          { value: "PY", label: "Paraguay (PY)" }
+                        ]}
+                      />
+                      <Input
+                        label="Cidade"
+                        required
+                        value={publishCity}
+                        onChange={(e) => setPublishCity(e.target.value)}
+                        data-testid="sell-publish-city-input"
+                      />
+                      <Input
+                        label="Região aproximada (sem endereço residencial)"
+                        required
+                        value={publishRegion}
+                        onChange={(e) => setPublishRegion(e.target.value)}
+                        data-testid="sell-publish-region-input"
+                      />
+                      <div className="flex flex-col justify-center rounded-lg border border-[#363B42] bg-[#1C1F23] px-3 py-2 text-xs">
+                        <span className="text-[#969DA6]">Pacote / Modalidade:</span>
+                        <strong className="text-[#F4F5F7]">
+                          {publishOrderId
+                            ? `${publishPackageCode} (ordem ${publishOrderId.slice(0, 8)})`
+                            : isProOrDealer
+                              ? `Assinatura ${effectiveSeller}`
+                              : publishPackageCode}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {parsedPublishMinor ? (
+                      <p className="text-xs text-[#969DA6] tabular-nums">
+                        Preço exibido aos compradores:{" "}
+                        <strong className="text-[#FF9140]">
+                          {formatMinorCurrency(parsedPublishMinor, publishCurrency, locale)}
+                        </strong>
+                      </p>
+                    ) : null}
+
+                    <Input
+                      label="Descrição comercial transparente"
+                      required
+                      value={publishDescription}
+                      onChange={(e) => setPublishDescription(e.target.value)}
+                      data-testid="sell-publish-description-input"
+                    />
+
+                    <Checkbox
+                      id="sell-accepts-exchange"
+                      label="Aceita permuta / troca"
+                      checked={publishAcceptsExchange}
+                      onChange={(e) => setPublishAcceptsExchange(e.target.checked)}
+                    />
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#363B42] pt-3">
+                      <Button type="button" variant="outline" onClick={() => setCurrentStep(3)}>
+                        ← Voltar ao Pacote / Assinatura
+                      </Button>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        loading={busyAction === "publish"}
+                        data-testid="sell-publish-btn"
+                      >
+                        Publicar anúncio no Marketplace
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
