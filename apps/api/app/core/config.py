@@ -1,13 +1,30 @@
 """Configurações centrais e variáveis de ambiente validadas via Pydantic Settings."""
 
+import os
+import re
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _THIS_FILE = Path(__file__).resolve()
 MONOREPO_ROOT = _THIS_FILE.parents[4] if len(_THIS_FILE.parents) > 4 else _THIS_FILE.parents[2]
+
+# Domínio público do Preview técnico da Web (sem segredos). Usado apenas na Vercel
+# quando as variáveis ainda contêm valores de loopback copiados de `.env.example`.
+DEFAULT_VERCEL_WEB_URL = "https://automotive-platform-web.vercel.app"
+_LOOPBACK_RE = re.compile(
+    r"^(https?://)?(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?(/|$)", re.IGNORECASE
+)
+
+
+def is_loopback_url(value: str) -> bool:
+    return bool(_LOOPBACK_RE.match(value.strip()))
+
+
+def is_vercel_runtime() -> bool:
+    return bool(os.environ.get("VERCEL", "").strip())
 
 
 class Settings(BaseSettings):
@@ -48,6 +65,32 @@ class Settings(BaseSettings):
     ai_paid_calls_enabled: bool = Field(default=False, alias="AI_PAID_CALLS_ENABLED")
     notifications_test_mode: bool = Field(default=True, alias="NOTIFICATIONS_TEST_MODE")
     payments_test_mode: bool = Field(default=True, alias="PAYMENTS_TEST_MODE")
+
+    @model_validator(mode="after")
+    def _harden_vercel_runtime(self) -> "Settings":
+        """Na Vercel, ignora loopback/`development` herdados de `.env.example`."""
+        if not is_vercel_runtime():
+            return self
+
+        if self.app_env.strip() in ("", "development", "test"):
+            self.app_env = "staging"
+
+        if not self.auth_issuer.strip() or is_loopback_url(self.auth_issuer):
+            self.auth_issuer = DEFAULT_VERCEL_WEB_URL
+        self.auth_issuer = self.auth_issuer.strip().rstrip("/")
+
+        if not self.auth_jwks_url.strip() or is_loopback_url(self.auth_jwks_url):
+            self.auth_jwks_url = f"{self.auth_issuer}/api/auth/jwks"
+
+        public_origins = [
+            origin.strip().rstrip("/")
+            for origin in self.cors_origins_raw.split(",")
+            if origin.strip() and not is_loopback_url(origin)
+        ]
+        if self.auth_issuer not in public_origins:
+            public_origins.append(self.auth_issuer)
+        self.cors_origins_raw = ",".join(public_origins)
+        return self
 
     @property
     def cors_origins(self) -> list[str]:

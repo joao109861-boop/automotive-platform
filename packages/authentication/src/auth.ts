@@ -10,6 +10,12 @@ import {
   verification,
   type DatabaseBundle
 } from "@automotive-platform/database";
+import {
+  normalizeOriginUrl,
+  pickConfiguredUrl,
+  resolveAppEnvironment,
+  resolveWebBaseUrl
+} from "./deployment-env";
 
 export interface AuthConfigurationOptions {
   databaseUrl?: string;
@@ -140,12 +146,6 @@ export async function getSessionAndJwtFromHeaders(
   };
 }
 
-function normalizeOriginUrl(rawOrigin: string): string {
-  const trimmed = rawOrigin.trim().replace(/\/+$/, "");
-  if (!trimmed) return "";
-  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-}
-
 export function resolveTrustedOrigins(
   baseURL: string,
   rawTrustedOrigins?: string,
@@ -155,14 +155,19 @@ export function resolveTrustedOrigins(
     .split(",")
     .map(normalizeOriginUrl)
     .filter(Boolean);
-  const rawVercel = (vercelUrl ?? process.env.VERCEL_URL ?? "").trim();
-  const normalizedVercel = rawVercel ? normalizeOriginUrl(rawVercel) : "";
+  const vercelHosts = [
+    vercelUrl ?? process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ]
+    .map((host) => (host?.trim() ? normalizeOriginUrl(host) : ""))
+    .filter(Boolean);
 
   return Array.from(
     new Set([
       normalizeOriginUrl(baseURL),
       ...configuredList,
-      ...(normalizedVercel ? [normalizedVercel] : []),
+      ...vercelHosts,
       "http://localhost:3000",
       "http://127.0.0.1:3000"
     ])
@@ -178,15 +183,9 @@ export async function createAuthInstance(
   });
 
   const { secret, isEphemeralDevFallback } = resolveBetterAuthSecret(options?.secret);
-  const vercelFallbackUrl = process.env.VERCEL_URL?.trim()
-    ? normalizeOriginUrl(process.env.VERCEL_URL)
-    : undefined;
-  const baseURL =
-    options?.baseURL?.trim() ||
-    process.env.BETTER_AUTH_URL?.trim() ||
-    vercelFallbackUrl ||
-    "http://localhost:3000";
-  const issuer = options?.issuer?.trim() || process.env.AUTH_ISSUER?.trim() || baseURL;
+  const baseURL = options?.baseURL?.trim() || resolveWebBaseUrl();
+  const issuer =
+    options?.issuer?.trim() || pickConfiguredUrl(process.env.AUTH_ISSUER) || baseURL;
   const audience =
     options?.audience?.trim() ||
     process.env.AUTH_AUDIENCE?.trim() ||
@@ -212,7 +211,7 @@ export async function createAuthInstance(
       enabled: true,
       async sendResetPassword(data) {
         const testMode = (process.env.NOTIFICATIONS_TEST_MODE ?? "true") !== "false";
-        const appEnv = process.env.APP_ENV ?? process.env.NODE_ENV ?? "development";
+        const appEnv = resolveAppEnvironment();
         if (testMode && appEnv !== "production") {
           sandboxPasswordResetOutbox.push({
             userId: data.user.id,

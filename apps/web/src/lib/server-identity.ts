@@ -1,13 +1,13 @@
 import { headers } from "next/headers";
-import { getSessionAndJwtFromHeaders, type AuthenticatedSessionJwt } from "@automotive-platform/authentication";
+import {
+  getSessionAndJwtFromHeaders,
+  resolveApiBaseUrl,
+  type AuthenticatedSessionJwt
+} from "@automotive-platform/authentication";
 import { getAuthBundle } from "@/lib/auth-server";
 
 export function getApiBaseUrl(): string {
-  return (
-    process.env.API_BASE_URL?.trim() ||
-    process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ||
-    "http://127.0.0.1:8000"
-  );
+  return resolveApiBaseUrl();
 }
 
 export async function getServerAuthenticatedSession(

@@ -9,7 +9,12 @@ import {
   getSandboxPasswordResetOutbox,
   getSessionAndJwtFromHeaders,
   resolveBetterAuthSecret,
-  resolveTrustedOrigins
+  resolveTrustedOrigins,
+  resolveApiBaseUrl,
+  resolveAppEnvironment,
+  resolveWebBaseUrl,
+  DEFAULT_VERCEL_API_URL,
+  DEFAULT_VERCEL_WEB_URL
 } from "../src/index";
 
 const tempDirs: string[] = [];
@@ -72,6 +77,31 @@ describe("@automotive-platform/authentication", () => {
     expect(origins).toContain("https://web-branch-123.vercel.app");
     expect(origins).toContain("http://localhost:3000");
     expect(origins).toContain("http://127.0.0.1:3000");
+  });
+
+  it("ignores loopback URLs and development APP_ENV only when running on Vercel", () => {
+    const vercelEnv = {
+      VERCEL: "1",
+      APP_ENV: "development",
+      API_BASE_URL: "http://localhost:8000",
+      NEXT_PUBLIC_API_BASE_URL: "http://localhost:8000",
+      BETTER_AUTH_URL: "http://localhost:3000"
+    } as NodeJS.ProcessEnv;
+    expect(resolveAppEnvironment(vercelEnv)).toBe("staging");
+    expect(resolveApiBaseUrl(vercelEnv)).toBe(DEFAULT_VERCEL_API_URL);
+    expect(resolveWebBaseUrl(vercelEnv)).toBe(DEFAULT_VERCEL_WEB_URL);
+    expect(
+      resolveWebBaseUrl({ ...vercelEnv, VERCEL_PROJECT_PRODUCTION_URL: "my-web.vercel.app" })
+    ).toBe("https://my-web.vercel.app");
+
+    const localEnv = {
+      APP_ENV: "development",
+      API_BASE_URL: "http://localhost:8000",
+      BETTER_AUTH_URL: "http://localhost:3000"
+    } as NodeJS.ProcessEnv;
+    expect(resolveAppEnvironment(localEnv)).toBe("development");
+    expect(resolveApiBaseUrl(localEnv)).toBe("http://localhost:8000");
+    expect(resolveWebBaseUrl(localEnv)).toBe("http://localhost:3000");
   });
 
   it("initializes Better Auth with Drizzle adapter and exposes JWKS endpoint", async () => {

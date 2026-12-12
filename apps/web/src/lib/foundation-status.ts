@@ -1,4 +1,5 @@
 import { createApiClient } from "@automotive-platform/api-client";
+import { resolveApiBaseUrl, resolveAppEnvironment } from "@automotive-platform/authentication";
 import { createDatabaseBundle } from "@automotive-platform/database";
 import { getAuthBundle } from "./auth-server";
 
@@ -31,11 +32,8 @@ export interface FoundationStatusSnapshot {
 
 export async function collectFoundationStatus(): Promise<FoundationStatusSnapshot> {
   const timestampUtc = new Date().toISOString();
-  const environment = process.env.APP_ENV ?? process.env.NODE_ENV ?? "development";
-  const apiBaseUrl =
-    process.env.API_BASE_URL?.trim() ||
-    process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ||
-    "http://127.0.0.1:8000";
+  const environment = resolveAppEnvironment();
+  const apiBaseUrl = resolveApiBaseUrl();
 
   // 1. Check FastAPI via generated OpenAPI client
   let apiStatus: FoundationStatusSnapshot["api"] = {
@@ -48,7 +46,7 @@ export async function collectFoundationStatus(): Promise<FoundationStatusSnapsho
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1500);
+    const timer = setTimeout(() => controller.abort(), 5000);
     const client = createApiClient({ baseUrl: apiBaseUrl });
     const { data, error } = await client.GET("/api/v1/health", {
       signal: controller.signal
