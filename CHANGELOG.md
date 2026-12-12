@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
+## [0.6.0] — 2026-12-12 — Etapa 06: Marketplace (AutoMarket)
+
+### Adicionado
+- Schema Drizzle incremental (`0004_quiet_kid_colt.sql`, total 57 tabelas): `listing_packages`, `listings`, `listing_prices`, `listing_conditions`, `listing_media`, `listing_publications`, `favorites`, `saved_searches`, `buyer_intents`, `ai_usage_events`.
+- Módulo FastAPI `app/modules/marketplace` com publicação controlada (`ready` do AutoStudio, zero moderação aberta, ao menos 1 imagem pública aprovada, `idempotencyKey`, localização aproximada obrigatória para particular), proxy público bloqueando `original_private` (`403`), busca multi-mercado, parser determinístico de intenção texto/voz respeitando `AI_PAID_CALLS_ENABLED=false` (`paidCallBlocked=true`), `Vehicle Match Score` explícito, calculadora TCO sem dupla contagem do preço de compra, comparador `listing` vs `catalog_configuration`, favoritos e buscas salvas.
+- UI Web pública e autenticada: seção de publicação controlada no `/app/autostudio`, páginas `/marketplace`, `/marketplace/[listingId]` e `/compare`, 12 rotas BFF `/api/marketplace/*`, links no cabeçalho/rodapé e traduções `pt-BR`/`es-PY`.
+- Suítes `apps/api/tests/test_marketplace.py`, expansão em `packages/database/tests/database.test.ts` e E2E `tests/e2e/marketplace.spec.ts` com 4 evidências visuais em `docs/evidence/etapa-06/`.
+
 ## [0.5.0] — 2026-12-12 — Etapa 05: AutoStudio (Fotos, Showroom Virtual, Créditos Sandbox e Pré-Venda)
 
 ### Adicionado

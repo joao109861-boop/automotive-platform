@@ -72,3 +72,26 @@ export async function proxyFastApiJson(
   });
   return NextResponse.json(res.data ?? res.error, { status: res.status });
 }
+
+export async function proxyFastApiOptionalAuthJson(
+  incomingHeaders: Headers,
+  fastApiPath: string,
+  options?: {
+    method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+    body?: unknown;
+  }
+): Promise<NextResponse> {
+  const session = await getServerAuthenticatedSession(incomingHeaders).catch(() => null);
+  const headersObj: Record<string, string> = { "Content-Type": "application/json" };
+  if (session?.token) {
+    headersObj.Authorization = `Bearer ${session.token}`;
+  }
+  const response = await fetch(`${getApiBaseUrl()}${fastApiPath}`, {
+    method: options?.method ?? "GET",
+    headers: headersObj,
+    body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
+    cache: "no-store"
+  });
+  const payload = await response.json().catch(() => null);
+  return NextResponse.json(payload, { status: response.status });
+}

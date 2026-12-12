@@ -2003,6 +2003,716 @@
         }
       }
     },
+    "/api/v1/marketplace/packages": {
+      "get": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "List Marketplace Packages",
+        "operationId": "list_marketplace_packages_api_v1_marketplace_packages_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ListingPackageRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Marketplace Packages Api V1 Marketplace Packages Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/publish": {
+      "post": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Publish Marketplace Listing",
+        "operationId": "publish_marketplace_listing_api_v1_listings_publish_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingPublishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingDetailRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/listings": {
+      "get": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Search Marketplace Listings",
+        "operationId": "search_marketplace_listings_api_v1_marketplace_listings_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Countrycode"
+            }
+          },
+          {
+            "name": "currencyCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currencycode"
+            }
+          },
+          {
+            "name": "maxAmountMinor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Maxamountminor"
+            }
+          },
+          {
+            "name": "bodyStyle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bodystyle"
+            }
+          },
+          {
+            "name": "fuelType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fueltype"
+            }
+          },
+          {
+            "name": "transmissionType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Transmissiontype"
+            }
+          },
+          {
+            "name": "drivetrain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Drivetrain"
+            }
+          },
+          {
+            "name": "acceptsExchange",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Acceptsexchange"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ListingSummaryRead"
+                  },
+                  "title": "Response Search Marketplace Listings Api V1 Marketplace Listings Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/listings/{listing_id}": {
+      "get": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Get Marketplace Listing Detail",
+        "operationId": "get_marketplace_listing_detail_api_v1_marketplace_listings__listing_id__get",
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingDetailRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/media/{version_id}": {
+      "get": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Get Public Marketplace Media",
+        "operationId": "get_public_marketplace_media_api_v1_marketplace_media__version_id__get",
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/search/intent": {
+      "post": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Search Marketplace By Intent",
+        "operationId": "search_marketplace_by_intent_api_v1_marketplace_search_intent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchIntentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchIntentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ai/voice-intent": {
+      "post": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Parse Voice Intent",
+        "operationId": "parse_voice_intent_api_v1_ai_voice_intent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchIntentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchIntentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/compare": {
+      "post": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Compare Marketplace Items",
+        "operationId": "compare_marketplace_items_api_v1_marketplace_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/tco": {
+      "post": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Compute Marketplace Tco",
+        "operationId": "compute_marketplace_tco_api_v1_marketplace_tco_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TcoCalculationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TcoCalculationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/favorites": {
+      "get": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "List Marketplace Favorites",
+        "operationId": "list_marketplace_favorites_api_v1_marketplace_favorites_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FavoriteRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Marketplace Favorites Api V1 Marketplace Favorites Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Add Marketplace Favorite",
+        "operationId": "add_marketplace_favorite_api_v1_marketplace_favorites_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FavoriteCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/favorites/{listing_id}": {
+      "delete": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Remove Marketplace Favorite",
+        "operationId": "remove_marketplace_favorite_api_v1_marketplace_favorites__listing_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/saved-searches": {
+      "get": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "List Marketplace Saved Searches",
+        "operationId": "list_marketplace_saved_searches_api_v1_marketplace_saved_searches_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedSearchRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Marketplace Saved Searches Api V1 Marketplace Saved Searches Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Create Marketplace Saved Search",
+        "operationId": "create_marketplace_saved_search_api_v1_marketplace_saved_searches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedSearchCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSearchRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -2471,6 +3181,262 @@
           "createdAt"
         ],
         "title": "BranchRead"
+      },
+      "CompareRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CompareTargetItem"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "CompareRequest"
+      },
+      "CompareResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedItemRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "comparisonNotes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Comparisonnotes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "comparisonNotes"
+        ],
+        "title": "CompareResponse"
+      },
+      "CompareTargetItem": {
+        "properties": {
+          "itemType": {
+            "type": "string",
+            "enum": [
+              "listing",
+              "catalog_configuration"
+            ],
+            "title": "Itemtype"
+          },
+          "itemId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Itemid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "itemType",
+          "itemId"
+        ],
+        "title": "CompareTargetItem"
+      },
+      "ComparedItemRead": {
+        "properties": {
+          "itemType": {
+            "type": "string",
+            "enum": [
+              "listing",
+              "catalog_configuration"
+            ],
+            "title": "Itemtype"
+          },
+          "itemId": {
+            "type": "string",
+            "title": "Itemid"
+          },
+          "originBadge": {
+            "type": "string",
+            "title": "Originbadge"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "marketOrCountry": {
+            "type": "string",
+            "title": "Marketorcountry"
+          },
+          "amountMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currencycode"
+          },
+          "modelYear": {
+            "type": "integer",
+            "title": "Modelyear"
+          },
+          "bodyStyle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bodystyle"
+          },
+          "fuelType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fueltype"
+          },
+          "transmissionType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transmissiontype"
+          },
+          "drivetrain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drivetrain"
+          },
+          "powerHp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Powerhp"
+          },
+          "torqueNm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torquenm"
+          },
+          "urbanConsumptionKmlX10": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urbanconsumptionkmlx10"
+          },
+          "highwayConsumptionKmlX10": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highwayconsumptionkmlx10"
+          },
+          "odometerKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometerkm"
+          },
+          "tcoMonthlyMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tcomonthlyminor"
+          },
+          "tcoNote": {
+            "type": "string",
+            "title": "Tconote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "itemType",
+          "itemId",
+          "originBadge",
+          "title",
+          "marketOrCountry",
+          "amountMinor",
+          "currencyCode",
+          "modelYear",
+          "bodyStyle",
+          "fuelType",
+          "transmissionType",
+          "drivetrain",
+          "powerHp",
+          "torqueNm",
+          "urbanConsumptionKmlX10",
+          "highwayConsumptionKmlX10",
+          "odometerKm",
+          "tcoMonthlyMinor",
+          "tcoNote"
+        ],
+        "title": "ComparedItemRead"
       },
       "ConfigurationDetailRead": {
         "properties": {
@@ -3513,6 +4479,47 @@
         ],
         "title": "EntitlementRead"
       },
+      "FavoriteCreateRequest": {
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Listingid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listingId"
+        ],
+        "title": "FavoriteCreateRequest"
+      },
+      "FavoriteRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "listingId": {
+            "type": "string",
+            "title": "Listingid"
+          },
+          "listing": {
+            "$ref": "#/components/schemas/ListingSummaryRead"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "listingId",
+          "listing",
+          "createdAt"
+        ],
+        "title": "FavoriteRead"
+      },
       "FixtureImportResult": {
         "properties": {
           "sourceKey": {
@@ -3979,6 +4986,515 @@
         ],
         "title": "JwksCheckResponse"
       },
+      "ListingDetailRead": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/ListingSummaryRead"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "exchangeNotes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchangenotes"
+          },
+          "conditionSummary": {
+            "type": "string",
+            "title": "Conditionsummary"
+          },
+          "hasServiceRecords": {
+            "type": "boolean",
+            "title": "Hasservicerecords"
+          },
+          "declaredAnnualInsuranceMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declaredannualinsuranceminor"
+          },
+          "locationNotice": {
+            "type": "string",
+            "title": "Locationnotice"
+          },
+          "steeringPosition": {
+            "type": "string",
+            "title": "Steeringposition"
+          },
+          "steeringConversionStatus": {
+            "type": "string",
+            "title": "Steeringconversionstatus"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/PublicListingMediaRead"
+            },
+            "type": "array",
+            "title": "Media"
+          },
+          "specifications": {
+            "items": {
+              "$ref": "#/components/schemas/SpecificationProvenanceRead"
+            },
+            "type": "array",
+            "title": "Specifications"
+          },
+          "initialTco": {
+            "$ref": "#/components/schemas/TcoCalculationRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "description",
+          "exchangeNotes",
+          "conditionSummary",
+          "hasServiceRecords",
+          "declaredAnnualInsuranceMinor",
+          "locationNotice",
+          "steeringPosition",
+          "steeringConversionStatus",
+          "media",
+          "specifications",
+          "initialTco"
+        ],
+        "title": "ListingDetailRead"
+      },
+      "ListingPackageRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "sellerScope": {
+            "type": "string",
+            "title": "Sellerscope"
+          },
+          "namePt": {
+            "type": "string",
+            "title": "Namept"
+          },
+          "nameEs": {
+            "type": "string",
+            "title": "Namees"
+          },
+          "durationDays": {
+            "type": "integer",
+            "title": "Durationdays"
+          },
+          "isSandbox": {
+            "type": "boolean",
+            "title": "Issandbox"
+          },
+          "pricingNotice": {
+            "type": "string",
+            "title": "Pricingnotice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "sellerScope",
+          "namePt",
+          "nameEs",
+          "durationDays",
+          "isSandbox",
+          "pricingNotice"
+        ],
+        "title": "ListingPackageRead"
+      },
+      "ListingPublishRequest": {
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Draftid"
+          },
+          "packageCode": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Packagecode"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 4,
+            "title": "Idempotencykey"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode",
+            "default": "BR"
+          },
+          "regionLabel": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Regionlabel"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "City"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Description"
+          },
+          "acceptsExchange": {
+            "type": "boolean",
+            "title": "Acceptsexchange",
+            "default": false
+          },
+          "exchangeNotes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchangenotes"
+          },
+          "conditionSummary": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Conditionsummary",
+            "default": "Condição geral informada pelo anunciante no AutoStudio."
+          },
+          "hasServiceRecords": {
+            "type": "boolean",
+            "title": "Hasservicerecords",
+            "default": false
+          },
+          "declaredAnnualInsuranceMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declaredannualinsuranceminor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draftId",
+          "packageCode",
+          "idempotencyKey",
+          "amountMinor",
+          "regionLabel",
+          "city",
+          "description"
+        ],
+        "title": "ListingPublishRequest"
+      },
+      "ListingSummaryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "draftId": {
+            "type": "string",
+            "title": "Draftid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "configurationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configurationid"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sellerProfileType": {
+            "type": "string",
+            "title": "Sellerprofiletype"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "regionLabel": {
+            "type": "string",
+            "title": "Regionlabel"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "approximateLocationOnly": {
+            "type": "boolean",
+            "title": "Approximatelocationonly"
+          },
+          "acceptsExchange": {
+            "type": "boolean",
+            "title": "Acceptsexchange"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "makeName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Makename"
+          },
+          "modelName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelname"
+          },
+          "trimName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trimname"
+          },
+          "modelYear": {
+            "type": "integer",
+            "title": "Modelyear"
+          },
+          "originMarketCode": {
+            "type": "string",
+            "title": "Originmarketcode"
+          },
+          "bodyStyle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bodystyle"
+          },
+          "fuelType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fueltype"
+          },
+          "transmissionType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transmissiontype"
+          },
+          "drivetrain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drivetrain"
+          },
+          "powerHp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Powerhp"
+          },
+          "urbanConsumptionKmlX10": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urbanconsumptionkmlx10"
+          },
+          "odometerKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometerkm"
+          },
+          "maskedIdentifier": {
+            "type": "string",
+            "title": "Maskedidentifier"
+          },
+          "coverImageUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverimageurl"
+          },
+          "coverIsVirtualEnvironment": {
+            "type": "boolean",
+            "title": "Coverisvirtualenvironment"
+          },
+          "matchScore": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchScoreRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "title": "Publishedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "draftId",
+          "vehicleId",
+          "configurationId",
+          "slug",
+          "title",
+          "status",
+          "sellerProfileType",
+          "countryCode",
+          "regionLabel",
+          "city",
+          "approximateLocationOnly",
+          "acceptsExchange",
+          "amountMinor",
+          "currencyCode",
+          "makeName",
+          "modelName",
+          "trimName",
+          "modelYear",
+          "originMarketCode",
+          "bodyStyle",
+          "fuelType",
+          "transmissionType",
+          "drivetrain",
+          "powerHp",
+          "urbanConsumptionKmlX10",
+          "odometerKm",
+          "maskedIdentifier",
+          "coverImageUrl",
+          "coverIsVirtualEnvironment",
+          "publishedAt"
+        ],
+        "title": "ListingSummaryRead"
+      },
       "MakeRead": {
         "properties": {
           "id": {
@@ -4046,6 +5562,66 @@
           "unitSystem"
         ],
         "title": "MarketRead"
+      },
+      "MatchScoreRead": {
+        "properties": {
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "dataCoveragePct": {
+            "type": "integer",
+            "title": "Datacoveragepct"
+          },
+          "positivePoints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Positivepoints"
+          },
+          "negativePoints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Negativepoints"
+          },
+          "unavailablePoints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unavailablepoints"
+          },
+          "eliminationReasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Eliminationreasons"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eligible",
+          "score",
+          "dataCoveragePct",
+          "positivePoints",
+          "negativePoints",
+          "unavailablePoints",
+          "eliminationReasons",
+          "disclaimer"
+        ],
+        "title": "MatchScoreRead"
       },
       "MediaApprovalRequest": {
         "properties": {
@@ -5406,6 +6982,49 @@
         ],
         "title": "ProfileRead"
       },
+      "PublicListingMediaRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "mediaVersionId": {
+            "type": "string",
+            "title": "Mediaversionid"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "title": "Sortorder"
+          },
+          "isCover": {
+            "type": "boolean",
+            "title": "Iscover"
+          },
+          "isVirtualEnvironment": {
+            "type": "boolean",
+            "title": "Isvirtualenvironment"
+          },
+          "plateAnonymized": {
+            "type": "boolean",
+            "title": "Plateanonymized"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mediaVersionId",
+          "sortOrder",
+          "isCover",
+          "isVirtualEnvironment",
+          "plateAnonymized",
+          "url"
+        ],
+        "title": "PublicListingMediaRead"
+      },
       "RollbackProbeResult": {
         "properties": {
           "rolledBack": {
@@ -5423,6 +7042,284 @@
           "persistedRowsAfterRollback"
         ],
         "title": "RollbackProbeResult"
+      },
+      "SavedSearchCreateRequest": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Label"
+          },
+          "queryText": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Querytext"
+          },
+          "filters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Filters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "queryText"
+        ],
+        "title": "SavedSearchCreateRequest"
+      },
+      "SavedSearchRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "queryText": {
+            "type": "string",
+            "title": "Querytext"
+          },
+          "filters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Filters"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "queryText",
+          "filters",
+          "createdAt"
+        ],
+        "title": "SavedSearchRead"
+      },
+      "SearchIntentExtractedRead": {
+        "properties": {
+          "countryCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Countrycode"
+          },
+          "currencyCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currencycode"
+          },
+          "maxAmountMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxamountminor"
+          },
+          "bodyStyle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bodystyle"
+          },
+          "fuelType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fueltype"
+          },
+          "transmissionType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transmissiontype"
+          },
+          "drivetrain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drivetrain"
+          },
+          "acceptsExchange": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptsexchange"
+          },
+          "useCaseTags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Usecasetags"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "clarifyingQuestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Clarifyingquestions"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "paidCallBlocked": {
+            "type": "boolean",
+            "title": "Paidcallblocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "countryCode",
+          "currencyCode",
+          "maxAmountMinor",
+          "bodyStyle",
+          "fuelType",
+          "transmissionType",
+          "drivetrain",
+          "acceptsExchange",
+          "useCaseTags",
+          "keywords",
+          "explanation",
+          "clarifyingQuestions",
+          "provider",
+          "paidCallBlocked"
+        ],
+        "title": "SearchIntentExtractedRead"
+      },
+      "SearchIntentRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 2,
+            "title": "Query"
+          },
+          "inputMode": {
+            "type": "string",
+            "enum": [
+              "text",
+              "voice"
+            ],
+            "title": "Inputmode",
+            "default": "text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "SearchIntentRequest"
+      },
+      "SearchIntentResponse": {
+        "properties": {
+          "intent": {
+            "$ref": "#/components/schemas/SearchIntentExtractedRead"
+          },
+          "listings": {
+            "items": {
+              "$ref": "#/components/schemas/ListingSummaryRead"
+            },
+            "type": "array",
+            "title": "Listings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent",
+          "listings"
+        ],
+        "title": "SearchIntentResponse"
       },
       "ShowroomBrandingRead": {
         "properties": {
@@ -5776,6 +7673,183 @@
           "isEditorialOverride"
         ],
         "title": "SpecificationProvenanceRead"
+      },
+      "TcoCalculationRead": {
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "horizonMonths": {
+            "type": "integer",
+            "title": "Horizonmonths"
+          },
+          "acquisitionReferenceMinor": {
+            "type": "integer",
+            "title": "Acquisitionreferenceminor"
+          },
+          "fuelCostMinor": {
+            "type": "integer",
+            "title": "Fuelcostminor"
+          },
+          "maintenanceCostMinor": {
+            "type": "integer",
+            "title": "Maintenancecostminor"
+          },
+          "insuranceCostMinor": {
+            "type": "integer",
+            "title": "Insurancecostminor"
+          },
+          "taxCostMinor": {
+            "type": "integer",
+            "title": "Taxcostminor"
+          },
+          "depreciationCostMinor": {
+            "type": "integer",
+            "title": "Depreciationcostminor"
+          },
+          "totalOwnershipCostMinor": {
+            "type": "integer",
+            "title": "Totalownershipcostminor"
+          },
+          "monthlyAverageMinor": {
+            "type": "integer",
+            "title": "Monthlyaverageminor"
+          },
+          "excludesPurchasePriceFromSum": {
+            "type": "boolean",
+            "title": "Excludespurchasepricefromsum"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions"
+          },
+          "missingInputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missinginputs"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currencyCode",
+          "horizonMonths",
+          "acquisitionReferenceMinor",
+          "fuelCostMinor",
+          "maintenanceCostMinor",
+          "insuranceCostMinor",
+          "taxCostMinor",
+          "depreciationCostMinor",
+          "totalOwnershipCostMinor",
+          "monthlyAverageMinor",
+          "excludesPurchasePriceFromSum",
+          "assumptions",
+          "missingInputs",
+          "disclaimer"
+        ],
+        "title": "TcoCalculationRead"
+      },
+      "TcoCalculationRequest": {
+        "properties": {
+          "amountMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "monthlyKm": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 100.0,
+            "title": "Monthlykm",
+            "default": 1200
+          },
+          "horizonMonths": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Horizonmonths",
+            "default": 36
+          },
+          "consumptionKmlX10": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumptionkmlx10"
+          },
+          "fuelPriceMinorPerLiter": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Fuelpriceminorperliter",
+            "default": 620
+          },
+          "annualMaintenanceMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Annualmaintenanceminor",
+            "default": 320000
+          },
+          "annualInsuranceMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annualinsuranceminor"
+          },
+          "annualTaxRateBps": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Annualtaxratebps",
+            "default": 300
+          },
+          "annualDepreciationBps": {
+            "type": "integer",
+            "maximum": 3000.0,
+            "minimum": 0.0,
+            "title": "Annualdepreciationbps",
+            "default": 800
+          }
+        },
+        "type": "object",
+        "required": [
+          "amountMinor"
+        ],
+        "title": "TcoCalculationRequest"
       },
       "UploadSessionCreateRequest": {
         "properties": {

@@ -29,6 +29,13 @@
       "when": 1797092046315,
       "tag": "0003_noisy_swordsman",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797094145331,
+      "tag": "0004_quiet_kid_colt",
+      "breakpoints": true
     }
   ]
 }

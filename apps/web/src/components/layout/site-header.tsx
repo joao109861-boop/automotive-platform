@@ -34,6 +34,8 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
 
   const navItems = [
     { href: "/", label: tNav("home") },
+    { href: "/marketplace", label: tNav("marketplace") },
+    { href: "/compare", label: tNav("compare") },
     { href: "/catalog", label: tNav("catalog") },
     { href: "/design-system", label: tNav("designSystem") },
     { href: "/layouts/dealer", label: tNav("dealerLayout") },
@@ -80,8 +82,8 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
       </a>
 
       <header className="z-40 border-b border-[#363B42] bg-[#1C1F23]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-3">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none lg:shrink-0 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -103,17 +105,17 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
                 AP
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-bold tracking-tight text-[#F4F5F7] sm:text-base">
+                <span className="truncate whitespace-nowrap text-sm font-bold tracking-tight text-[#F4F5F7] sm:text-base">
                   {tCommon("brandProvisional")}
                 </span>
-                <span className="hidden text-[10px] text-[#969DA6] sm:block">
+                <span className="hidden whitespace-nowrap text-[10px] text-[#969DA6] xl:block">
                   {tCommon("brandTagline")}
                 </span>
               </span>
             </Link>
           </div>
 
-          <nav aria-label="Navegação principal" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Navegação principal" className="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1">
             {navItems.map((item) => {
               const active = pathname === item.href;
               return (
@@ -121,7 +123,7 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] ${
+                  className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] ${
                     active
                       ? "bg-[#282C31] text-[#FF9140]"
                       : "text-[#969DA6] hover:bg-[#282C31]/60 hover:text-[#F4F5F7]"

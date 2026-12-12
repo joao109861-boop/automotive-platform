@@ -23,6 +23,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 
+export interface AutoStudioListingPackage {
+  id: string;
+  code: string;
+  sellerScope: string;
+  namePt: string;
+  nameEs: string;
+  durationDays: number;
+  isSandbox: boolean;
+  pricingNotice: string;
+}
+
 export interface AutoStudioTemplate {
   id: string;
   slug: string;
@@ -223,7 +234,8 @@ export function AutoStudioWorkspace({
   initialDetail,
   initialCredits,
   templates,
-  captureSteps
+  captureSteps,
+  packages
 }: {
   vehicles: readonly PhysicalVehicleItem[];
   initialDrafts: readonly AutoStudioDraftSummary[];
@@ -231,6 +243,7 @@ export function AutoStudioWorkspace({
   initialCredits: AutoStudioCreditAccount | null;
   templates: readonly AutoStudioTemplate[];
   captureSteps: readonly AutoStudioCaptureStep[];
+  packages: readonly AutoStudioListingPackage[];
 }) {
   const tStudio = useTranslations("autostudio");
   const tPortal = useTranslations("portal");
@@ -257,6 +270,20 @@ export function AutoStudioWorkspace({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [quote, setQuote] = useState<QuotePreview | null>(null);
+  const [publishPackageCode, setPublishPackageCode] = useState<string>(
+    packages[0]?.code ?? "sandbox_private_30d"
+  );
+  const [publishAmountMinor, setPublishAmountMinor] = useState<string>("14800000");
+  const [publishCurrency, setPublishCurrency] = useState<"BRL" | "PYG" | "USD">("BRL");
+  const [publishCountry, setPublishCountry] = useState<"BR" | "PY">("BR");
+  const [publishCity, setPublishCity] = useState<string>("São Paulo");
+  const [publishRegion, setPublishRegion] = useState<string>("Zona Sul");
+  const [publishDescription, setPublishDescription] = useState<string>(
+    "Unidade preparada no AutoStudio com imagens públicas anonimizadas."
+  );
+  const [publishAcceptsExchange, setPublishAcceptsExchange] = useState<boolean>(true);
+  const [publishedListingId, setPublishedListingId] = useState<string | null>(null);
+
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -510,6 +537,45 @@ export function AutoStudioWorkspace({
       if (res.ok) {
         await refreshActiveState(activeDetail.draft.id);
       }
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handlePublishListing(event: FormEvent) {
+    event.preventDefault();
+    if (!activeDetail) return;
+    setBusyAction("publish");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/marketplace/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draftId: activeDetail.draft.id,
+          packageCode: publishPackageCode,
+          idempotencyKey: `pub-${activeDetail.draft.id}`,
+          amountMinor: Number(publishAmountMinor),
+          currencyCode: publishCurrency,
+          countryCode: publishCountry,
+          regionLabel: publishRegion.trim() || "Centro",
+          city: publishCity.trim() || "São Paulo",
+          description: publishDescription.trim(),
+          acceptsExchange: publishAcceptsExchange
+        })
+      });
+      const body = (await res.json().catch(() => null)) as {
+        summary?: { id?: string };
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok || !body?.summary?.id) {
+        setErrorMessage(body?.detail?.message ?? "Não foi possível publicar o rascunho.");
+        return;
+      }
+      setPublishedListingId(body.summary.id);
+      await refreshActiveState(activeDetail.draft.id);
+      setStatusMessage("Anúncio publicado no Marketplace (pacote sandbox Etapa 06).");
     } finally {
       setBusyAction(null);
     }
@@ -1111,6 +1177,135 @@ export function AutoStudioWorkspace({
               </CardContent>
             </Card>
           </div>
+
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader>
+              <CardTitle>{tStudio("publishTitle")}</CardTitle>
+              <CardDescription>
+                Exige rascunho pronto (`ready`), zero pendências de moderação e fotos aprovadas
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-xs">
+              {publishedListingId ? (
+                <div
+                  data-testid="publish-success-banner"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/30 p-3"
+                >
+                  <span className="font-semibold text-emerald-200">
+                    Anúncio ativo no Marketplace (sandbox).
+                  </span>
+                  <Link
+                    href={`/marketplace/${publishedListingId}`}
+                    data-testid="view-published-listing-link"
+                    className="rounded-md bg-[#FF6B00] px-3 py-1.5 font-semibold text-[#121416] hover:bg-[#FF9140]"
+                  >
+                    Ver anúncio publicado →
+                  </Link>
+                </div>
+              ) : null}
+
+              {!activeDetail ? (
+                <p className="text-[#969DA6]">Crie ou selecione um rascunho primeiro.</p>
+              ) : activeDetail.draft.status === "published" ? (
+                <p className="text-emerald-300">
+                  Este rascunho já foi publicado no Marketplace.
+                </p>
+              ) : activeDetail.draft.status !== "ready" ? (
+                <p className="rounded-lg border border-[#363B42] bg-[#1C1F23] p-3 text-[#969DA6]">
+                  Status atual: <strong className="text-[#FF9140]">{activeDetail.draft.status}</strong>.
+                  Aprove ao menos uma foto pública acima para desbloquear a publicação controlada.
+                </p>
+              ) : (
+                <form onSubmit={handlePublishListing} className="space-y-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Select
+                      label="Pacote / Assinatura Sandbox"
+                      value={publishPackageCode}
+                      onChange={(e) => setPublishPackageCode(e.target.value)}
+                      data-testid="publish-package-select"
+                      options={(packages.length > 0
+                        ? packages
+                        : [
+                            {
+                              code: "sandbox_private_30d",
+                              namePt: "Pacote Particular 30 dias (Sandbox)",
+                              nameEs: "Paquete Particular 30 días (Sandbox)"
+                            }
+                          ]
+                      ).map((pkg) => ({
+                        value: pkg.code,
+                        label: isEs ? pkg.nameEs : pkg.namePt
+                      }))}
+                    />
+                    <Input
+                      label="Preço anunciado (unidade mínima)"
+                      type="number"
+                      min="1"
+                      value={publishAmountMinor}
+                      onChange={(e) => setPublishAmountMinor(e.target.value)}
+                      data-testid="publish-amount-input"
+                      required
+                    />
+                    <Select
+                      label="Moeda"
+                      value={publishCurrency}
+                      onChange={(e) =>
+                        setPublishCurrency(e.target.value as "BRL" | "PYG" | "USD")
+                      }
+                      options={[
+                        { value: "BRL", label: "BRL" },
+                        { value: "PYG", label: "PYG" },
+                        { value: "USD", label: "USD" }
+                      ]}
+                    />
+                    <Select
+                      label="País"
+                      value={publishCountry}
+                      onChange={(e) => setPublishCountry(e.target.value as "BR" | "PY")}
+                      options={[
+                        { value: "BR", label: "Brasil (BR)" },
+                        { value: "PY", label: "Paraguay (PY)" }
+                      ]}
+                    />
+                    <Input
+                      label="Cidade"
+                      value={publishCity}
+                      onChange={(e) => setPublishCity(e.target.value)}
+                      data-testid="publish-city-input"
+                      required
+                    />
+                    <Input
+                      label="Região aproximada"
+                      value={publishRegion}
+                      onChange={(e) => setPublishRegion(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <Input
+                    label="Descrição comercial transparente"
+                    value={publishDescription}
+                    onChange={(e) => setPublishDescription(e.target.value)}
+                    data-testid="publish-description-input"
+                    required
+                  />
+                  <Checkbox
+                    id="publish-accepts-exchange"
+                    label="Aceita permuta"
+                    checked={publishAcceptsExchange}
+                    onChange={(e) => setPublishAcceptsExchange(e.target.checked)}
+                  />
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={busyAction === "publish"}
+                    data-testid="publish-submit-btn"
+                  >
+                    Publicar anúncio no Marketplace (Sandbox)
+                  </Button>
+                </form>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

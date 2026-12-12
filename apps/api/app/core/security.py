@@ -163,3 +163,16 @@ def require_active_user(
         email_verified=bool(user_row[3]),
         subject=subject,
     )
+
+
+def get_optional_authenticated_subject(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    verifier: Annotated[JWKSJwtVerifier, Depends(get_jwt_verifier)],
+) -> AuthenticatedSubject | None:
+    """Retorna o subject autenticado quando Bearer JWT válido é enviado; caso contrário None."""
+    if credentials is None or not credentials.credentials:
+        return None
+    try:
+        return verifier.verify(credentials.credentials)
+    except Exception:
+        return None

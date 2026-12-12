@@ -1,0 +1,79 @@
+import type { CatalogConfigurationSummary } from "@/components/catalog/catalog-explorer";
+import {
+  ComparatorView,
+  type ComparedItemPayload
+} from "@/components/marketplace/comparator-view";
+import type { MarketplaceListingSummary } from "@/components/marketplace/marketplace-explorer";
+import { getApiBaseUrl } from "@/lib/server-identity";
+
+export const dynamic = "force-dynamic";
+
+export default async function ComparePage({
+  searchParams
+}: {
+  searchParams: Promise<{ listing?: string | string[]; config?: string | string[] }>;
+}) {
+  const sp = await searchParams;
+  const apiBase = getApiBaseUrl();
+
+  const [listingsRes, configsRes] = await Promise.all([
+    fetch(`${apiBase}/api/v1/marketplace/listings`, { cache: "no-store" }),
+    fetch(`${apiBase}/api/v1/catalog/configurations`, { cache: "no-store" })
+  ]);
+
+  const listings = listingsRes.ok
+    ? ((await listingsRes.json()) as MarketplaceListingSummary[])
+    : [];
+  const configurations = configsRes.ok
+    ? ((await configsRes.json()) as CatalogConfigurationSummary[])
+    : [];
+
+  const listingParams = Array.isArray(sp.listing)
+    ? sp.listing
+    : sp.listing
+      ? [sp.listing]
+      : [];
+  const configParams = Array.isArray(sp.config)
+    ? sp.config
+    : sp.config
+      ? [sp.config]
+      : [];
+
+  const initialTargets = [
+    ...listingParams.map((id) => ({ itemType: "listing", itemId: id })),
+    ...configParams.map((id) => ({ itemType: "catalog_configuration", itemId: id }))
+  ].slice(0, 4);
+
+  if (initialTargets.length < 2 && configurations.length >= 2) {
+    for (const c of configurations) {
+      if (initialTargets.length >= 2) break;
+      if (!initialTargets.some((t) => t.itemId === c.id)) {
+        initialTargets.push({ itemType: "catalog_configuration", itemId: c.id });
+      }
+    }
+  }
+
+  let initialComparison: { items: ComparedItemPayload[]; comparisonNotes: string[] } | null = null;
+  if (initialTargets.length >= 2) {
+    const cmpRes = await fetch(`${apiBase}/api/v1/marketplace/compare`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: initialTargets }),
+      cache: "no-store"
+    });
+    if (cmpRes.ok) {
+      initialComparison = (await cmpRes.json()) as {
+        items: ComparedItemPayload[];
+        comparisonNotes: string[];
+      };
+    }
+  }
+
+  return (
+    <ComparatorView
+      listings={listings}
+      configurations={configurations}
+      initialComparison={initialComparison}
+    />
+  );
+}

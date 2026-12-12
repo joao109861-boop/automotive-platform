@@ -10,10 +10,14 @@ import {
   creditReservations,
   engines,
   entitlements,
+  favorites,
   foundationProbeBatches,
   foundationProbeRecords,
   generations,
   listingDrafts,
+  listingPackages,
+  listingPublications,
+  listings,
   makes,
   manufacturers,
   markets,
@@ -463,6 +467,64 @@ describe("@automotive-platform/database", () => {
           reason: "showroom_compose",
           referenceType: "processing_job",
           referenceId: "job-2",
+          createdAt: nowIso
+        })
+      ).rejects.toThrow();
+
+      // Etapa 06 Marketplace FKs & unique (userId, listingId) / idempotencyKey
+      await db.insert(listingPackages).values({
+        id: "pkg-priv-30",
+        code: "sandbox_private_30d",
+        sellerScope: "private_seller",
+        namePt: "Pacote Particular 30d (Sandbox)",
+        nameEs: "Paquete Particular 30d (Sandbox)",
+        durationDays: 30,
+        isSandbox: true,
+        isActive: true,
+        createdAt: nowIso
+      });
+      await db.insert(listings).values({
+        id: "lst-1",
+        draftId: "draft-1",
+        vehicleId: "studio-veh-1",
+        configurationId: null,
+        ownerUserId: "studio-user-1",
+        organizationId: null,
+        sellerProfileType: "private_seller",
+        slug: "corolla-2024-sandbox",
+        title: "Corolla 2024 Sandbox",
+        description: "Anúncio de prova Drizzle Marketplace",
+        status: "published",
+        countryCode: "BR",
+        regionLabel: "Zona Sul SP",
+        city: "São Paulo",
+        approximateLocationOnly: true,
+        acceptsExchange: false,
+        publishedAt: nowIso,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(listingPublications).values({
+        id: "pub-1",
+        listingId: "lst-1",
+        packageId: "pkg-priv-30",
+        actorUserId: "studio-user-1",
+        idempotencyKey: "idem-pub-1",
+        isSandbox: true,
+        startedAt: nowIso,
+        createdAt: nowIso
+      });
+      await db.insert(favorites).values({
+        id: "fav-1",
+        userId: "studio-user-1",
+        listingId: "lst-1",
+        createdAt: nowIso
+      });
+      await expect(
+        db.insert(favorites).values({
+          id: "fav-dup",
+          userId: "studio-user-1",
+          listingId: "lst-1",
           createdAt: nowIso
         })
       ).rejects.toThrow();

@@ -5,6 +5,7 @@ import {
   type AutoStudioCreditAccount,
   type AutoStudioDraftDetail,
   type AutoStudioDraftSummary,
+  type AutoStudioListingPackage,
   type AutoStudioTemplate
 } from "@/components/autostudio/autostudio-workspace";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
@@ -23,22 +24,24 @@ export default async function AutoStudioPage() {
   }
 
   const baseApi = getApiBaseUrl();
-  const [vehiclesRes, draftsRes, creditsRes, templatesRes, stepsRes] = await Promise.all([
-    callFastApiAuthenticated<PhysicalVehicleItem[]>("/api/v1/vehicles", {
-      method: "GET",
-      token: session.token
-    }),
-    callFastApiAuthenticated<AutoStudioDraftSummary[]>("/api/v1/autostudio/drafts", {
-      method: "GET",
-      token: session.token
-    }),
-    callFastApiAuthenticated<AutoStudioCreditAccount>("/api/v1/credits/account", {
-      method: "GET",
-      token: session.token
-    }),
-    fetch(`${baseApi}/api/v1/showrooms/templates`, { cache: "no-store" }),
-    fetch(`${baseApi}/api/v1/media/capture-steps`, { cache: "no-store" })
-  ]);
+  const [vehiclesRes, draftsRes, creditsRes, templatesRes, stepsRes, packagesRes] =
+    await Promise.all([
+      callFastApiAuthenticated<PhysicalVehicleItem[]>("/api/v1/vehicles", {
+        method: "GET",
+        token: session.token
+      }),
+      callFastApiAuthenticated<AutoStudioDraftSummary[]>("/api/v1/autostudio/drafts", {
+        method: "GET",
+        token: session.token
+      }),
+      callFastApiAuthenticated<AutoStudioCreditAccount>("/api/v1/credits/account", {
+        method: "GET",
+        token: session.token
+      }),
+      fetch(`${baseApi}/api/v1/showrooms/templates`, { cache: "no-store" }),
+      fetch(`${baseApi}/api/v1/media/capture-steps`, { cache: "no-store" }),
+      fetch(`${baseApi}/api/v1/marketplace/packages`, { cache: "no-store" })
+    ]);
 
   if (vehiclesRes.status === 401 || draftsRes.status === 401) {
     redirect("/auth/login");
@@ -60,6 +63,9 @@ export default async function AutoStudioPage() {
   const captureSteps = stepsRes.ok
     ? ((await stepsRes.json()) as AutoStudioCaptureStep[])
     : [];
+  const packages = packagesRes.ok
+    ? ((await packagesRes.json()) as AutoStudioListingPackage[])
+    : [];
 
   return (
     <AutoStudioWorkspace
@@ -69,6 +75,7 @@ export default async function AutoStudioPage() {
       initialCredits={creditsRes.data}
       templates={templates}
       captureSteps={captureSteps}
+      packages={packages}
     />
   );
 }

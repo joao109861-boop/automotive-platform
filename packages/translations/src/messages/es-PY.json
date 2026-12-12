@@ -89,6 +89,8 @@
   },
   "nav": {
     "home": "Inicio",
+    "marketplace": "Marketplace",
+    "compare": "Comparador",
     "catalog": "Catálogo",
     "designSystem": "Design System",
     "dealerLayout": "Tienda Propia",
@@ -334,6 +336,26 @@
     "moderationTitle": "5. Moderación Visual e Integridad",
     "presaleTitle": "6. Informe Preventa F1",
     "generateReportBtn": "Generar informe preventa",
-    "creditsTitle": "Billetera Sandbox y Ledger"
+    "creditsTitle": "Billetera Sandbox y Ledger",
+    "publishTitle": "7. Publicación Controlada (Paquete Sandbox)"
+  },
+  "marketplace": {
+    "badge": "Etapa 06 — AutoMarket y Búsqueda Inteligente",
+    "title": "Marketplace · Búsqueda Texto/Voz, Match Score y TCO",
+    "subtitle": "Encuentre anuncios reales publicados vía AutoStudio con fotos públicas anonimizadas, criterios explícitos de compatibilidad y calculadora TCO sin duplicar adquisición y depreciación.",
+    "searchPlaceholder": "Ej.: sedán híbrido en Brasil hasta 150 mil con permuta",
+    "searchBtn": "Buscar",
+    "intentBtn": "Interpretar lenguaje natural",
+    "voiceBtn": "Voz (micrófono / fallback)",
+    "voiceUnsupported": "Reconocimiento de voz nativo no disponible en este navegador; escriba en el campo y presione Interpretar para usar el AI Gateway sandbox.",
+    "emptyTitle": "Ningún anuncio publicado coincidente encontrado",
+    "emptyDescription": "Publique un borrador listo desde AutoStudio o ajuste los filtros. No se crean vehículos ficticios.",
+    "publishNotice": "Publicación vinculada a paquete sandbox (Etapa 06); el cobro comercial entra en la Etapa 07."
+  },
+  "compare": {
+    "badge": "Etapa 06 — Comparador Multi-Vehículo",
+    "title": "Comparador Técnico y Anuncios Reales",
+    "subtitle": "Compare lado a lado anuncios publicados (unidades reales) y configuraciones del catálogo técnico Vehicle Master sin mezclar precios ni datos no disponibles.",
+    "compareBtn": "Comparar seleccionados"
   }
 }

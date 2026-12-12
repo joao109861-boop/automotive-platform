@@ -64,6 +64,17 @@ export type PresaleRecommendationStatus =
   | "not_applicable"
   | "dismissed";
 
+export type ListingStatus =
+  | "published"
+  | "paused"
+  | "sold"
+  | "expired"
+  | "withdrawn";
+
+export type ComparableItemType = "listing" | "catalog_configuration";
+
+export type IntentInputMode = "text" | "voice";
+
 /**
  * Monetary amounts are always stored in integer minor units of the original currency
  * (e.g., centavos for BRL/USD, guaraníes for PYG), preserving original currency and optional FX quote.

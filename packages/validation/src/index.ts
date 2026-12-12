@@ -135,3 +135,30 @@ export const presaleRecommendationStatusSchema = z.enum([
   "not_applicable",
   "dismissed"
 ]);
+
+export const listingPublishSchema = z.object({
+  draftId: z.string().min(1),
+  packageCode: z.string().min(1),
+  idempotencyKey: z.string().min(4).max(120),
+  amountMinor: z.number().int().positive(),
+  currencyCode: currencyCodeSchema.default("BRL"),
+  countryCode: countryCodeSchema.default("BR"),
+  regionLabel: z.string().trim().min(2).max(120),
+  city: z.string().trim().min(2).max(100),
+  description: z.string().trim().min(10).max(2000),
+  acceptsExchange: z.boolean().default(false),
+  exchangeNotes: z.string().trim().max(400).nullable().optional()
+});
+
+export const tcoCalculationRequestSchema = z.object({
+  amountMinor: z.number().int().nonnegative(),
+  currencyCode: currencyCodeSchema,
+  monthlyKm: z.number().int().min(100).max(20000).default(1200),
+  horizonMonths: z.number().int().min(1).max(120).default(36),
+  consumptionKmlX10: z.number().int().positive().nullable().optional(),
+  fuelPriceMinorPerLiter: z.number().int().positive().default(620),
+  annualMaintenanceMinor: z.number().int().nonnegative().default(320000),
+  annualInsuranceMinor: z.number().int().nonnegative().nullable().optional(),
+  annualTaxRateBps: z.number().int().min(0).max(1000).default(300),
+  annualDepreciationBps: z.number().int().min(0).max(3000).default(800)
+});

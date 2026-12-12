@@ -2,8 +2,8 @@
 
 **Projeto:** Plataforma Automotiva Inteligente (`automotive-platform`)  
 **Última atualização:** 2026-12-12  
-**Branch ativa:** `feature/etapa-05-autostudio`  
-**Baseline:** `c8ef767` (`main` e `develop` sincronizados no repositório privado `joao109861-boop/automotive-platform`)
+**Branch ativa:** `feature/etapa-06-marketplace`  
+**Baseline:** `74f754a` (`main`, `develop` e Turso Cloud `dev` sincronizados com Etapas 01–05 no repositório privado `joao109861-boop/automotive-platform`)
 
 ---
 
@@ -15,9 +15,9 @@
 | **02** | **Identidade Visual (Design System)** | **Aprovada e integrada em `develop`** | Concluída |
 | **03** | **Autenticação e Perfis (Organizações e Permissões)** | **Aprovada e integrada em `develop`** | Concluída |
 | **04** | **Vehicle Master (Catálogo e Base Técnica)** | **Aprovada e integrada em `develop` e `main`** | Concluída |
-| **05** | **AutoStudio (Fotos, Showroom, Moderação, Pré-venda)** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
-| 06 | Marketplace (Busca, Voz, Anúncios, Comparador) | Pendente | Bloqueada até aprovação da Etapa 05 |
-| 07 | Comercialização (Planos, Ofertas, Permutas, Chat, Créditos) | Pendente | Bloqueada |
+| **05** | **AutoStudio (Fotos, Showroom, Moderação, Pré-venda)** | **Aprovada e integrada em `develop` e `main`** | Concluída (`74f754a`) |
+| **06** | **Marketplace (Busca, Voz, Anúncios, Comparador)** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
+| 07 | Comercialização (Planos, Ofertas, Permutas, Chat, Créditos) | Pendente | Bloqueada até aprovação da Etapa 06 |
 | 08 | AutoGarage e AutoService (Passaporte e Oficinas) | Pendente | Bloqueada |
 | 09 | AutoParts Connect | Pendente | Bloqueada |
 | 10 | AutoInsurance | Pendente | Bloqueada |
@@ -43,3 +43,8 @@
 | `AS-03` | Orçamento explícito, reserva atômica, idempotência sem dupla cobrança e restituição integral em falha técnica simulada | 05 | `apps/api/app/modules/autostudio/repository.py`, `credit_accounts`, `credit_ledger` | `test_autostudio.py`, `tests/e2e/autostudio.spec.ts` | Atendido | `25 -> 23 -> 21 -> 23` após falha simulada |
 | `AS-04` | Moderação multi-veículo (`split_suggested`), revisão admin (`403` não-admin), aprovação individual/lote e isolamento IDOR | 05 | `apps/api/app/modules/autostudio/router.py`, `/api/autostudio/*` | `test_autostudio.py`, `tests/e2e/autostudio.spec.ts` | Atendido | `403` IDOR + admin review `200` |
 | `AS-05` | Relatório pré-venda F1 com disclaimer não-mecânico, amostra insuficiente transparente, dispensa opcional e UI `/app/autostudio` | 05 | `apps/web/src/app/app/autostudio/page.tsx`, `autostudio-workspace.tsx` | `tests/e2e/autostudio.spec.ts` | Atendido | Screenshots `1440x900` e `390x844` |
+| `MK-01` | Schema Drizzle Marketplace (10 tabelas) e portão de publicação controlada a partir de rascunho `ready` sem moderação aberta | 06 | `packages/database/src/schema/marketplace.ts`, `migrations/0004_quiet_kid_colt.sql` | `packages/database/tests/database.test.ts`, `test_marketplace.py` | Atendido | Migration `0004` (57 tabelas totais) |
+| `MK-02` | Busca estruturada + intenção natural/voz via AI Gateway sandbox (`AI_PAID_CALLS_ENABLED=false`) + logs em `buyer_intents` e `ai_usage_events` | 06 | `apps/api/app/modules/marketplace/intent_parser.py`, `router.py` | `test_marketplace.py`, `tests/e2e/marketplace.spec.ts` | Atendido | `paidCallBlocked=true` verificado |
+| `MK-03` | Motor explícito de `Vehicle Match Score` (critérios eliminatórios + ponderados + disclaimer) e proteção de `original_private` (`403`) | 06 | `apps/api/app/modules/marketplace/scoring.py`, `repository.py` | `test_marketplace.py` | Atendido | `403` em `original_private` + `MatchScoreRead` |
+| `MK-04` | Detalhe público `/marketplace/[listingId]` com localização aproximada para particulares e Calculadora TCO determinística sem dupla contagem de compra | 06 | `apps/web/src/app/marketplace/[listingId]/page.tsx`, `listing-detail.tsx` | `test_tco_never_double_counts_purchase_price`, `marketplace.spec.ts` | Atendido | `excludesPurchasePriceFromSum=true` |
+| `MK-05` | Comparador multi-veículo `/compare` (anúncio real vs configuração de catálogo), favoritos por usuário e buscas salvas | 06 | `apps/web/src/app/compare/page.tsx`, `comparator-view.tsx`, `/api/marketplace/*` | `test_marketplace.py`, `tests/e2e/marketplace.spec.ts` | Atendido | Screenshots `1440x900` e `390x844` |

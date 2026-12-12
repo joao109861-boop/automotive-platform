@@ -89,6 +89,8 @@
   },
   "nav": {
     "home": "Início",
+    "marketplace": "Marketplace",
+    "compare": "Comparador",
     "catalog": "Catálogo",
     "designSystem": "Design System",
     "dealerLayout": "Loja Própria",
@@ -334,6 +336,26 @@
     "moderationTitle": "5. Moderação Visual & Integridade",
     "presaleTitle": "6. Relatório Pré-Venda F1",
     "generateReportBtn": "Gerar relatório pré-venda",
-    "creditsTitle": "Carteira Sandbox & Ledger"
+    "creditsTitle": "Carteira Sandbox & Ledger",
+    "publishTitle": "7. Publicação Controlada (Pacote Sandbox)"
+  },
+  "marketplace": {
+    "badge": "Etapa 06 — AutoMarket & Descoberta Inteligente",
+    "title": "Marketplace · Busca Texto/Voz, Match Score e TCO",
+    "subtitle": "Encontre anúncios reais publicados via AutoStudio com fotos públicas anonimizadas, critérios explícitos de compatibilidade e calculadora TCO sem duplicar aquisição e depreciação.",
+    "searchPlaceholder": "Ex.: SUV híbrido até R$ 280 mil ou Corolla no Brasil com permuta",
+    "searchBtn": "Buscar",
+    "intentBtn": "Interpretar linguagem natural",
+    "voiceBtn": "Voz (microfone / fallback)",
+    "voiceUnsupported": "Reconhecimento de voz nativo indisponível neste navegador; digite no campo ao lado e clique em Interpretar para usar o AI Gateway sandbox.",
+    "emptyTitle": "Nenhum anúncio publicado correspondente encontrado",
+    "emptyDescription": "Publique um rascunho pronto pelo AutoStudio ou ajuste os filtros. Nenhum veículo fictício é gerado.",
+    "publishNotice": "Publicação vinculada a pacote sandbox (Etapa 06); cobrança comercial entra na Etapa 07."
+  },
+  "compare": {
+    "badge": "Etapa 06 — Comparador Multi-Veículo",
+    "title": "Comparador Técnico & Anúncios Reais",
+    "subtitle": "Compare lado a lado anúncios publicados (unidades reais) e configurações do catálogo técnico Vehicle Master sem misturar preços ou dados indisponíveis.",
+    "compareBtn": "Comparar selecionados"
   }
 }

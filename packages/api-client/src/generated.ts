@@ -605,6 +605,212 @@ export interface paths {
         patch: operations["update_presale_recommendation_api_v1_presale_recommendations__rec_id__patch"];
         trace?: never;
     };
+    "/api/v1/marketplace/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Marketplace Packages */
+        get: operations["list_marketplace_packages_api_v1_marketplace_packages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Marketplace Listing */
+        post: operations["publish_marketplace_listing_api_v1_listings_publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Marketplace Listings */
+        get: operations["search_marketplace_listings_api_v1_marketplace_listings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/listings/{listing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Marketplace Listing Detail */
+        get: operations["get_marketplace_listing_detail_api_v1_marketplace_listings__listing_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/media/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Public Marketplace Media */
+        get: operations["get_public_marketplace_media_api_v1_marketplace_media__version_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/search/intent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Marketplace By Intent */
+        post: operations["search_marketplace_by_intent_api_v1_marketplace_search_intent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/voice-intent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parse Voice Intent */
+        post: operations["parse_voice_intent_api_v1_ai_voice_intent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compare Marketplace Items */
+        post: operations["compare_marketplace_items_api_v1_marketplace_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/tco": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compute Marketplace Tco */
+        post: operations["compute_marketplace_tco_api_v1_marketplace_tco_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Marketplace Favorites */
+        get: operations["list_marketplace_favorites_api_v1_marketplace_favorites_get"];
+        put?: never;
+        /** Add Marketplace Favorite */
+        post: operations["add_marketplace_favorite_api_v1_marketplace_favorites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/favorites/{listing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Marketplace Favorite */
+        delete: operations["remove_marketplace_favorite_api_v1_marketplace_favorites__listing_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/saved-searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Marketplace Saved Searches */
+        get: operations["list_marketplace_saved_searches_api_v1_marketplace_saved_searches_get"];
+        put?: never;
+        /** Create Marketplace Saved Search */
+        post: operations["create_marketplace_saved_search_api_v1_marketplace_saved_searches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -824,6 +1030,72 @@ export interface components {
             isHeadquarters: boolean;
             /** Createdat */
             createdAt: string;
+        };
+        /** CompareRequest */
+        CompareRequest: {
+            /** Items */
+            items: components["schemas"]["CompareTargetItem"][];
+        };
+        /** CompareResponse */
+        CompareResponse: {
+            /** Items */
+            items: components["schemas"]["ComparedItemRead"][];
+            /** Comparisonnotes */
+            comparisonNotes: string[];
+        };
+        /** CompareTargetItem */
+        CompareTargetItem: {
+            /**
+             * Itemtype
+             * @enum {string}
+             */
+            itemType: "listing" | "catalog_configuration";
+            /** Itemid */
+            itemId: string;
+        };
+        /** ComparedItemRead */
+        ComparedItemRead: {
+            /**
+             * Itemtype
+             * @enum {string}
+             */
+            itemType: "listing" | "catalog_configuration";
+            /** Itemid */
+            itemId: string;
+            /** Originbadge */
+            originBadge: string;
+            /** Title */
+            title: string;
+            /** Marketorcountry */
+            marketOrCountry: string;
+            /** Amountminor */
+            amountMinor: number | null;
+            /** Currencycode */
+            currencyCode: string | null;
+            /** Modelyear */
+            modelYear: number;
+            /** Bodystyle */
+            bodyStyle: string | null;
+            /** Fueltype */
+            fuelType: string | null;
+            /** Transmissiontype */
+            transmissionType: string | null;
+            /** Drivetrain */
+            drivetrain: string | null;
+            /** Powerhp */
+            powerHp: number | null;
+            /** Torquenm */
+            torqueNm: number | null;
+            /** Urbanconsumptionkmlx10 */
+            urbanConsumptionKmlX10: number | null;
+            /** Highwayconsumptionkmlx10 */
+            highwayConsumptionKmlX10: number | null;
+            /** Odometerkm */
+            odometerKm: number | null;
+            /** Tcomonthlyminor */
+            tcoMonthlyMinor: number | null;
+            /** Tconote */
+            tcoNote: string;
         };
         /** ConfigurationDetailRead */
         ConfigurationDetailRead: {
@@ -1154,6 +1426,21 @@ export interface components {
             /** Expiresat */
             expiresAt?: string | null;
         };
+        /** FavoriteCreateRequest */
+        FavoriteCreateRequest: {
+            /** Listingid */
+            listingId: string;
+        };
+        /** FavoriteRead */
+        FavoriteRead: {
+            /** Id */
+            id: string;
+            /** Listingid */
+            listingId: string;
+            listing: components["schemas"]["ListingSummaryRead"];
+            /** Createdat */
+            createdAt: string;
+        };
         /** FixtureImportResult */
         FixtureImportResult: {
             /** Sourcekey */
@@ -1323,6 +1610,167 @@ export interface components {
             /** Audience */
             audience: string | string[];
         };
+        /** ListingDetailRead */
+        ListingDetailRead: {
+            summary: components["schemas"]["ListingSummaryRead"];
+            /** Description */
+            description: string;
+            /** Exchangenotes */
+            exchangeNotes: string | null;
+            /** Conditionsummary */
+            conditionSummary: string;
+            /** Hasservicerecords */
+            hasServiceRecords: boolean;
+            /** Declaredannualinsuranceminor */
+            declaredAnnualInsuranceMinor: number | null;
+            /** Locationnotice */
+            locationNotice: string;
+            /** Steeringposition */
+            steeringPosition: string;
+            /** Steeringconversionstatus */
+            steeringConversionStatus: string;
+            /** Media */
+            media: components["schemas"]["PublicListingMediaRead"][];
+            /** Specifications */
+            specifications: components["schemas"]["SpecificationProvenanceRead"][];
+            initialTco: components["schemas"]["TcoCalculationRead"];
+        };
+        /** ListingPackageRead */
+        ListingPackageRead: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Sellerscope */
+            sellerScope: string;
+            /** Namept */
+            namePt: string;
+            /** Namees */
+            nameEs: string;
+            /** Durationdays */
+            durationDays: number;
+            /** Issandbox */
+            isSandbox: boolean;
+            /** Pricingnotice */
+            pricingNotice: string;
+        };
+        /** ListingPublishRequest */
+        ListingPublishRequest: {
+            /** Draftid */
+            draftId: string;
+            /** Packagecode */
+            packageCode: string;
+            /** Idempotencykey */
+            idempotencyKey: string;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Countrycode
+             * @default BR
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /** Regionlabel */
+            regionLabel: string;
+            /** City */
+            city: string;
+            /** Description */
+            description: string;
+            /**
+             * Acceptsexchange
+             * @default false
+             */
+            acceptsExchange: boolean;
+            /** Exchangenotes */
+            exchangeNotes?: string | null;
+            /**
+             * Conditionsummary
+             * @default Condição geral informada pelo anunciante no AutoStudio.
+             */
+            conditionSummary: string;
+            /**
+             * Hasservicerecords
+             * @default false
+             */
+            hasServiceRecords: boolean;
+            /** Declaredannualinsuranceminor */
+            declaredAnnualInsuranceMinor?: number | null;
+        };
+        /** ListingSummaryRead */
+        ListingSummaryRead: {
+            /** Id */
+            id: string;
+            /** Draftid */
+            draftId: string;
+            /** Vehicleid */
+            vehicleId: string;
+            /** Configurationid */
+            configurationId: string | null;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Sellerprofiletype */
+            sellerProfileType: string;
+            /** Countrycode */
+            countryCode: string;
+            /** Regionlabel */
+            regionLabel: string;
+            /** City */
+            city: string;
+            /** Approximatelocationonly */
+            approximateLocationOnly: boolean;
+            /** Acceptsexchange */
+            acceptsExchange: boolean;
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Makename */
+            makeName: string | null;
+            /** Modelname */
+            modelName: string | null;
+            /** Trimname */
+            trimName: string | null;
+            /** Modelyear */
+            modelYear: number;
+            /** Originmarketcode */
+            originMarketCode: string;
+            /** Bodystyle */
+            bodyStyle: string | null;
+            /** Fueltype */
+            fuelType: string | null;
+            /** Transmissiontype */
+            transmissionType: string | null;
+            /** Drivetrain */
+            drivetrain: string | null;
+            /** Powerhp */
+            powerHp: number | null;
+            /** Urbanconsumptionkmlx10 */
+            urbanConsumptionKmlX10: number | null;
+            /** Odometerkm */
+            odometerKm: number | null;
+            /** Maskedidentifier */
+            maskedIdentifier: string;
+            /** Coverimageurl */
+            coverImageUrl: string | null;
+            /** Coverisvirtualenvironment */
+            coverIsVirtualEnvironment: boolean;
+            matchScore?: components["schemas"]["MatchScoreRead"] | null;
+            /** Publishedat */
+            publishedAt: string;
+        };
         /** MakeRead */
         MakeRead: {
             /** Id */
@@ -1350,6 +1798,25 @@ export interface components {
             defaultSteering: "LHD" | "RHD";
             /** Unitsystem */
             unitSystem: string;
+        };
+        /** MatchScoreRead */
+        MatchScoreRead: {
+            /** Eligible */
+            eligible: boolean;
+            /** Score */
+            score: number;
+            /** Datacoveragepct */
+            dataCoveragePct: number;
+            /** Positivepoints */
+            positivePoints: string[];
+            /** Negativepoints */
+            negativePoints: string[];
+            /** Unavailablepoints */
+            unavailablePoints: string[];
+            /** Eliminationreasons */
+            eliminationReasons: string[];
+            /** Disclaimer */
+            disclaimer: string;
         };
         /** MediaApprovalRequest */
         MediaApprovalRequest: {
@@ -1805,12 +2272,103 @@ export interface components {
             /** Createdat */
             createdAt: string;
         };
+        /** PublicListingMediaRead */
+        PublicListingMediaRead: {
+            /** Id */
+            id: string;
+            /** Mediaversionid */
+            mediaVersionId: string;
+            /** Sortorder */
+            sortOrder: number;
+            /** Iscover */
+            isCover: boolean;
+            /** Isvirtualenvironment */
+            isVirtualEnvironment: boolean;
+            /** Plateanonymized */
+            plateAnonymized: boolean;
+            /** Url */
+            url: string;
+        };
         /** RollbackProbeResult */
         RollbackProbeResult: {
             /** Rolledback */
             rolledBack: boolean;
             /** Persistedrowsafterrollback */
             persistedRowsAfterRollback: number;
+        };
+        /** SavedSearchCreateRequest */
+        SavedSearchCreateRequest: {
+            /** Label */
+            label: string;
+            /** Querytext */
+            queryText: string;
+            /** Filters */
+            filters?: {
+                [key: string]: string | number | boolean | null;
+            };
+        };
+        /** SavedSearchRead */
+        SavedSearchRead: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Querytext */
+            queryText: string;
+            /** Filters */
+            filters: {
+                [key: string]: string | number | boolean | null;
+            };
+            /** Createdat */
+            createdAt: string;
+        };
+        /** SearchIntentExtractedRead */
+        SearchIntentExtractedRead: {
+            /** Countrycode */
+            countryCode: string | null;
+            /** Currencycode */
+            currencyCode: string | null;
+            /** Maxamountminor */
+            maxAmountMinor: number | null;
+            /** Bodystyle */
+            bodyStyle: string | null;
+            /** Fueltype */
+            fuelType: string | null;
+            /** Transmissiontype */
+            transmissionType: string | null;
+            /** Drivetrain */
+            drivetrain: string | null;
+            /** Acceptsexchange */
+            acceptsExchange: boolean | null;
+            /** Usecasetags */
+            useCaseTags: string[];
+            /** Keywords */
+            keywords: string[];
+            /** Explanation */
+            explanation: string;
+            /** Clarifyingquestions */
+            clarifyingQuestions: string[];
+            /** Provider */
+            provider: string;
+            /** Paidcallblocked */
+            paidCallBlocked: boolean;
+        };
+        /** SearchIntentRequest */
+        SearchIntentRequest: {
+            /** Query */
+            query: string;
+            /**
+             * Inputmode
+             * @default text
+             * @enum {string}
+             */
+            inputMode: "text" | "voice";
+        };
+        /** SearchIntentResponse */
+        SearchIntentResponse: {
+            intent: components["schemas"]["SearchIntentExtractedRead"];
+            /** Listings */
+            listings: components["schemas"]["ListingSummaryRead"][];
         };
         /** ShowroomBrandingRead */
         ShowroomBrandingRead: {
@@ -1928,6 +2486,85 @@ export interface components {
             observedAt: string;
             /** Iseditorialoverride */
             isEditorialOverride: boolean;
+        };
+        /** TcoCalculationRead */
+        TcoCalculationRead: {
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Horizonmonths */
+            horizonMonths: number;
+            /** Acquisitionreferenceminor */
+            acquisitionReferenceMinor: number;
+            /** Fuelcostminor */
+            fuelCostMinor: number;
+            /** Maintenancecostminor */
+            maintenanceCostMinor: number;
+            /** Insurancecostminor */
+            insuranceCostMinor: number;
+            /** Taxcostminor */
+            taxCostMinor: number;
+            /** Depreciationcostminor */
+            depreciationCostMinor: number;
+            /** Totalownershipcostminor */
+            totalOwnershipCostMinor: number;
+            /** Monthlyaverageminor */
+            monthlyAverageMinor: number;
+            /** Excludespurchasepricefromsum */
+            excludesPurchasePriceFromSum: boolean;
+            /** Assumptions */
+            assumptions: string[];
+            /** Missinginputs */
+            missingInputs: string[];
+            /** Disclaimer */
+            disclaimer: string;
+        };
+        /** TcoCalculationRequest */
+        TcoCalculationRequest: {
+            /** Amountminor */
+            amountMinor: number;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Monthlykm
+             * @default 1200
+             */
+            monthlyKm: number;
+            /**
+             * Horizonmonths
+             * @default 36
+             */
+            horizonMonths: number;
+            /** Consumptionkmlx10 */
+            consumptionKmlX10?: number | null;
+            /**
+             * Fuelpriceminorperliter
+             * @default 620
+             */
+            fuelPriceMinorPerLiter: number;
+            /**
+             * Annualmaintenanceminor
+             * @default 320000
+             */
+            annualMaintenanceMinor: number;
+            /** Annualinsuranceminor */
+            annualInsuranceMinor?: number | null;
+            /**
+             * Annualtaxratebps
+             * @default 300
+             */
+            annualTaxRateBps: number;
+            /**
+             * Annualdepreciationbps
+             * @default 800
+             */
+            annualDepreciationBps: number;
         };
         /** UploadSessionCreateRequest */
         UploadSessionCreateRequest: {
@@ -3323,6 +3960,427 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresaleRecommendationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_marketplace_packages_api_v1_marketplace_packages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingPackageRead"][];
+                };
+            };
+        };
+    };
+    publish_marketplace_listing_api_v1_listings_publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingPublishRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_marketplace_listings_api_v1_marketplace_listings_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                countryCode?: string | null;
+                currencyCode?: string | null;
+                maxAmountMinor?: number | null;
+                bodyStyle?: string | null;
+                fuelType?: string | null;
+                transmissionType?: string | null;
+                drivetrain?: string | null;
+                acceptsExchange?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingSummaryRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_marketplace_listing_detail_api_v1_marketplace_listings__listing_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_marketplace_media_api_v1_marketplace_media__version_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_marketplace_by_intent_api_v1_marketplace_search_intent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchIntentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchIntentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_voice_intent_api_v1_ai_voice_intent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchIntentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchIntentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_marketplace_items_api_v1_marketplace_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compute_marketplace_tco_api_v1_marketplace_tco_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TcoCalculationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TcoCalculationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_marketplace_favorites_api_v1_marketplace_favorites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteRead"][];
+                };
+            };
+        };
+    };
+    add_marketplace_favorite_api_v1_marketplace_favorites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FavoriteCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_marketplace_favorite_api_v1_marketplace_favorites__listing_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_marketplace_saved_searches_api_v1_marketplace_saved_searches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSearchRead"][];
+                };
+            };
+        };
+    };
+    create_marketplace_saved_search_api_v1_marketplace_saved_searches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedSearchCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSearchRead"];
                 };
             };
             /** @description Validation Error */

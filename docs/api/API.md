@@ -59,10 +59,16 @@ Todos os endpoints abaixo exigem `Authorization: Bearer <JWT>` validado via JWKS
 | `POST /api/v1/jobs/quote`, `POST /api/v1/jobs`, `POST /api/v1/jobs/{id}/run` | Bearer JWT + sessão | Orçamento explícito, reserva atômica idempotente, composição Showroom e restituição em falha |
 | `GET /api/v1/moderation/cases`, `POST /api/v1/moderation/cases/{id}/review` | Bearer JWT / Admin | Casos multi-veículo (`split_suggested`) e revisão administrativa (`403` não-admin) |
 | `POST /api/v1/presale/drafts/{id}/report`, `PATCH /api/v1/presale/recommendations/{id}` | Bearer JWT + sessão | Relatório informativo não-mecânico, amostra real (`insufficient_sample`) e dispensa opcional |
+| `GET /api/v1/marketplace/packages`, `POST /api/v1/marketplace/publish` | Público / Bearer JWT + sessão | Pacotes sandbox e publicação controlada com idempotência a partir de rascunho `ready` do AutoStudio |
+| `GET /api/v1/marketplace/listings`, `GET /api/v1/marketplace/listings/{listing_id}` | Público | Busca estruturada por mercado/moeda/carroceria/combustível/permuta e detalhe público com TCO inicial |
+| `GET /api/v1/marketplace/media/{version_id}` | Público | Proxy de mídia pública (`public_approved`); retorna `403` se `original_private` |
+| `POST /api/v1/marketplace/search/intent`, `POST /api/v1/ai/voice-intent` | Público / Auth opcional | Gateway IA sandbox (`AI_PAID_CALLS_ENABLED=false`), `buyer_intents`, `ai_usage_events` e `Match Score` |
+| `POST /api/v1/marketplace/compare`, `POST /api/v1/marketplace/tco` | Público | Comparador `listing` vs `catalog_configuration` e calculadora TCO sem dupla contagem de compra |
+| `GET/POST/DELETE /api/v1/marketplace/favorites*`, `GET/POST /api/v1/marketplace/saved-searches` | Bearer JWT + sessão | Favoritos persistentes por `user_id` e buscas salvas |
 
 ## 6. Endpoints Next.js (App Router + BFF)
 
 - `GET /api/health`: diagnóstico agregado de Web, FastAPI, Drizzle/libSQL e Better Auth JWKS.
 - `GET/POST /api/auth/[...all]`: handler oficial do Better Auth (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, `token`, `request-password-reset`, `jwks`).
-- `GET/POST/PATCH /api/identity/*`, `/api/vehicles/*`, `/api/autostudio/*`: rotas BFF autenticadas que leem cookie `HttpOnly` no servidor, emitem JWT curto e repassam ao FastAPI.
+- `GET/POST/PATCH/DELETE /api/identity/*`, `/api/vehicles/*`, `/api/autostudio/*`, `/api/marketplace/*`: rotas BFF no servidor (com autenticação obrigatória para ações privadas e autenticação opcional em intenção/busca do Marketplace) que encaminham ao FastAPI.
 - `POST /api/locale`: valida e grava cookie `ap_locale` (`pt-BR` ou `es-PY`).
