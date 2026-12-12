@@ -36,7 +36,8 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
     { href: "/", label: tNav("home") },
     { href: "/marketplace", label: tNav("marketplace") },
     { href: "/compare", label: tNav("compare") },
-    { href: "/catalog", label: tNav("catalog") }
+    { href: "/catalog", label: tNav("catalog") },
+    { href: "/plans", label: tNav("plans") }
   ] as const;
 
   const secondaryNavItems = [

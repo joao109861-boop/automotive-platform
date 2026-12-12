@@ -20,6 +20,7 @@
     "@automotive-platform/validation": "workspace:*",
     "better-auth": "1.7.30",
     "clsx": "2.1.1",
+    "leaflet": "^1.9.4",
     "lucide-react": "1.90.0",
     "next": "16.5.1",
     "next-intl": "4.17.2",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "22.15.3",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

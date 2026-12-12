@@ -45,6 +45,7 @@ from app.modules.marketplace.scoring import (
     calculate_tco,
     calculate_vehicle_match_score,
 )
+from app.modules.org_hierarchy.repository import haversine_km
 from app.modules.vehicle_master.repository import VehicleMasterRepository
 from app.modules.vehicle_master.schemas import SpecificationProvenanceRead
 from app.modules.verifications.repository import VerificationsRepository
@@ -553,6 +554,9 @@ class MarketplaceRepository:
         transmission_type: str | None = None,
         drivetrain: str | None = None,
         accepts_exchange: bool | None = None,
+        lat: float | None = None,
+        lng: float | None = None,
+        radius_km: float | None = None,
         include_match_score: bool = True,
         actor_user_id: str | None = None,
         record_event: bool = False,
@@ -574,9 +578,39 @@ class MarketplaceRepository:
         rows = self._query_listing_rows()
         results: list[ListingSummaryRead] = []
         q_norm = q.strip().lower() if q and q.strip() else None
+        geo_coords_by_listing: dict[str, tuple[float, float]] | None = None
+        if lat is not None and lng is not None and radius_km is not None:
+            loc_rows = self.conn.execute(
+                """
+                SELECT l.id, bl.latitude, bl.longitude
+                FROM listings l
+                JOIN branches b ON (
+                    b.id = l.branch_id
+                    OR (
+                        l.branch_id IS NULL
+                        AND b.organization_id = l.organization_id
+                        AND b.is_headquarters = 1
+                    )
+                )
+                JOIN branch_locations bl ON bl.branch_id = b.id
+                WHERE l.status = 'published'
+                """
+            ).fetchall()
+            geo_coords_by_listing = {
+                str(r[0]): (float(r[1]), float(r[2])) for r in loc_rows
+            }
 
         for raw in rows:
             summary = self._row_to_summary(tuple(raw), criteria)
+            if (
+                geo_coords_by_listing is not None
+                and lat is not None
+                and lng is not None
+                and radius_km is not None
+            ):
+                coords = geo_coords_by_listing.get(summary.id)
+                if coords is None or haversine_km(lat, lng, coords[0], coords[1]) > radius_km:
+                    continue
             if country_code and summary.country_code != country_code:
                 continue
             if currency_code and summary.currency_code != currency_code:

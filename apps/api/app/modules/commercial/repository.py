@@ -1955,9 +1955,19 @@ class CommercialRepository:
             raise ResourceNotFoundError("Loja/concessionária não encontrada.")
         branches = self.conn.execute(
             """
-            SELECT id, name, country_code, city, is_headquarters
-            FROM branches WHERE organization_id = ?
-            ORDER BY is_headquarters DESC, name ASC
+            SELECT b.id, b.name, b.country_code, b.city, b.is_headquarters,
+                   bl.latitude, bl.longitude, bl.formatted_address, bl.pin_confirmed_at,
+                   EXISTS(
+                     SELECT 1 FROM verification_badges vb
+                     WHERE vb.subject_type = 'branch'
+                       AND vb.subject_id = b.id
+                       AND vb.badge_code = 'physical_store_verified'
+                       AND vb.status = 'active'
+                   )
+            FROM branches b
+            LEFT JOIN branch_locations bl ON bl.branch_id = b.id
+            WHERE b.organization_id = ?
+            ORDER BY b.is_headquarters DESC, b.name ASC
             """,
             (organization_id,),
         ).fetchall()
@@ -1976,13 +1986,14 @@ class CommercialRepository:
             if str(r[0]) in org_listing_ids
         ]
         ver_status = str(org[4])
+        any_branch_verified = any(bool(b[9]) for b in branches)
         return DealerStorefrontRead(
             organizationId=str(org[0]),
             name=str(org[1]),
             orgType=str(org[2]),
             countryCode=str(org[3]),
             verificationStatus=ver_status,
-            verifiedBadgeVisible=ver_status == "verified",
+            verifiedBadgeVisible=any_branch_verified or ver_status == "verified",
             commercialAddress=str(org[5]) if org[5] is not None else None,
             branches=[
                 DealerBranchPublicRead(
@@ -1991,6 +2002,11 @@ class CommercialRepository:
                     countryCode=str(b[2]),
                     city=str(b[3]),
                     isHeadquarters=bool(b[4]),
+                    latitude=float(b[5]) if b[5] is not None else None,
+                    longitude=float(b[6]) if b[6] is not None else None,
+                    formattedAddress=str(b[7]) if b[7] is not None else None,
+                    pinConfirmed=b[8] is not None,
+                    physicalStoreVerified=bool(b[9]),
                 )
                 for b in branches
             ],

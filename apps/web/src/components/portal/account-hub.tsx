@@ -654,17 +654,26 @@ export function AccountHub({
                           {tPortal(`profiles.${org.orgType}`)} · {org.countryCode} · {org.myRole}
                         </p>
                       </div>
-                      {org.verificationStatus === "verified" ? (
-                        <Badge variant="ok">
-                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                          {tPortal("verifiedBadge")}
-                        </Badge>
-                      ) : (
-                        <Badge variant="warning">
-                          <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-                          {tPortal("unverifiedWarning")}
-                        </Badge>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {org.verificationStatus === "verified" ? (
+                          <Badge variant="ok">
+                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                            {tPortal("verifiedBadge")}
+                          </Badge>
+                        ) : (
+                          <Badge variant="warning">
+                            <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+                            {tPortal("unverifiedWarning")}
+                          </Badge>
+                        )}
+                        <Link
+                          href={`/app/organization?orgId=${encodeURIComponent(org.id)}`}
+                          data-testid={`open-org-console-${org.id}`}
+                          className="inline-flex h-7 items-center rounded-md bg-[#FF6B00] px-2.5 text-[11px] font-semibold text-[#121416] hover:bg-[#FF9140]"
+                        >
+                          Gerenciar RBAC & Mapa
+                        </Link>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 gap-2 border-t border-[#363B42] pt-3 sm:grid-cols-3">
@@ -1105,12 +1114,31 @@ export function AccountHub({
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <Link
+              href="/app/organization"
+              data-testid="hub-org-console-link"
+              className="text-[#FF9140] hover:underline"
+            >
+              Hierarquia, RBAC & Filiais (/app/organization)
+            </Link>
+            <Link href="/plans" className="text-[#FF9140] hover:underline">
+              Planos & Funcionalidades (/plans)
+            </Link>
+            <Link
               href="/app/vehicles"
               data-testid="hub-vehicles-link"
               className="text-[#FF9140] hover:underline"
             >
               Meus Veículos Físicos (/app/vehicles)
             </Link>
+            {initialData.profiles.some((p) => p.profileType === "admin" && p.status === "active") ? (
+              <Link
+                href="/app/admin-console"
+                data-testid="hub-admin-console-link"
+                className="text-[#FF9140] hover:underline"
+              >
+                Console Marco 2 Admin (/app/admin-console)
+              </Link>
+            ) : null}
             <Link href="/app/admin" className="text-[#FF9140] hover:underline">
               Console Admin (isolado)
             </Link>

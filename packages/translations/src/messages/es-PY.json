@@ -95,6 +95,7 @@
     "sell": "Vender",
     "compare": "Comparador",
     "catalog": "Catálogo",
+    "plans": "Planes",
     "designSystem": "Design System",
     "dealerLayout": "Tienda Propia",
     "proLayout": "Perfil PRO",
@@ -450,5 +451,17 @@
     "supplierBadge": "Etapa 09 — Portal del Proveedor AutoParts",
     "supplierTitle": "Proveedor de Repuestos, Catálogo Opcional y KPIs",
     "supplierSubtitle": "Reciba solicitudes regionales compatibles (incluso sin catálogo), responda con cotizaciones estructuradas y registre ventas declaradas."
+  },
+  "marco2": {
+    "orgConsoleTitle": "Jerarquía, RBAC y Sucursales",
+    "orgConsoleSubtitle": "Gestione cargos personalizados, alcances por sucursal, organigrama sin ciclos y ubicación Leaflet + Geoapify con verificación física independiente por sucursal (sin documentos empresariales).",
+    "tabHierarchy": "Jerarquía y Permisos",
+    "tabBranchesMap": "Sucursales, Mapa y Verificación Física",
+    "adminConsoleTitle": "Administración Marco 2 · Planes y Verificación Física",
+    "adminConsoleSubtitle": "Edite la matriz Planes × Funcionalidades con versionado y apruebe solicitudes de Tienda Física Verificada por sucursal.",
+    "plansPublicTitle": "Comparación Comercial de Planes × Funcionalidades",
+    "plansPublicSubtitle": "Conozca las funcionalidades, cupos y adicionales disponibles para cuentas particulares, profesionales y tiendas físicas.",
+    "physicalStoreVerified": "Tienda Física Verificada",
+    "pinConfirmCta": "Confirmar posición exacta del marcador"
   }
 }

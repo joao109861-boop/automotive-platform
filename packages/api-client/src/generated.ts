@@ -1774,6 +1774,315 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/geo/geocode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Geo Geocode */
+        get: operations["geo_geocode_api_v1_geo_geocode_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Geo Reverse */
+        get: operations["geo_reverse_api_v1_geo_reverse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/hierarchy/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Org Hierarchy Overview */
+        get: operations["get_org_hierarchy_overview_api_v1_organizations__org_id__hierarchy_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Org Custom Role */
+        post: operations["create_org_custom_role_api_v1_organizations__org_id__roles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deactivate Org Custom Role */
+        delete: operations["deactivate_org_custom_role_api_v1_organizations__org_id__roles__role_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Org Custom Role */
+        patch: operations["update_org_custom_role_api_v1_organizations__org_id__roles__role_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/hierarchy/preview-effective-permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Org Effective Permissions */
+        post: operations["preview_org_effective_permissions_api_v1_organizations__org_id__hierarchy_preview_effective_permissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/hierarchy/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Org Member By Email */
+        post: operations["add_org_member_by_email_api_v1_organizations__org_id__hierarchy_members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/hierarchy/members/{membership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Org Member */
+        delete: operations["revoke_org_member_api_v1_organizations__org_id__hierarchy_members__membership_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Org Member */
+        patch: operations["update_org_member_api_v1_organizations__org_id__hierarchy_members__membership_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/hierarchy/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Org Hierarchy Link */
+        put: operations["update_org_hierarchy_link_api_v1_organizations__org_id__hierarchy_links_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Org Audit Logs */
+        get: operations["list_org_audit_logs_api_v1_organizations__org_id__audit_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Branch Location */
+        get: operations["get_branch_location_api_v1_organizations__org_id__branches__branch_id__location_get"];
+        /** Upsert Branch Location */
+        put: operations["upsert_branch_location_api_v1_organizations__org_id__branches__branch_id__location_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/physical-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Branch Physical Verification */
+        post: operations["submit_branch_physical_verification_api_v1_organizations__org_id__branches__branch_id__physical_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/physical-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Admin Physical Verifications */
+        get: operations["list_admin_physical_verifications_api_v1_admin_physical_verifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/physical-verifications/{verification_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Admin Physical Verification */
+        post: operations["review_admin_physical_verification_api_v1_admin_physical_verifications__verification_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans/matrix/public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Public Plan Matrix */
+        get: operations["get_public_plan_matrix_api_v1_plans_matrix_public_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Admin Plan Matrix */
+        get: operations["get_admin_plan_matrix_api_v1_admin_plans_matrix_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/matrix/{plan_code}/{feature_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Admin Plan Matrix Cell */
+        put: operations["update_admin_plan_matrix_cell_api_v1_admin_plans_matrix__plan_code___feature_key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/plans/matrix/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Admin Plan Matrix Versions */
+        get: operations["list_admin_plan_matrix_versions_api_v1_admin_plans_matrix_versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1897,6 +2206,84 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddOnProductRead */
+        AddOnProductRead: {
+            /** Code */
+            code: string;
+            /** Namept */
+            namePt: string;
+            /** Namees */
+            nameEs: string;
+            /** Featurekey */
+            featureKey: string | null;
+            /** Quotaincrement */
+            quotaIncrement: number | null;
+            /** Amountminor */
+            amountMinor: number;
+            /** Currencycode */
+            currencyCode: string;
+        };
+        /** AdminMatrixCellRead */
+        AdminMatrixCellRead: {
+            /** Plancode */
+            planCode: string;
+            /** Featurekey */
+            featureKey: string;
+            /**
+             * Accessmode
+             * @enum {string}
+             */
+            accessMode: "included" | "excluded" | "quota" | "unlimited" | "addon" | "verification_required" | "premium" | "custom" | "future_disabled";
+            /** Quotalimit */
+            quotaLimit: number | null;
+            /** Ispublicvisible */
+            isPublicVisible: boolean;
+            /**
+             * Effectivepolicy
+             * @enum {string}
+             */
+            effectivePolicy: "immediate" | "new_subscriptions_only" | "next_billing_cycle";
+            /** Versionnumber */
+            versionNumber: number;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** AdminPlanFeatureCellUpdateRequest */
+        AdminPlanFeatureCellUpdateRequest: {
+            /**
+             * Accessmode
+             * @enum {string}
+             */
+            accessMode: "included" | "excluded" | "quota" | "unlimited" | "addon" | "verification_required" | "premium" | "custom" | "future_disabled";
+            /** Quotalimit */
+            quotaLimit?: number | null;
+            /**
+             * Ispublicvisible
+             * @default true
+             */
+            isPublicVisible: boolean;
+            /**
+             * Effectivepolicy
+             * @default immediate
+             * @enum {string}
+             */
+            effectivePolicy: "immediate" | "new_subscriptions_only" | "next_billing_cycle";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AdminPlanMatrixResponse */
+        AdminPlanMatrixResponse: {
+            /** Plans */
+            plans: components["schemas"]["MatrixPlanRead"][];
+            /** Features */
+            features: components["schemas"]["MatrixFeatureRead"][];
+            /** Cells */
+            cells: components["schemas"]["AdminMatrixCellRead"][];
+            /** Addons */
+            addOns: components["schemas"]["AddOnProductRead"][];
+            /** Recentversions */
+            recentVersions: components["schemas"]["PlanFeatureVersionRead"][];
+        };
         /** AdminVerificationReviewRequest */
         AdminVerificationReviewRequest: {
             /**
@@ -2030,6 +2417,142 @@ export interface components {
              * @default false
              */
             isHeadquarters: boolean;
+        };
+        /** BranchLocationRead */
+        BranchLocationRead: {
+            /** Branchid */
+            branchId: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Formattedaddress */
+            formattedAddress: string;
+            /** City */
+            city: string;
+            /** Stateregion */
+            stateRegion: string | null;
+            /** Postalcode */
+            postalCode: string | null;
+            /** Countrycode */
+            countryCode: string;
+            /**
+             * Geocodesource
+             * @enum {string}
+             */
+            geocodeSource: "geoapify" | "manual_pin" | "sandbox_geocode";
+            /** Pinconfirmed */
+            pinConfirmed: boolean;
+            /** Pinconfirmedat */
+            pinConfirmedAt: string | null;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** BranchLocationUpsertRequest */
+        BranchLocationUpsertRequest: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Formattedaddress */
+            formattedAddress: string;
+            /** City */
+            city: string;
+            /** Stateregion */
+            stateRegion?: string | null;
+            /** Postalcode */
+            postalCode?: string | null;
+            /**
+             * Countrycode
+             * @default BR
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /**
+             * Geocodesource
+             * @default manual_pin
+             * @enum {string}
+             */
+            geocodeSource: "geoapify" | "manual_pin" | "sandbox_geocode";
+            /** Pinconfirmed */
+            pinConfirmed: boolean;
+        };
+        /** BranchPhysicalVerificationRead */
+        BranchPhysicalVerificationRead: {
+            /** Id */
+            id: string;
+            /** Branchid */
+            branchId: string;
+            /** Branchname */
+            branchName: string;
+            /** Organizationid */
+            organizationId: string;
+            /** Organizationname */
+            organizationName: string;
+            /** City */
+            city: string;
+            /** Countrycode */
+            countryCode: string;
+            /** Submittedbyuserid */
+            submittedByUserId: string;
+            /** Responsibleuserid */
+            responsibleUserId: string;
+            /** Responsiblename */
+            responsibleName: string;
+            /** Responsibleidentityverified */
+            responsibleIdentityVerified: boolean;
+            /** Responsiblecontactverified */
+            responsibleContactVerified: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "in_review" | "approved" | "rejected" | "revoked";
+            /** Facadephotokey */
+            facadePhotoKey: string | null;
+            /** Addressevidencekey */
+            addressEvidenceKey: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Locationpinconfirmed */
+            locationPinConfirmed: boolean;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Formattedaddress */
+            formattedAddress?: string | null;
+            /** Reviewreason */
+            reviewReason: string | null;
+            /** Reviewedat */
+            reviewedAt: string | null;
+            /** Createdat */
+            createdAt: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** BranchPhysicalVerificationReviewRequest */
+        BranchPhysicalVerificationReviewRequest: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_review" | "approved" | "rejected" | "revoked";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** BranchPhysicalVerificationSubmitRequest */
+        BranchPhysicalVerificationSubmitRequest: {
+            /** Responsibleuserid */
+            responsibleUserId?: string | null;
+            /** Facadephotokey */
+            facadePhotoKey?: string | null;
+            /** Addressevidencekey */
+            addressEvidenceKey?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Documentkind */
+            documentKind?: string | null;
         };
         /** BranchRead */
         BranchRead: {
@@ -2471,6 +2994,22 @@ export interface components {
             city: string;
             /** Isheadquarters */
             isHeadquarters: boolean;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Formattedaddress */
+            formattedAddress?: string | null;
+            /**
+             * Pinconfirmed
+             * @default false
+             */
+            pinConfirmed: boolean;
+            /**
+             * Physicalstoreverified
+             * @default false
+             */
+            physicalStoreVerified: boolean;
         };
         /** DealerStorefrontRead */
         DealerStorefrontRead: {
@@ -2588,6 +3127,35 @@ export interface components {
             status?: string | null;
             /** Transitionreason */
             transitionReason?: string | null;
+        };
+        /** EffectivePermissionsPreviewRequest */
+        EffectivePermissionsPreviewRequest: {
+            /** Roleids */
+            roleIds?: string[];
+            /**
+             * Scopetype
+             * @default organization
+             * @enum {string}
+             */
+            scopeType: "organization" | "branch";
+            /** Branchids */
+            branchIds?: string[];
+        };
+        /** EffectivePermissionsPreviewResponse */
+        EffectivePermissionsPreviewResponse: {
+            /** Permissions */
+            permissions: string[];
+            /**
+             * Scopetype
+             * @enum {string}
+             */
+            scopeType: "organization" | "branch";
+            /** Branchids */
+            branchIds: string[];
+            /** Escalationblocked */
+            escalationBlocked: boolean;
+            /** Blockedpermissions */
+            blockedPermissions: string[];
         };
         /** EntitlementRead */
         EntitlementRead: {
@@ -2895,6 +3463,28 @@ export interface components {
             /** Sourcewriter */
             sourceWriter: string;
         };
+        /** GeocodeCandidateRead */
+        GeocodeCandidateRead: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Formattedaddress */
+            formattedAddress: string;
+            /** City */
+            city: string;
+            /** Stateregion */
+            stateRegion: string | null;
+            /** Postalcode */
+            postalCode: string | null;
+            /** Countrycode */
+            countryCode: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "geoapify" | "manual_pin" | "sandbox_geocode";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2921,6 +3511,13 @@ export interface components {
              */
             databaseMode: "local-libsql" | "remote-turso";
             flags: components["schemas"]["OperationalFlags"];
+        };
+        /** HierarchyLinkUpdateRequest */
+        HierarchyLinkUpdateRequest: {
+            /** Subordinatemembershipid */
+            subordinateMembershipId: string;
+            /** Supervisormembershipid */
+            supervisorMembershipId?: string | null;
         };
         /** IdentityMeResponse */
         IdentityMeResponse: {
@@ -3401,6 +3998,48 @@ export interface components {
             /** Disclaimer */
             disclaimer: string;
         };
+        /** MatrixFeatureRead */
+        MatrixFeatureRead: {
+            /** Key */
+            key: string;
+            /** Category */
+            category: string;
+            /** Namept */
+            namePt: string;
+            /** Namees */
+            nameEs: string;
+            /** Descriptionpt */
+            descriptionPt: string;
+            /** Descriptiones */
+            descriptionEs: string;
+            /** Valuetype */
+            valueType: string;
+            /** Requiresverification */
+            requiresVerification: boolean;
+            /** Ispremiumflag */
+            isPremiumFlag: boolean;
+        };
+        /** MatrixPlanRead */
+        MatrixPlanRead: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Targetprofiletype */
+            targetProfileType: string;
+            /** Billingcycle */
+            billingCycle: string;
+            /** Amountminor */
+            amountMinor: number;
+            /** Currencycode */
+            currencyCode: string;
+            /** Unlimitedlistings */
+            unlimitedListings: boolean;
+            /** Aicreditsmonthlyallowance */
+            aiCreditsMonthlyAllowance: number;
+            /** Issandbox */
+            isSandbox: boolean;
+        };
         /** MediaApprovalRequest */
         MediaApprovalRequest: {
             /** Draftid */
@@ -3759,6 +4398,216 @@ export interface components {
             notificationsTestMode: boolean;
             /** Paymentstestmode */
             paymentsTestMode: boolean;
+        };
+        /** OrgAuditLogRead */
+        OrgAuditLogRead: {
+            /** Id */
+            id: string;
+            /** Actoruserid */
+            actorUserId: string | null;
+            /** Action */
+            action: string;
+            /** Resourcetype */
+            resourceType: string;
+            /** Resourceid */
+            resourceId: string;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            } | null;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** OrgBranchSummaryRead */
+        OrgBranchSummaryRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string;
+            /** Name */
+            name: string;
+            /** Countrycode */
+            countryCode: string;
+            /** City */
+            city: string;
+            /** Commercialaddress */
+            commercialAddress: string | null;
+            /** Isheadquarters */
+            isHeadquarters: boolean;
+            location?: components["schemas"]["BranchLocationRead"] | null;
+            /** Physicalstoreverified */
+            physicalStoreVerified: boolean;
+            latestPhysicalVerification?: components["schemas"]["BranchPhysicalVerificationRead"] | null;
+        };
+        /** OrgCustomRoleCreateRequest */
+        OrgCustomRoleCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Ranklevel
+             * @default 50
+             */
+            rankLevel: number;
+            /** Permissions */
+            permissions: string[];
+        };
+        /** OrgCustomRoleRead */
+        OrgCustomRoleRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Issystem */
+            isSystem: boolean;
+            /** Isactive */
+            isActive: boolean;
+            /** Ranklevel */
+            rankLevel: number;
+            /** Permissions */
+            permissions: string[];
+            /** Createdat */
+            createdAt: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** OrgCustomRoleUpdateRequest */
+        OrgCustomRoleUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Isactive */
+            isActive?: boolean | null;
+            /** Ranklevel */
+            rankLevel?: number | null;
+            /** Permissions */
+            permissions?: string[] | null;
+        };
+        /** OrgHierarchyOverviewResponse */
+        OrgHierarchyOverviewResponse: {
+            organization: components["schemas"]["OrgOrganizationRead"];
+            /** Actormembershipid */
+            actorMembershipId: string;
+            /** Actorpermissions */
+            actorPermissions: string[];
+            /** Permissioncatalog */
+            permissionCatalog: components["schemas"]["OrgPermissionItemRead"][];
+            /** Roles */
+            roles: components["schemas"]["OrgCustomRoleRead"][];
+            /** Members */
+            members: components["schemas"]["OrgMemberDetailRead"][];
+            /** Branches */
+            branches: components["schemas"]["OrgBranchSummaryRead"][];
+            /** Auditlogs */
+            auditLogs: components["schemas"]["OrgAuditLogRead"][];
+        };
+        /** OrgMemberAddByEmailRequest */
+        OrgMemberAddByEmailRequest: {
+            /** Email */
+            email: string;
+            /** Orgroleids */
+            orgRoleIds: string[];
+            /**
+             * Scopetype
+             * @default organization
+             * @enum {string}
+             */
+            scopeType: "organization" | "branch";
+            /** Branchids */
+            branchIds?: string[];
+            /** Supervisormembershipid */
+            supervisorMembershipId?: string | null;
+        };
+        /** OrgMemberDetailRead */
+        OrgMemberDetailRead: {
+            /** Membershipid */
+            membershipId: string;
+            /** Userid */
+            userId: string;
+            /** Username */
+            userName: string;
+            /** Useremail */
+            userEmail: string;
+            /** Status */
+            status: string;
+            /** Legacyroleid */
+            legacyRoleId: string;
+            /** Orgroleids */
+            orgRoleIds: string[];
+            /** Orgrolenames */
+            orgRoleNames: string[];
+            /**
+             * Scopetype
+             * @enum {string}
+             */
+            scopeType: "organization" | "branch";
+            /** Branchids */
+            branchIds: string[];
+            /** Supervisormembershipid */
+            supervisorMembershipId: string | null;
+            /** Effectivepermissions */
+            effectivePermissions: string[];
+            /** Createdat */
+            createdAt: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** OrgMemberUpdateRequest */
+        OrgMemberUpdateRequest: {
+            /** Orgroleids */
+            orgRoleIds?: string[] | null;
+            /** Scopetype */
+            scopeType?: ("organization" | "branch") | null;
+            /** Branchids */
+            branchIds?: string[] | null;
+            /** Supervisormembershipid */
+            supervisorMembershipId?: string | null;
+            /**
+             * Clearsupervisor
+             * @default false
+             */
+            clearSupervisor: boolean;
+            /** Status */
+            status?: ("active" | "suspended") | null;
+        };
+        /** OrgOrganizationRead */
+        OrgOrganizationRead: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Orgtype */
+            orgType: string;
+            /** Countrycode */
+            countryCode: string;
+            /** Verificationstatus */
+            verificationStatus: string;
+            /** Commercialaddress */
+            commercialAddress: string | null;
+        };
+        /** OrgPermissionItemRead */
+        OrgPermissionItemRead: {
+            /** Key */
+            key: string;
+            /** Labelpt */
+            labelPt: string;
+            /** Labeles */
+            labelEs: string;
         };
         /** OrganizationCreateRequest */
         OrganizationCreateRequest: {
@@ -4318,6 +5167,32 @@ export interface components {
             /** Silhouettekey */
             silhouetteKey: string;
         };
+        /** PlanFeatureVersionRead */
+        PlanFeatureVersionRead: {
+            /** Id */
+            id: string;
+            /** Plancode */
+            planCode: string;
+            /** Featurekey */
+            featureKey: string;
+            /** Versionnumber */
+            versionNumber: number;
+            /** Previousjson */
+            previousJson: string | null;
+            /** Newjson */
+            newJson: string;
+            /**
+             * Effectivepolicy
+             * @enum {string}
+             */
+            effectivePolicy: "immediate" | "new_subscriptions_only" | "next_billing_cycle";
+            /** Changedbyuserid */
+            changedByUserId: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Createdat */
+            createdAt: string;
+        };
         /** PresaleRecommendationRead */
         PresaleRecommendationRead: {
             /** Id */
@@ -4573,6 +5448,31 @@ export interface components {
             plateAnonymized: boolean;
             /** Url */
             url: string;
+        };
+        /** PublicMatrixCellRead */
+        PublicMatrixCellRead: {
+            /** Plancode */
+            planCode: string;
+            /** Featurekey */
+            featureKey: string;
+            /**
+             * Accessmode
+             * @enum {string}
+             */
+            accessMode: "included" | "excluded" | "quota" | "unlimited" | "addon" | "verification_required" | "premium" | "custom" | "future_disabled";
+            /** Quotalimit */
+            quotaLimit: number | null;
+        };
+        /** PublicPlanMatrixResponse */
+        PublicPlanMatrixResponse: {
+            /** Plans */
+            plans: components["schemas"]["MatrixPlanRead"][];
+            /** Features */
+            features: components["schemas"]["MatrixFeatureRead"][];
+            /** Cells */
+            cells: components["schemas"]["PublicMatrixCellRead"][];
+            /** Addons */
+            addOns: components["schemas"]["AddOnProductRead"][];
         };
         /** PublicationOrderRead */
         PublicationOrderRead: {
@@ -8518,6 +9418,9 @@ export interface operations {
                 transmissionType?: string | null;
                 drivetrain?: string | null;
                 acceptsExchange?: boolean | null;
+                lat?: number | null;
+                lng?: number | null;
+                radiusKm?: number | null;
             };
             header?: never;
             path?: never;
@@ -9302,6 +10205,710 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListingAnalyticsSummaryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    geo_geocode_api_v1_geo_geocode_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeocodeCandidateRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    geo_reverse_api_v1_geo_reverse_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeocodeCandidateRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_org_hierarchy_overview_api_v1_organizations__org_id__hierarchy_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgHierarchyOverviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_org_custom_role_api_v1_organizations__org_id__roles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgCustomRoleCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgCustomRoleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_org_custom_role_api_v1_organizations__org_id__roles__role_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgCustomRoleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_org_custom_role_api_v1_organizations__org_id__roles__role_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgCustomRoleUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgCustomRoleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_org_effective_permissions_api_v1_organizations__org_id__hierarchy_preview_effective_permissions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EffectivePermissionsPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EffectivePermissionsPreviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_org_member_by_email_api_v1_organizations__org_id__hierarchy_members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgMemberAddByEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgMemberDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_org_member_api_v1_organizations__org_id__hierarchy_members__membership_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgMemberDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_org_member_api_v1_organizations__org_id__hierarchy_members__membership_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgMemberUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgMemberDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_org_hierarchy_link_api_v1_organizations__org_id__hierarchy_links_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HierarchyLinkUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgMemberDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_org_audit_logs_api_v1_organizations__org_id__audit_logs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgAuditLogRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_branch_location_api_v1_organizations__org_id__branches__branch_id__location_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchLocationRead"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_branch_location_api_v1_organizations__org_id__branches__branch_id__location_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchLocationUpsertRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchLocationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_branch_physical_verification_api_v1_organizations__org_id__branches__branch_id__physical_verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchPhysicalVerificationSubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchPhysicalVerificationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_admin_physical_verifications_api_v1_admin_physical_verifications_get: {
+        parameters: {
+            query?: {
+                status?: "all" | "pending" | "in_review" | "approved" | "rejected" | "revoked";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchPhysicalVerificationRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_admin_physical_verification_api_v1_admin_physical_verifications__verification_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                verification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchPhysicalVerificationReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchPhysicalVerificationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_plan_matrix_api_v1_plans_matrix_public_get: {
+        parameters: {
+            query?: {
+                profile?: string | null;
+                category?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPlanMatrixResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_admin_plan_matrix_api_v1_admin_plans_matrix_get: {
+        parameters: {
+            query?: {
+                profile?: string | null;
+                category?: string | null;
+                planCode?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPlanMatrixResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_admin_plan_matrix_cell_api_v1_admin_plans_matrix__plan_code___feature_key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_code: string;
+                feature_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPlanFeatureCellUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMatrixCellRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_admin_plan_matrix_versions_api_v1_admin_plans_matrix_versions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanFeatureVersionRead"][];
                 };
             };
             /** @description Validation Error */

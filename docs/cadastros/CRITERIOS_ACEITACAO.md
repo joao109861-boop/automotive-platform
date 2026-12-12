@@ -13,7 +13,13 @@
 - [x] Não existe selo `Empresa Verificada`, condição documental empresarial nem fila de aprovação documental empresarial.
 - [x] Eventos `listing_events` e `search_events` instrumentados desde o Marco 1.
 
-## Critérios Programados para Marcos 2–4
-- [ ] **Marco 2 (Etapas 3–5):** Mapa Leaflet + Geoapify por filial, selo `Loja Física Verificada` por existência física de cada filial, área de Hierarquia e RBAC configurável (sem ciclos, proteção ao último proprietário) e Matriz Editável de Planos × Funcionalidades.
+## Critérios Verificados no Marco 2 (Etapas 3, 4 e 5)
+- [x] **Multi-tenant, Filiais e Mapas Leaflet + Geoapify:** cada filial possui `branch_locations` independente com geocodificação direta/reversa, edição manual/arrastável de alfinete e confirmação explícita obrigatória (`pinConfirmed: true`; sem confirmação retorna `422`).
+- [x] **Verificação física por filial (`physical_store_verified`):** exige organização `dealer`, alfinete confirmado, evidência de existência física/fachada (alfinete sozinho retorna `422`), identidade pessoal verificada do responsável e contato verificado; revisão administrativa concede selo **apenas** naquela filial sem vazar para outras filiais da mesma org nem para loja virtual (`independent_pro`).
+- [x] **Zero verificação documental empresarial:** não existe fluxo, fila ou selo `Empresa Verificada` / validação de CNPJ/RUC/contrato social no sistema (envio é explicitamente rejeitado).
+- [x] **Hierarquia e RBAC configurável por organização:** cargos iniciais (`owner`, `admin`, `manager`, `finance`, `seller`) + cargos personalizados, escopo por organização ou filial, pré-visualização de permissões efetivas, bloqueio de ciclos/autorreferências (`422`), bloqueio de escalonamento de privilégio (`403`), proteção ao último proprietário ativo (`422`), separação entre supervisão e permissões RBAC, revogação imediata e auditoria em `audit_logs`.
+- [x] **Matriz Editável de Planos × Funcionalidades:** administração exclusiva `PLATFORM_ADMIN` (`403` para não-admin) com filtros, edição de modo de acesso/quota/visibilidade, versionamento automático em `plan_feature_versions` + `audit_logs` e visualização comercial pública limpa em `/plans`.
+
+## Critérios Programados para Marcos 3–4
 - [ ] **Marco 3 (Etapas 6–8):** Estoque com `stock_entry_at` / `stock_exit_at`, ciclos em `inventory_periods`, transferências atômicas entre filiais, CRM completo por WhatsApp e dashboards de permanência.
 - [ ] **Marco 4 (Etapas 9–13):** Inteligência de mercado (IPD), B2B com visibilidade segmentada e proteção de preço, Radar Diário IA Premium (`DAILY_AI_OPPORTUNITY_SCAN`) em worker persistente, reputação e homologação final.

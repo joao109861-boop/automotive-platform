@@ -4787,6 +4787,60 @@
               ],
               "title": "Acceptsexchange"
             }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90.0,
+                  "minimum": -90.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180.0,
+                  "minimum": -180.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lng"
+            }
+          },
+          {
+            "name": "radiusKm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 2000.0,
+                  "exclusiveMinimum": 0.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Radiuskm"
+            }
           }
         ],
         "responses": {
@@ -5925,6 +5979,1294 @@
         }
       }
     },
+    "/api/v1/geo/geocode": {
+      "get": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Geo Geocode",
+        "operationId": "geo_geocode_api_v1_geo_geocode_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GeocodeCandidateRead"
+                  },
+                  "title": "Response Geo Geocode Api V1 Geo Geocode Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geo/reverse": {
+      "get": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Geo Reverse",
+        "operationId": "geo_reverse_api_v1_geo_reverse_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "title": "Lng"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeocodeCandidateRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/hierarchy/overview": {
+      "get": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Get Org Hierarchy Overview",
+        "operationId": "get_org_hierarchy_overview_api_v1_organizations__org_id__hierarchy_overview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgHierarchyOverviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/roles": {
+      "post": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Create Org Custom Role",
+        "operationId": "create_org_custom_role_api_v1_organizations__org_id__roles_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgCustomRoleCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgCustomRoleRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/roles/{role_id}": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Update Org Custom Role",
+        "operationId": "update_org_custom_role_api_v1_organizations__org_id__roles__role_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgCustomRoleUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgCustomRoleRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Deactivate Org Custom Role",
+        "operationId": "deactivate_org_custom_role_api_v1_organizations__org_id__roles__role_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgCustomRoleRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/hierarchy/preview-effective-permissions": {
+      "post": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Preview Org Effective Permissions",
+        "operationId": "preview_org_effective_permissions_api_v1_organizations__org_id__hierarchy_preview_effective_permissions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EffectivePermissionsPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffectivePermissionsPreviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/hierarchy/members": {
+      "post": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Add Org Member By Email",
+        "operationId": "add_org_member_by_email_api_v1_organizations__org_id__hierarchy_members_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgMemberAddByEmailRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgMemberDetailRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/hierarchy/members/{membership_id}": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Update Org Member",
+        "operationId": "update_org_member_api_v1_organizations__org_id__hierarchy_members__membership_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "membership_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Membership Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgMemberUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgMemberDetailRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Revoke Org Member",
+        "operationId": "revoke_org_member_api_v1_organizations__org_id__hierarchy_members__membership_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "membership_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Membership Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgMemberDetailRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/hierarchy/links": {
+      "put": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Update Org Hierarchy Link",
+        "operationId": "update_org_hierarchy_link_api_v1_organizations__org_id__hierarchy_links_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HierarchyLinkUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgMemberDetailRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/audit-logs": {
+      "get": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "List Org Audit Logs",
+        "operationId": "list_org_audit_logs_api_v1_organizations__org_id__audit_logs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrgAuditLogRead"
+                  },
+                  "title": "Response List Org Audit Logs Api V1 Organizations  Org Id  Audit Logs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/location": {
+      "get": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Get Branch Location",
+        "operationId": "get_branch_location_api_v1_organizations__org_id__branches__branch_id__location_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Branch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/BranchLocationRead"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Branch Location Api V1 Organizations  Org Id  Branches  Branch Id  Location Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Upsert Branch Location",
+        "operationId": "upsert_branch_location_api_v1_organizations__org_id__branches__branch_id__location_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Branch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BranchLocationUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchLocationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/physical-verification": {
+      "post": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Submit Branch Physical Verification",
+        "operationId": "submit_branch_physical_verification_api_v1_organizations__org_id__branches__branch_id__physical_verification_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Branch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BranchPhysicalVerificationSubmitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchPhysicalVerificationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/physical-verifications": {
+      "get": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "List Admin Physical Verifications",
+        "operationId": "list_admin_physical_verifications_api_v1_admin_physical_verifications_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "pending",
+                "in_review",
+                "approved",
+                "rejected",
+                "revoked"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BranchPhysicalVerificationRead"
+                  },
+                  "title": "Response List Admin Physical Verifications Api V1 Admin Physical Verifications Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/physical-verifications/{verification_id}/review": {
+      "post": {
+        "tags": [
+          "foundation",
+          "org-hierarchy"
+        ],
+        "summary": "Review Admin Physical Verification",
+        "operationId": "review_admin_physical_verification_api_v1_admin_physical_verifications__verification_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Verification Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BranchPhysicalVerificationReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchPhysicalVerificationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plans/matrix/public": {
+      "get": {
+        "tags": [
+          "foundation",
+          "plan-matrix"
+        ],
+        "summary": "Get Public Plan Matrix",
+        "operationId": "get_public_plan_matrix_api_v1_plans_matrix_public_get",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPlanMatrixResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/plans/matrix": {
+      "get": {
+        "tags": [
+          "foundation",
+          "plan-matrix"
+        ],
+        "summary": "Get Admin Plan Matrix",
+        "operationId": "get_admin_plan_matrix_api_v1_admin_plans_matrix_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profile"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "planCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Plancode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlanMatrixResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/plans/matrix/{plan_code}/{feature_key}": {
+      "put": {
+        "tags": [
+          "foundation",
+          "plan-matrix"
+        ],
+        "summary": "Update Admin Plan Matrix Cell",
+        "operationId": "update_admin_plan_matrix_cell_api_v1_admin_plans_matrix__plan_code___feature_key__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Code"
+            }
+          },
+          {
+            "name": "feature_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Feature Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPlanFeatureCellUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMatrixCellRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/plans/matrix/versions": {
+      "get": {
+        "tags": [
+          "foundation",
+          "plan-matrix"
+        ],
+        "summary": "List Admin Plan Matrix Versions",
+        "operationId": "list_admin_plan_matrix_versions_api_v1_admin_plans_matrix_versions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanFeatureVersionRead"
+                  },
+                  "title": "Response List Admin Plan Matrix Versions Api V1 Admin Plans Matrix Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -6141,6 +7483,246 @@
   },
   "components": {
     "schemas": {
+      "AddOnProductRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "namePt": {
+            "type": "string",
+            "title": "Namept"
+          },
+          "nameEs": {
+            "type": "string",
+            "title": "Namees"
+          },
+          "featureKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Featurekey"
+          },
+          "quotaIncrement": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quotaincrement"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "title": "Currencycode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "namePt",
+          "nameEs",
+          "featureKey",
+          "quotaIncrement",
+          "amountMinor",
+          "currencyCode"
+        ],
+        "title": "AddOnProductRead"
+      },
+      "AdminMatrixCellRead": {
+        "properties": {
+          "planCode": {
+            "type": "string",
+            "title": "Plancode"
+          },
+          "featureKey": {
+            "type": "string",
+            "title": "Featurekey"
+          },
+          "accessMode": {
+            "type": "string",
+            "enum": [
+              "included",
+              "excluded",
+              "quota",
+              "unlimited",
+              "addon",
+              "verification_required",
+              "premium",
+              "custom",
+              "future_disabled"
+            ],
+            "title": "Accessmode"
+          },
+          "quotaLimit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quotalimit"
+          },
+          "isPublicVisible": {
+            "type": "boolean",
+            "title": "Ispublicvisible"
+          },
+          "effectivePolicy": {
+            "type": "string",
+            "enum": [
+              "immediate",
+              "new_subscriptions_only",
+              "next_billing_cycle"
+            ],
+            "title": "Effectivepolicy"
+          },
+          "versionNumber": {
+            "type": "integer",
+            "title": "Versionnumber"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "planCode",
+          "featureKey",
+          "accessMode",
+          "quotaLimit",
+          "isPublicVisible",
+          "effectivePolicy",
+          "versionNumber",
+          "updatedAt"
+        ],
+        "title": "AdminMatrixCellRead"
+      },
+      "AdminPlanFeatureCellUpdateRequest": {
+        "properties": {
+          "accessMode": {
+            "type": "string",
+            "enum": [
+              "included",
+              "excluded",
+              "quota",
+              "unlimited",
+              "addon",
+              "verification_required",
+              "premium",
+              "custom",
+              "future_disabled"
+            ],
+            "title": "Accessmode"
+          },
+          "quotaLimit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quotalimit"
+          },
+          "isPublicVisible": {
+            "type": "boolean",
+            "title": "Ispublicvisible",
+            "default": true
+          },
+          "effectivePolicy": {
+            "type": "string",
+            "enum": [
+              "immediate",
+              "new_subscriptions_only",
+              "next_billing_cycle"
+            ],
+            "title": "Effectivepolicy",
+            "default": "immediate"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accessMode"
+        ],
+        "title": "AdminPlanFeatureCellUpdateRequest"
+      },
+      "AdminPlanMatrixResponse": {
+        "properties": {
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixPlanRead"
+            },
+            "type": "array",
+            "title": "Plans"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixFeatureRead"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMatrixCellRead"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "addOns": {
+            "items": {
+              "$ref": "#/components/schemas/AddOnProductRead"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "recentVersions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanFeatureVersionRead"
+            },
+            "type": "array",
+            "title": "Recentversions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plans",
+          "features",
+          "cells",
+          "addOns",
+          "recentVersions"
+        ],
+        "title": "AdminPlanMatrixResponse"
+      },
       "AdminVerificationReviewRequest": {
         "properties": {
           "decision": {
@@ -6541,6 +8123,468 @@
           "city"
         ],
         "title": "BranchCreateRequest"
+      },
+      "BranchLocationRead": {
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "title": "Branchid"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "formattedAddress": {
+            "type": "string",
+            "title": "Formattedaddress"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "stateRegion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stateregion"
+          },
+          "postalCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postalcode"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "geocodeSource": {
+            "type": "string",
+            "enum": [
+              "geoapify",
+              "manual_pin",
+              "sandbox_geocode"
+            ],
+            "title": "Geocodesource"
+          },
+          "pinConfirmed": {
+            "type": "boolean",
+            "title": "Pinconfirmed"
+          },
+          "pinConfirmedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinconfirmedat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "branchId",
+          "latitude",
+          "longitude",
+          "formattedAddress",
+          "city",
+          "stateRegion",
+          "postalCode",
+          "countryCode",
+          "geocodeSource",
+          "pinConfirmed",
+          "pinConfirmedAt",
+          "updatedAt"
+        ],
+        "title": "BranchLocationRead"
+      },
+      "BranchLocationUpsertRequest": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "formattedAddress": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 4,
+            "title": "Formattedaddress"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "City"
+          },
+          "stateRegion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stateregion"
+          },
+          "postalCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postalcode"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode",
+            "default": "BR"
+          },
+          "geocodeSource": {
+            "type": "string",
+            "enum": [
+              "geoapify",
+              "manual_pin",
+              "sandbox_geocode"
+            ],
+            "title": "Geocodesource",
+            "default": "manual_pin"
+          },
+          "pinConfirmed": {
+            "type": "boolean",
+            "title": "Pinconfirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude",
+          "formattedAddress",
+          "city",
+          "pinConfirmed"
+        ],
+        "title": "BranchLocationUpsertRequest"
+      },
+      "BranchPhysicalVerificationRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "branchId": {
+            "type": "string",
+            "title": "Branchid"
+          },
+          "branchName": {
+            "type": "string",
+            "title": "Branchname"
+          },
+          "organizationId": {
+            "type": "string",
+            "title": "Organizationid"
+          },
+          "organizationName": {
+            "type": "string",
+            "title": "Organizationname"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "submittedByUserId": {
+            "type": "string",
+            "title": "Submittedbyuserid"
+          },
+          "responsibleUserId": {
+            "type": "string",
+            "title": "Responsibleuserid"
+          },
+          "responsibleName": {
+            "type": "string",
+            "title": "Responsiblename"
+          },
+          "responsibleIdentityVerified": {
+            "type": "boolean",
+            "title": "Responsibleidentityverified"
+          },
+          "responsibleContactVerified": {
+            "type": "boolean",
+            "title": "Responsiblecontactverified"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "in_review",
+              "approved",
+              "rejected",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "facadePhotoKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facadephotokey"
+          },
+          "addressEvidenceKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addressevidencekey"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "locationPinConfirmed": {
+            "type": "boolean",
+            "title": "Locationpinconfirmed"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "formattedAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formattedaddress"
+          },
+          "reviewReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewreason"
+          },
+          "reviewedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewedat"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "branchId",
+          "branchName",
+          "organizationId",
+          "organizationName",
+          "city",
+          "countryCode",
+          "submittedByUserId",
+          "responsibleUserId",
+          "responsibleName",
+          "responsibleIdentityVerified",
+          "responsibleContactVerified",
+          "status",
+          "facadePhotoKey",
+          "addressEvidenceKey",
+          "notes",
+          "locationPinConfirmed",
+          "reviewReason",
+          "reviewedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "BranchPhysicalVerificationRead"
+      },
+      "BranchPhysicalVerificationReviewRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_review",
+              "approved",
+              "rejected",
+              "revoked"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "BranchPhysicalVerificationReviewRequest"
+      },
+      "BranchPhysicalVerificationSubmitRequest": {
+        "properties": {
+          "responsibleUserId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsibleuserid"
+          },
+          "facadePhotoKey": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facadephotokey"
+          },
+          "addressEvidenceKey": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addressevidencekey"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "documentKind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentkind"
+          }
+        },
+        "type": "object",
+        "title": "BranchPhysicalVerificationSubmitRequest"
       },
       "BranchRead": {
         "properties": {
@@ -7889,6 +9933,49 @@
           "isHeadquarters": {
             "type": "boolean",
             "title": "Isheadquarters"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "formattedAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formattedaddress"
+          },
+          "pinConfirmed": {
+            "type": "boolean",
+            "title": "Pinconfirmed",
+            "default": false
+          },
+          "physicalStoreVerified": {
+            "type": "boolean",
+            "title": "Physicalstoreverified",
+            "default": false
           }
         },
         "type": "object",
@@ -8336,6 +10423,81 @@
         },
         "type": "object",
         "title": "DraftUpdateRequest"
+      },
+      "EffectivePermissionsPreviewRequest": {
+        "properties": {
+          "roleIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roleids"
+          },
+          "scopeType": {
+            "type": "string",
+            "enum": [
+              "organization",
+              "branch"
+            ],
+            "title": "Scopetype",
+            "default": "organization"
+          },
+          "branchIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Branchids"
+          }
+        },
+        "type": "object",
+        "title": "EffectivePermissionsPreviewRequest"
+      },
+      "EffectivePermissionsPreviewResponse": {
+        "properties": {
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
+          "scopeType": {
+            "type": "string",
+            "enum": [
+              "organization",
+              "branch"
+            ],
+            "title": "Scopetype"
+          },
+          "branchIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Branchids"
+          },
+          "escalationBlocked": {
+            "type": "boolean",
+            "title": "Escalationblocked"
+          },
+          "blockedPermissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blockedpermissions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "permissions",
+          "scopeType",
+          "branchIds",
+          "escalationBlocked",
+          "blockedPermissions"
+        ],
+        "title": "EffectivePermissionsPreviewResponse"
       },
       "EntitlementRead": {
         "properties": {
@@ -9189,6 +11351,73 @@
         ],
         "title": "FoundationRecordRead"
       },
+      "GeocodeCandidateRead": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "formattedAddress": {
+            "type": "string",
+            "title": "Formattedaddress"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "stateRegion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stateregion"
+          },
+          "postalCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postalcode"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "geoapify",
+              "manual_pin",
+              "sandbox_geocode"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude",
+          "formattedAddress",
+          "city",
+          "stateRegion",
+          "postalCode",
+          "countryCode",
+          "source"
+        ],
+        "title": "GeocodeCandidateRead"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -9251,6 +11480,31 @@
           "flags"
         ],
         "title": "HealthResponse"
+      },
+      "HierarchyLinkUpdateRequest": {
+        "properties": {
+          "subordinateMembershipId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Subordinatemembershipid"
+          },
+          "supervisorMembershipId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisormembershipid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subordinateMembershipId"
+        ],
+        "title": "HierarchyLinkUpdateRequest"
       },
       "IdentityMeResponse": {
         "properties": {
@@ -10776,6 +13030,112 @@
         ],
         "title": "MatchScoreRead"
       },
+      "MatrixFeatureRead": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "namePt": {
+            "type": "string",
+            "title": "Namept"
+          },
+          "nameEs": {
+            "type": "string",
+            "title": "Namees"
+          },
+          "descriptionPt": {
+            "type": "string",
+            "title": "Descriptionpt"
+          },
+          "descriptionEs": {
+            "type": "string",
+            "title": "Descriptiones"
+          },
+          "valueType": {
+            "type": "string",
+            "title": "Valuetype"
+          },
+          "requiresVerification": {
+            "type": "boolean",
+            "title": "Requiresverification"
+          },
+          "isPremiumFlag": {
+            "type": "boolean",
+            "title": "Ispremiumflag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "category",
+          "namePt",
+          "nameEs",
+          "descriptionPt",
+          "descriptionEs",
+          "valueType",
+          "requiresVerification",
+          "isPremiumFlag"
+        ],
+        "title": "MatrixFeatureRead"
+      },
+      "MatrixPlanRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "targetProfileType": {
+            "type": "string",
+            "title": "Targetprofiletype"
+          },
+          "billingCycle": {
+            "type": "string",
+            "title": "Billingcycle"
+          },
+          "amountMinor": {
+            "type": "integer",
+            "title": "Amountminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "title": "Currencycode"
+          },
+          "unlimitedListings": {
+            "type": "boolean",
+            "title": "Unlimitedlistings"
+          },
+          "aiCreditsMonthlyAllowance": {
+            "type": "integer",
+            "title": "Aicreditsmonthlyallowance"
+          },
+          "isSandbox": {
+            "type": "boolean",
+            "title": "Issandbox"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "targetProfileType",
+          "billingCycle",
+          "amountMinor",
+          "currencyCode",
+          "unlimitedListings",
+          "aiCreditsMonthlyAllowance",
+          "isSandbox"
+        ],
+        "title": "MatrixPlanRead"
+      },
       "MediaApprovalRequest": {
         "properties": {
           "draftId": {
@@ -11779,6 +14139,688 @@
           "paymentsTestMode"
         ],
         "title": "OperationalFlags"
+      },
+      "OrgAuditLogRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "actorUserId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actoruserid"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "resourceType": {
+            "type": "string",
+            "title": "Resourcetype"
+          },
+          "resourceId": {
+            "type": "string",
+            "title": "Resourceid"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "actorUserId",
+          "action",
+          "resourceType",
+          "resourceId",
+          "createdAt"
+        ],
+        "title": "OrgAuditLogRead"
+      },
+      "OrgBranchSummaryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "type": "string",
+            "title": "Organizationid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "commercialAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercialaddress"
+          },
+          "isHeadquarters": {
+            "type": "boolean",
+            "title": "Isheadquarters"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BranchLocationRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "physicalStoreVerified": {
+            "type": "boolean",
+            "title": "Physicalstoreverified"
+          },
+          "latestPhysicalVerification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BranchPhysicalVerificationRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "name",
+          "countryCode",
+          "city",
+          "commercialAddress",
+          "isHeadquarters",
+          "physicalStoreVerified"
+        ],
+        "title": "OrgBranchSummaryRead"
+      },
+      "OrgCustomRoleCreateRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 48,
+            "minLength": 2,
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 240,
+            "title": "Description",
+            "default": ""
+          },
+          "rankLevel": {
+            "type": "integer",
+            "maximum": 95.0,
+            "minimum": 10.0,
+            "title": "Ranklevel",
+            "default": 50
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Permissions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "permissions"
+        ],
+        "title": "OrgCustomRoleCreateRequest"
+      },
+      "OrgCustomRoleRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "type": "string",
+            "title": "Organizationid"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "isSystem": {
+            "type": "boolean",
+            "title": "Issystem"
+          },
+          "isActive": {
+            "type": "boolean",
+            "title": "Isactive"
+          },
+          "rankLevel": {
+            "type": "integer",
+            "title": "Ranklevel"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permissions"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "code",
+          "name",
+          "description",
+          "isSystem",
+          "isActive",
+          "rankLevel",
+          "permissions",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "OrgCustomRoleRead"
+      },
+      "OrgCustomRoleUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "isActive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isactive"
+          },
+          "rankLevel": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 95.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ranklevel"
+          },
+          "permissions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permissions"
+          }
+        },
+        "type": "object",
+        "title": "OrgCustomRoleUpdateRequest"
+      },
+      "OrgHierarchyOverviewResponse": {
+        "properties": {
+          "organization": {
+            "$ref": "#/components/schemas/OrgOrganizationRead"
+          },
+          "actorMembershipId": {
+            "type": "string",
+            "title": "Actormembershipid"
+          },
+          "actorPermissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Actorpermissions"
+          },
+          "permissionCatalog": {
+            "items": {
+              "$ref": "#/components/schemas/OrgPermissionItemRead"
+            },
+            "type": "array",
+            "title": "Permissioncatalog"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/OrgCustomRoleRead"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/OrgMemberDetailRead"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/OrgBranchSummaryRead"
+            },
+            "type": "array",
+            "title": "Branches"
+          },
+          "auditLogs": {
+            "items": {
+              "$ref": "#/components/schemas/OrgAuditLogRead"
+            },
+            "type": "array",
+            "title": "Auditlogs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "organization",
+          "actorMembershipId",
+          "actorPermissions",
+          "permissionCatalog",
+          "roles",
+          "members",
+          "branches",
+          "auditLogs"
+        ],
+        "title": "OrgHierarchyOverviewResponse"
+      },
+      "OrgMemberAddByEmailRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 4,
+            "title": "Email"
+          },
+          "orgRoleIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Orgroleids"
+          },
+          "scopeType": {
+            "type": "string",
+            "enum": [
+              "organization",
+              "branch"
+            ],
+            "title": "Scopetype",
+            "default": "organization"
+          },
+          "branchIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Branchids"
+          },
+          "supervisorMembershipId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisormembershipid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "orgRoleIds"
+        ],
+        "title": "OrgMemberAddByEmailRequest"
+      },
+      "OrgMemberDetailRead": {
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "title": "Membershipid"
+          },
+          "userId": {
+            "type": "string",
+            "title": "Userid"
+          },
+          "userName": {
+            "type": "string",
+            "title": "Username"
+          },
+          "userEmail": {
+            "type": "string",
+            "title": "Useremail"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "legacyRoleId": {
+            "type": "string",
+            "title": "Legacyroleid"
+          },
+          "orgRoleIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Orgroleids"
+          },
+          "orgRoleNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Orgrolenames"
+          },
+          "scopeType": {
+            "type": "string",
+            "enum": [
+              "organization",
+              "branch"
+            ],
+            "title": "Scopetype"
+          },
+          "branchIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Branchids"
+          },
+          "supervisorMembershipId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisormembershipid"
+          },
+          "effectivePermissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Effectivepermissions"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "membershipId",
+          "userId",
+          "userName",
+          "userEmail",
+          "status",
+          "legacyRoleId",
+          "orgRoleIds",
+          "orgRoleNames",
+          "scopeType",
+          "branchIds",
+          "supervisorMembershipId",
+          "effectivePermissions",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "OrgMemberDetailRead"
+      },
+      "OrgMemberUpdateRequest": {
+        "properties": {
+          "orgRoleIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orgroleids"
+          },
+          "scopeType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "organization",
+                  "branch"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scopetype"
+          },
+          "branchIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchids"
+          },
+          "supervisorMembershipId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisormembershipid"
+          },
+          "clearSupervisor": {
+            "type": "boolean",
+            "title": "Clearsupervisor",
+            "default": false
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "suspended"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "title": "OrgMemberUpdateRequest"
+      },
+      "OrgOrganizationRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "orgType": {
+            "type": "string",
+            "title": "Orgtype"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "verificationStatus": {
+            "type": "string",
+            "title": "Verificationstatus"
+          },
+          "commercialAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercialaddress"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "orgType",
+          "countryCode",
+          "verificationStatus",
+          "commercialAddress"
+        ],
+        "title": "OrgOrganizationRead"
+      },
+      "OrgPermissionItemRead": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "labelPt": {
+            "type": "string",
+            "title": "Labelpt"
+          },
+          "labelEs": {
+            "type": "string",
+            "title": "Labeles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "labelPt",
+          "labelEs"
+        ],
+        "title": "OrgPermissionItemRead"
       },
       "OrganizationCreateRequest": {
         "properties": {
@@ -13425,6 +16467,90 @@
         ],
         "title": "PhotoCaptureStepRead"
       },
+      "PlanFeatureVersionRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "planCode": {
+            "type": "string",
+            "title": "Plancode"
+          },
+          "featureKey": {
+            "type": "string",
+            "title": "Featurekey"
+          },
+          "versionNumber": {
+            "type": "integer",
+            "title": "Versionnumber"
+          },
+          "previousJson": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previousjson"
+          },
+          "newJson": {
+            "type": "string",
+            "title": "Newjson"
+          },
+          "effectivePolicy": {
+            "type": "string",
+            "enum": [
+              "immediate",
+              "new_subscriptions_only",
+              "next_billing_cycle"
+            ],
+            "title": "Effectivepolicy"
+          },
+          "changedByUserId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changedbyuserid"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "planCode",
+          "featureKey",
+          "versionNumber",
+          "previousJson",
+          "newJson",
+          "effectivePolicy",
+          "changedByUserId",
+          "reason",
+          "createdAt"
+        ],
+        "title": "PlanFeatureVersionRead"
+      },
       "PresaleRecommendationRead": {
         "properties": {
           "id": {
@@ -14145,6 +17271,92 @@
           "url"
         ],
         "title": "PublicListingMediaRead"
+      },
+      "PublicMatrixCellRead": {
+        "properties": {
+          "planCode": {
+            "type": "string",
+            "title": "Plancode"
+          },
+          "featureKey": {
+            "type": "string",
+            "title": "Featurekey"
+          },
+          "accessMode": {
+            "type": "string",
+            "enum": [
+              "included",
+              "excluded",
+              "quota",
+              "unlimited",
+              "addon",
+              "verification_required",
+              "premium",
+              "custom",
+              "future_disabled"
+            ],
+            "title": "Accessmode"
+          },
+          "quotaLimit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quotalimit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "planCode",
+          "featureKey",
+          "accessMode",
+          "quotaLimit"
+        ],
+        "title": "PublicMatrixCellRead"
+      },
+      "PublicPlanMatrixResponse": {
+        "properties": {
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixPlanRead"
+            },
+            "type": "array",
+            "title": "Plans"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixFeatureRead"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/PublicMatrixCellRead"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "addOns": {
+            "items": {
+              "$ref": "#/components/schemas/AddOnProductRead"
+            },
+            "type": "array",
+            "title": "Addons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plans",
+          "features",
+          "cells",
+          "addOns"
+        ],
+        "title": "PublicPlanMatrixResponse"
       },
       "PublicationOrderRead": {
         "properties": {

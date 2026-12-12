@@ -108,6 +108,9 @@ def search_marketplace_listings(
     transmission_type: Annotated[str | None, Query(alias="transmissionType")] = None,
     drivetrain: str | None = None,
     accepts_exchange: Annotated[bool | None, Query(alias="acceptsExchange")] = None,
+    lat: float | None = Query(default=None, ge=-90.0, le=90.0),
+    lng: float | None = Query(default=None, ge=-180.0, le=180.0),
+    radius_km: Annotated[float | None, Query(alias="radiusKm", gt=0.0, le=2000.0)] = None,
 ) -> list[ListingSummaryRead]:
     with get_db_connection(settings) as conn:
         return MarketplaceRepository(conn).search_listings(
@@ -120,6 +123,9 @@ def search_marketplace_listings(
             transmission_type=transmission_type,
             drivetrain=drivetrain,
             accepts_exchange=accepts_exchange,
+            lat=lat,
+            lng=lng,
+            radius_km=radius_km,
             actor_user_id=subject.subject if subject else None,
             record_event=True,
         )

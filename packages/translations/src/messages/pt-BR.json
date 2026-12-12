@@ -95,6 +95,7 @@
     "sell": "Vender",
     "compare": "Comparador",
     "catalog": "Catálogo",
+    "plans": "Planos",
     "designSystem": "Design System",
     "dealerLayout": "Loja Própria",
     "proLayout": "Perfil PRO",
@@ -450,5 +451,17 @@
     "supplierBadge": "Etapa 09 — Portal do Fornecedor AutoParts",
     "supplierTitle": "Fornecedor de Autopeças, Catálogo Opcional e KPIs",
     "supplierSubtitle": "Receba solicitações regionais compatíveis (inclusive sem catálogo), responda com cotações estruturadas e acompanhe vendas declaradas."
+  },
+  "marco2": {
+    "orgConsoleTitle": "Hierarquia, RBAC e Filiais",
+    "orgConsoleSubtitle": "Gerencie cargos personalizados, escopos por filial, organograma sem ciclos e localização Leaflet + Geoapify com verificação física independente por filial (sem documentos empresariais).",
+    "tabHierarchy": "Hierarquia e Permissões",
+    "tabBranchesMap": "Filiais, Mapa e Verificação Física",
+    "adminConsoleTitle": "Administração Marco 2 · Planos e Verificação Física",
+    "adminConsoleSubtitle": "Edite a matriz Planos × Funcionalidades com versionamento e aprove solicitações de Loja Física Verificada por filial.",
+    "plansPublicTitle": "Comparação Comercial de Planos × Funcionalidades",
+    "plansPublicSubtitle": "Conheça os recursos, quotas e complementos disponíveis para contas particulares, autônomos e lojas físicas.",
+    "physicalStoreVerified": "Loja Física Verificada",
+    "pinConfirmCta": "Confirmar posição exata do alfinete"
   }
 }

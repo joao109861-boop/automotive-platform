@@ -94,8 +94,13 @@ export function ExclusiveAreaShell({
               </div>
             ))}
           </nav>
-          <div className="mt-4 border-t border-[#363B42] pt-3">
-            <Link href="/app" className="text-xs text-[#FF9140] hover:underline">
+          <div className="mt-4 space-y-2 border-t border-[#363B42] pt-3">
+            {areaDef.requiresOrganization ? (
+              <Link href="/app/organization" className="block text-xs text-[#FF9140] hover:underline">
+                Gerenciar Hierarquia, RBAC & Mapa →
+              </Link>
+            ) : null}
+            <Link href="/app" className="block text-xs text-[#FF9140] hover:underline">
               ← {tPortal("backToHub")}
             </Link>
           </div>

@@ -390,6 +390,11 @@ class DealerBranchPublicRead(BaseModel):
     country_code: str = Field(alias="countryCode")
     city: str
     is_headquarters: bool = Field(alias="isHeadquarters")
+    latitude: float | None = None
+    longitude: float | None = None
+    formatted_address: str | None = Field(default=None, alias="formattedAddress")
+    pin_confirmed: bool = Field(default=False, alias="pinConfirmed")
+    physical_store_verified: bool = Field(default=False, alias="physicalStoreVerified")
 
     model_config = {"populate_by_name": True}
 

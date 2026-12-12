@@ -4,6 +4,9 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  addOnProducts,
+  branchLocations,
+  branchPhysicalVerifications,
   branches,
   conversationMembers,
   conversations,
@@ -13,9 +16,11 @@ import {
   engines,
   entitlements,
   favorites,
+  features,
   foundationProbeBatches,
   foundationProbeRecords,
   generations,
+  hierarchyLinks,
   listingDrafts,
   listingEvents,
   listingPackages,
@@ -24,9 +29,13 @@ import {
   makes,
   manufacturers,
   markets,
+  memberScopes,
   memberships,
   modelYears,
   odometerRecords,
+  orgCustomRoles,
+  orgMemberRoles,
+  orgRolePermissions,
   organizations,
   ownershipLinks,
   partsCategories,
@@ -35,15 +44,19 @@ import {
   partsSuppliers,
   paymentWebhookEvents,
   photoCaptureSteps,
+  planFeatureVersions,
+  planFeatures,
   plans,
   profiles,
   roles,
   runMigrations,
   searchEvents,
   showroomTemplates,
+  subscriptionAddOns,
   subscriptions,
   transmissions,
   trims,
+  usageCounters,
   user,
   userContactProfiles,
   userVerifications,
@@ -848,6 +861,234 @@ describe("@automotive-platform/database", () => {
         .from(vehicleTradeIns)
         .where(eq(vehicleTradeIns.userId, "marco1-user-1"));
       expect(savedTradeIns).toHaveLength(1);
+    } finally {
+      client.close();
+    }
+  });
+
+  it("enforces Marco 2 branch maps, physical verifications, org RBAC hierarchy, and plan matrix tables", async () => {
+    const dbUrl = makeTempDbUrl();
+    await runMigrations(dbUrl);
+
+    const { client, db } = await createDatabaseBundle({ url: dbUrl });
+    try {
+      const now = new Date();
+      const nowIso = now.toISOString();
+
+      await db.insert(user).values({
+        id: "m2-owner",
+        name: "Roberto Lima",
+        email: "roberto.m2@example.com",
+        emailVerified: true,
+        createdAt: now,
+        updatedAt: now
+      });
+
+      await db.insert(organizations).values({
+        id: "m2-org-1",
+        slug: "m2-motors",
+        orgType: "dealer",
+        name: "M2 Motors",
+        countryCode: "BR",
+        createdByUserId: "m2-owner",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(branches).values({
+        id: "m2-branch-1",
+        organizationId: "m2-org-1",
+        name: "Matriz SP",
+        countryCode: "BR",
+        city: "São Paulo",
+        isHeadquarters: true,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(branchLocations).values({
+        branchId: "m2-branch-1",
+        latitude: -23.55052,
+        longitude: -46.633308,
+        formattedAddress: "Av. Paulista, 1000 - São Paulo, BR",
+        city: "São Paulo",
+        stateRegion: "SP",
+        countryCode: "BR",
+        geocodeSource: "manual_pin",
+        pinConfirmedAt: nowIso,
+        confirmedByUserId: "m2-owner",
+        updatedAt: nowIso
+      });
+
+      await db.insert(branchPhysicalVerifications).values({
+        id: "bpv-1",
+        branchId: "m2-branch-1",
+        organizationId: "m2-org-1",
+        submittedByUserId: "m2-owner",
+        responsibleUserId: "m2-owner",
+        status: "pending",
+        facadePhotoKey: "evidence/facade-1.jpg",
+        locationPinConfirmed: true,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(roles).values({ id: "owner", scope: "organization", description: "Owner" });
+      await db.insert(memberships).values({
+        id: "m2-mem-1",
+        organizationId: "m2-org-1",
+        userId: "m2-owner",
+        roleId: "owner",
+        status: "active",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(orgCustomRoles).values({
+        id: "m2-role-custom",
+        organizationId: "m2-org-1",
+        code: "supervisor_loja",
+        name: "Supervisor de Loja",
+        description: "Supervisão local",
+        isSystem: false,
+        isActive: true,
+        rankLevel: 70,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(orgRolePermissions).values({
+        roleId: "m2-role-custom",
+        permissionKey: "inventory.view"
+      });
+
+      await db.insert(orgMemberRoles).values({
+        membershipId: "m2-mem-1",
+        orgRoleId: "m2-role-custom"
+      });
+
+      await db.insert(memberScopes).values({
+        id: "m2-scope-1",
+        membershipId: "m2-mem-1",
+        organizationId: "m2-org-1",
+        scopeType: "branch",
+        branchId: "m2-branch-1",
+        createdAt: nowIso
+      });
+
+      await db.insert(hierarchyLinks).values({
+        id: "m2-hier-1",
+        organizationId: "m2-org-1",
+        subordinateMembershipId: "m2-mem-1",
+        supervisorMembershipId: "m2-mem-1",
+        createdByUserId: "m2-owner",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await expect(
+        db.insert(hierarchyLinks).values({
+          id: "m2-hier-dup",
+          organizationId: "m2-org-1",
+          subordinateMembershipId: "m2-mem-1",
+          supervisorMembershipId: "m2-mem-1",
+          createdAt: nowIso,
+          updatedAt: nowIso
+        })
+      ).rejects.toThrow();
+
+      await db.insert(plans).values({
+        code: "individual_free",
+        name: "Particular Gratuito",
+        targetProfileType: "private_seller",
+        billingCycle: "monthly",
+        amountMinor: 0,
+        currencyCode: "BRL",
+        unlimitedListings: false,
+        aiCreditsMonthlyAllowance: 0,
+        createdAt: nowIso
+      });
+
+      await db.insert(features).values({
+        key: "free_individual_listing",
+        category: "anuncios",
+        namePt: "Anúncio Particular Gratuito",
+        nameEs: "Aviso Particular Gratuito",
+        valueType: "quota",
+        createdAt: nowIso
+      });
+
+      await db.insert(planFeatures).values({
+        id: "pf-1",
+        planCode: "individual_free",
+        featureKey: "free_individual_listing",
+        accessMode: "quota",
+        quotaLimit: 1,
+        isPublicVisible: true,
+        effectivePolicy: "immediate",
+        versionNumber: 1,
+        updatedAt: nowIso
+      });
+
+      await db.insert(planFeatureVersions).values({
+        id: "pfv-1",
+        planCode: "individual_free",
+        featureKey: "free_individual_listing",
+        versionNumber: 1,
+        newJson: '{"accessMode":"quota","quotaLimit":1}',
+        effectivePolicy: "immediate",
+        changedByUserId: "m2-owner",
+        reason: "Initial seed",
+        createdAt: nowIso
+      });
+
+      await db.insert(addOnProducts).values({
+        code: "addon_extra_listing",
+        namePt: "Anúncio Extra",
+        nameEs: "Aviso Extra",
+        featureKey: "free_individual_listing",
+        quotaIncrement: 1,
+        amountMinor: 4900,
+        currencyCode: "BRL",
+        createdAt: nowIso
+      });
+
+      await db.insert(subscriptions).values({
+        id: "sub-m2-1",
+        userId: "m2-owner",
+        planCode: "individual_free",
+        status: "active",
+        startsAt: nowIso,
+        expiresAt: nowIso,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(subscriptionAddOns).values({
+        id: "sub-addon-1",
+        subscriptionId: "sub-m2-1",
+        addOnCode: "addon_extra_listing",
+        quantity: 2,
+        status: "active",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(usageCounters).values({
+        id: "uc-1",
+        subjectType: "user",
+        subjectId: "m2-owner",
+        featureKey: "free_individual_listing",
+        periodKey: "2026-12",
+        usedCount: 1,
+        updatedAt: nowIso
+      });
+
+      const savedLocations = await db
+        .select()
+        .from(branchLocations)
+        .where(eq(branchLocations.branchId, "m2-branch-1"));
+      expect(savedLocations).toHaveLength(1);
     } finally {
       client.close();
     }

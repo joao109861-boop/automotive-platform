@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     ai_paid_calls_enabled: bool = Field(default=False, alias="AI_PAID_CALLS_ENABLED")
     notifications_test_mode: bool = Field(default=True, alias="NOTIFICATIONS_TEST_MODE")
     payments_test_mode: bool = Field(default=True, alias="PAYMENTS_TEST_MODE")
+    geoapify_api_key: str = Field(default="", alias="GEOAPIFY_API_KEY")
 
     @model_validator(mode="after")
     def _harden_vercel_runtime(self) -> "Settings":
