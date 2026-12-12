@@ -2,8 +2,8 @@
 
 **Projeto:** Plataforma Automotiva Inteligente (`automotive-platform`)  
 **Última atualização:** 2026-12-12  
-**Branch ativa:** `feature/etapa-01-fundacao`  
-**Baseline:** `7591cae` (`main`)
+**Branch ativa:** `feature/etapa-02-design-system`  
+**Baseline:** `7591cae` (`main`) | `4777b14` (`develop` / Etapa 01)
 
 ---
 
@@ -11,9 +11,9 @@
 
 | Etapa | Nome | Status | Portão de Aprovação |
 |---|---|---|---|
-| **01** | **Fundação Tecnológica** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
-| 02 | Identidade Visual (Design System) | Pendente | Bloqueada até aprovação da Etapa 01 |
-| 03 | Autenticação e Perfis (Organizações e Permissões) | Pendente | Bloqueada |
+| **01** | **Fundação Tecnológica** | **Aprovada e integrada em `develop`** | Concluída |
+| **02** | **Identidade Visual (Design System)** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
+| 03 | Autenticação e Perfis (Organizações e Permissões) | Pendente | Bloqueada até aprovação da Etapa 02 |
 | 04 | Vehicle Master (Catálogo e Base Técnica) | Pendente | Bloqueada |
 | 05 | AutoStudio (Fotos, Showroom, Moderação, Pré-venda) | Pendente | Bloqueada |
 | 06 | Marketplace (Busca, Voz, Anúncios, Comparador) | Pendente | Bloqueada |
@@ -26,24 +26,15 @@
 
 ---
 
-## 2. Matriz de Rastreabilidade — Etapa 01
+## 2. Matriz de Rastreabilidade — Etapas 01 e 02
 
-| Req ID | Requisito (Plano 02 / 03) | Etapa | Arquivos Principais | Teste / Verificação | Estado | Evidência |
+| Req ID | Requisito (Planos 01 / 02 / 03) | Etapa | Arquivos Principais | Teste / Verificação | Estado | Evidência |
 |---|---|---|---|---|---|---|
-| `FND-01` | Monorepo e isolamento do diretório pai | 01 | `package.json`, `pnpm-workspace.yaml`, `apps/web/next.config.ts` | `pnpm typecheck`, `pnpm build` | Atendido | Build Next.js + `tsc` em 9 pacotes |
-| `FND-02` | Preservação dos 3 planos + `AGENTS.md` e `docs/*` | 01 | `AGENTS.md`, `docs/implementation/*`, `docs/*` | Inspeção de arquivos e `git diff` | Atendido | Originais intactos no commit `7591cae` |
-| `FND-03` | Drizzle Kit como fonte única de DDL + migrations | 01 | `packages/database/drizzle.config.ts`, `packages/database/migrations/0000_hot_boomer.sql` | `packages/database/tests/database.test.ts` | Atendido | Migration aplicada em banco limpo |
-| `FND-04` | Prova Drizzle → FastAPI (`libsql`) → SDK TS (FK, rollback, concorrência, moeda inteira, UTC) | 01 | `apps/api/app/core/database.py`, `apps/api/app/repositories/foundation_probe_repository.py`, `packages/database/src/client.ts` | `apps/api/tests/test_foundation_db_proof.py`, `tests/integration/drizzle-libsql-fastapi.test.ts` | Atendido (local) | 4/4 Pytest + 1/1 Vitest integração (remoto Turso pendente) |
-| `FND-05` | Better Auth + plugin JWT/JWKS + validação stateless no FastAPI | 01 | `packages/authentication/src/auth.ts`, `apps/web/src/app/api/auth/[...all]/route.ts`, `apps/api/app/core/security.py` | `packages/authentication/tests/auth.test.ts`, `apps/api/tests/test_jwt_jwks.py`, `tests/e2e/foundation.spec.ts` | Atendido | `/api/auth/jwks` 200 + validação EdDSA/exp/iss/aud/alg |
-| `FND-06` | Contrato OpenAPI canônico e geração de cliente TypeScript | 01 | `scripts/export_openapi.py`, `packages/api-client/openapi.json`, `packages/api-client/src/generated.ts` | `tests/contract/openapi-contract.test.ts`, `apps/api/tests/test_openapi.py` | Atendido | 100% sincronizado com `app.openapi()` |
-| `FND-07` | Healthchecks Web/API, PWA base, i18n `pt-BR`/`es-PY` e tokens iniciais | 01 | `apps/web/src/app/api/health/route.ts`, `apps/web/public/manifest.webmanifest`, `packages/translations/*`, `packages/design-tokens/*` | `apps/web/tests/health.test.ts`, `tests/e2e/foundation.spec.ts` | Atendido | Screenshots `desktop-1440x900.png` e `mobile-390x844.png` |
-| `FND-08` | Scaffolds leves `apps/mobile` e `services/*` | 01 | `apps/mobile/*`, `services/media-worker-python/*`, `services/media-worker-node/*`, `services/background-jobs/*` | `pnpm typecheck` | Atendido | Scaffolds sem dependências pesadas |
-| `FND-09` | CI GitHub Actions e configs Vercel sem segredos nem deploy | 01 | `.github/workflows/ci.yml`, `apps/web/vercel.json`, `apps/api/vercel.json`, `.env.example` | Inspeção e execução local dos mesmos checks | Atendido (local) | Execução remota no GitHub/Vercel pendente de contas |
-
----
-
-## 3. Serviços Externos — Situação Atual
-
-- **GitHub:** Repositório local inicializado (`main`, `develop`, `feature/etapa-01-fundacao`) e workflow `.github/workflows/ci.yml` pronto. Remote privado no GitHub **pendente** de criação/autorização.
-- **Turso:** Migrations e prova técnica executadas em `file:./.local/dev.db` via `@libsql/client` + `libsql==0.1.11`. Conexão remota `libsql://` no Turso Cloud **pendente** de credenciais `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN`.
-- **Vercel:** `apps/web/vercel.json` e `apps/api/vercel.json` configurados como deployments independentes do monorepo. Nenhuma publicação realizada; staging e produção **pendentes** de autorização e validação de plano comercial.
+| `FND-01..09` | Monorepo, Drizzle–libSQL–FastAPI, JWKS, OpenAPI, CI e docs | 01 | `packages/*`, `apps/api/*`, `.github/workflows/ci.yml`, `/status` | `scripts/verify-all.ps1` | Atendido | Commit `4777b14` + `/status` E2E |
+| `DS-01` | Tokens cinza grafite/laranja, `Inter` + `Manrope` e auditoria WCAG AA | 02 | `packages/design-tokens/src/*`, `apps/web/src/app/globals.css`, `apps/web/src/app/layout.tsx` | `packages/design-tokens/tests/tokens.test.ts` | Atendido | 3/3 testes WCAG AA + `/design-system` |
+| `DS-02` | Biblioteca de componentes acessíveis (`Dialog`, `Drawer`, `Tabs`, `DataTable`, `VehicleCard`, `KpiCard`, estados) | 02 | `apps/web/src/components/ui/*` | `tests/e2e/design-system.spec.ts` | Atendido | `Escape` em modal/drawer, setas nas abas |
+| `DS-03` | Home panorâmica, busca/microfone fallback, 6 atalhos, filtros desktop/mobile e favoritos | 02 | `apps/web/src/components/home/home-showcase.tsx`, `apps/web/src/app/page.tsx` | `tests/e2e/design-system.spec.ts` | Atendido | `home-desktop-1440x900.png`, `home-mobile-390x844.png` |
+| `DS-04` | Templates responsivos: Loja Própria (contraste dinâmico) e Vendedor PRO (sem loja física) | 02 | `apps/web/src/components/layouts/dealer-showcase.tsx`, `pro-showcase.tsx` | `tests/e2e/design-system.spec.ts` | Atendido | `dealer-*.png`, `pro-desktop-1440x900.png` |
+| `DS-05` | Template Dashboard com sidebar, drawer mobile, Recharts e estado real `Sem dados` | 02 | `apps/web/src/components/layouts/dashboard-showcase.tsx` | `tests/e2e/design-system.spec.ts` | Atendido | `dashboard-*.png` + toggle `Sem dados` |
+| `DS-06` | Paridade bilíngue `pt-BR` / `es-PY` e formatação `BRL`/`PYG`/`USD` em inteiros mínimos | 02 | `packages/translations/src/messages/*`, `apps/web/src/lib/format.ts` | `packages/translations/tests/translations.test.ts`, `apps/web/tests/format.test.ts` | Atendido | 100% paridade de chaves + E2E |
+| `DS-07` | Assets sintéticos próprios sem logos de terceiros ou placas expostas | 02 | `apps/web/public/demo/*.jpg`, `apps/web/src/data/demo-showcase.ts` | Inspeção visual + Playwright E2E | Atendido | 4 imagens geradas localmente |

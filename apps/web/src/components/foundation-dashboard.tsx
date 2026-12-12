@@ -79,7 +79,7 @@ export function FoundationDashboard({ snapshot }: FoundationDashboardProps) {
                   disabled={isPending}
                   onClick={() => switchLocale(code)}
                   aria-pressed={active}
-                  data-testid={`locale-${code}`}
+                  data-testid={`foundation-locale-${code}`}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     active
                       ? "bg-[#FF6B00] text-[#121416]"

@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
+## [0.2.0] — 2026-12-12 — Etapa 02: Identidade Visual (Design System)
+
+### Adicionado
+- Auditoria matemática WCAG 2.1 em `packages/design-tokens/src/contrast.ts` (`contrastRatio`, `meetsWcagAA`, `pickAccessibleForeground`), padronizando `#121416` sobre `#FF6B00` (`6.47:1`).
+- Expansão de traduções `pt-BR` e `es-PY` com teste automatizado de paridade 100% de chaves.
+- Imagens automotivas sintéticas sem marcas ou placas em `apps/web/public/demo/` (`hero-panoramic.jpg`, `vehicle-suv.jpg`, `vehicle-sedan.jpg`, `vehicle-pickup.jpg`).
+- Biblioteca de componentes acessíveis em `apps/web/src/components/ui/` (`Button`, `Badge`, `Card`, `Input`, `Select`, `Checkbox`, `Dialog`, `Drawer`, `Tabs`, `SkeletonCard`, `EmptyState`, `ErrorState`, `DataTable`, `VehicleCard`, `KpiCard`).
+- Layout global com `Inter` + `Manrope`, link de acessibilidade para pular ao conteúdo, cabeçalho com favoritos da sessão e modal explicativo de conta (Etapa 03).
+- Novas rotas responsivas: `/` (Home panorâmica), `/design-system`, `/layouts/dealer` (Loja Própria com seletor de cor WCAG), `/layouts/pro` (Vendedor PRO sem loja física), `/layouts/dashboard` (Recharts + toggle `Sem dados`), preservando `/status` da Etapa 01.
+- Testes unitários de tokens/traduções/formatação e suíte E2E Playwright (`tests/e2e/design-system.spec.ts`) com 8 screenshots em `docs/evidence/etapa-02/`.
+
 ## [0.1.0] — 2026-12-11 — Etapa 01: Fundação Tecnológica
 
 ### Adicionado

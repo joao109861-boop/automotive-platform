@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
+import { FavoritesProvider } from "@/components/favorites-context";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
 import "./globals.css";
 
 const inter = Inter({
@@ -10,10 +13,16 @@ const inter = Inter({
   variable: "--font-inter"
 });
 
+const manrope = Manrope({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-manrope"
+});
+
 export const metadata: Metadata = {
-  title: "automotive-platform — Etapa 01 Fundação",
+  title: "AutoPlatform (provisório) — Plataforma Automotiva Inteligente",
   description:
-    "Plataforma Automotiva Inteligente (Brasil & Paraguai) — Diagnóstico da Fundação Tecnológica.",
+    "Plataforma Automotiva Inteligente (Brasil & Paraguai) — Etapa 02 Design System em cinza grafite e laranja.",
   manifest: "/manifest.webmanifest"
 };
 
@@ -32,10 +41,16 @@ export default async function RootLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={inter.variable}>
-      <body className="min-h-screen bg-[#121416] text-[#F4F5F7] antialiased">
+    <html lang={locale} className={`${inter.variable} ${manrope.variable}`}>
+      <body className="flex min-h-screen flex-col bg-[#121416] text-[#F4F5F7] antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          {children}
+          <FavoritesProvider>
+            <SiteHeader />
+            <main id="main-content" className="flex-1">
+              {children}
+            </main>
+            <SiteFooter />
+          </FavoritesProvider>
         </NextIntlClientProvider>
       </body>
     </html>

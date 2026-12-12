@@ -29,7 +29,7 @@ test.describe("Etapa 01 — Fundação Tecnológica E2E", () => {
     });
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/status", { waitUntil: "networkidle" });
 
     await expect(page.getByRole("heading", { name: "Plataforma Automotiva Inteligente" })).toBeVisible();
     await expect(page.getByText("Operacional")).toHaveCount(4);
@@ -57,7 +57,7 @@ test.describe("Etapa 01 — Fundação Tecnológica E2E", () => {
 
     // Alternar para es-PY e testar mobile
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByTestId("locale-es-PY").click();
+    await page.getByTestId("foundation-locale-es-PY").click();
     await expect(page.getByRole("heading", { name: "Plataforma Automotriz Inteligente" })).toBeVisible();
     await expect(page.getByText("Operativo")).toHaveCount(4);
 
@@ -67,7 +67,7 @@ test.describe("Etapa 01 — Fundação Tecnológica E2E", () => {
     });
 
     // Restaurar pt-BR
-    await page.getByTestId("locale-pt-BR").click();
+    await page.getByTestId("foundation-locale-pt-BR").click();
     await expect(page.getByRole("heading", { name: "Plataforma Automotiva Inteligente" })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);

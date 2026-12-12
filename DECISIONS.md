@@ -32,6 +32,11 @@
 - **Contexto:** O ambiente possui `Node.js v25.9.0` (Current). `eslint@10.17.0` gerou conflito de peer dependency com plugins do `eslint-config-next@16.5.1` (`eslint-plugin-import`, `eslint-plugin-jsx-a11y`, `eslint-plugin-react` exigem `eslint <= 9`).
 - **Decisão:** Manter `Node.js v25.9.0` (aprovado em todos os testes, builds e Playwright), fixar `eslint@9.39.5` em `apps/web`, configurar `allowBuilds` em `pnpm-workspace.yaml` para `pnpm@12.29.0` (`@parcel/watcher`, `@swc/core`, `esbuild`) e usar `vitest.workspace.ts` para `vitest@3.1.3`.
 
+### ADR-007 — Biblioteca UI, Contraste Laranja WCAG AA e Dados Sintéticos da Etapa 02
+- **Data:** 2026-12-12 | **Status:** Aprovado e validado na Etapa 02
+- **Contexto:** A Etapa 02 exige identidade escura cinza grafite/laranja acessível, ícones consistentes, gráficos no dashboard, responsividade desktop/mobile e zero números fictícios apresentados como reais.
+- **Decisão:** Adotar `lucide-react@1.90.0`, `clsx@2.1.1`, `tailwind-merge@3.7.3` e `recharts@3.11.3` (`react-is@19.3.1`). Como texto branco sobre `#FF6B00` possui contraste abaixo de 4.5:1 para texto normal, padronizar `#121416` (`--ap-accent-foreground`, razão `6.47:1`) em botões `#FF6B00` e disponibilizar `pickAccessibleForeground()` para personalização de Loja Própria. Todos os veículos e métricas usam selo explícito `Demo sintético`, imagens próprias sem marcas/placas em `apps/web/public/demo/`, e o Dashboard inclui alternância explícita para `Sem dados`.
+
 ---
 
 ## 2. Pendências Comerciais e Técnicas em Aberto (Não Decididas)

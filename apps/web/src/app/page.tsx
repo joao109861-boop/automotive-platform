@@ -1,9 +1,5 @@
-import { FoundationDashboard } from "@/components/foundation-dashboard";
-import { collectFoundationStatus } from "@/lib/foundation-status";
+import { HomeShowcase } from "@/components/home/home-showcase";
 
-export const dynamic = "force-dynamic";
-
-export default async function HomePage() {
-  const snapshot = await collectFoundationStatus();
-  return <FoundationDashboard snapshot={snapshot} />;
+export default function HomePage() {
+  return <HomeShowcase />;
 }

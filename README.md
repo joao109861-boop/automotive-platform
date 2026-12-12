@@ -2,7 +2,16 @@
 
 Ecossistema automotivo modular para **Brasil e Paraguai** (português `pt-BR` e espanhol `es-PY`, moedas `BRL`, `PYG` e `USD`), construído em monorepo privado com **Next.js**, **FastAPI**, **Turso/libSQL**, **Drizzle ORM/Kit** e **Better Auth**.
 
-> **Estado atual:** **Etapa 01 — Fundação Tecnológica** concluída localmente na branch `feature/etapa-01-fundacao`, aguardando aprovação expressa do proprietário para avançar à **Etapa 02 — Identidade Visual (Design System)**.
+> **Estado atual:** **Etapa 02 — Identidade Visual (Design System)** concluída localmente na branch `feature/etapa-02-design-system` (com Etapa 01 integrada em `develop`), aguardando aprovação expressa do proprietário para avançar à **Etapa 03 — Autenticação e Perfis**.
+
+### Rotas Disponíveis Localmente (`http://127.0.0.1:3000`)
+
+- `/` — Home panorâmica do Design System (dados sintéticos, busca, atalhos, filtros, favoritos)
+- `/design-system` — Biblioteca interativa de tokens WCAG AA, componentes e estados
+- `/layouts/dealer` — Template responsivo de Loja Própria (com seletor de cor WCAG)
+- `/layouts/pro` — Template de Vendedor Independente PRO (sem loja física simulada)
+- `/layouts/dashboard` — Template de Dashboard responsivo (`Recharts`, sidebar, toggle `Sem dados`)
+- `/status` — Diagnóstico técnico da Etapa 01 (Web, FastAPI, Drizzle+libSQL, Better Auth JWKS)
 
 ---
 

@@ -10,6 +10,13 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--ap-font-display);
+  }
+
   :focus-visible {
     outline: 2px solid var(--ap-accent-highlight);
     outline-offset: 2px;
