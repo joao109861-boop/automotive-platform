@@ -1,7 +1,8 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { migrate } from "drizzle-orm/libsql/migrator";
-import { createDatabaseBundle } from "./client";
+import { createDatabaseBundle, MONOREPO_ROOT } from "./client";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 export const MIGRATIONS_FOLDER = path.resolve(currentDir, "../migrations");
@@ -22,6 +23,19 @@ const isDirectExecution =
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isDirectExecution) {
+  if (!process.env.TURSO_DATABASE_URL?.trim()) {
+    const rootEnvPath = path.join(MONOREPO_ROOT, ".env");
+    if (fs.existsSync(rootEnvPath)) {
+      try {
+        (process as NodeJS.Process & { loadEnvFile?: (filePath?: string) => void }).loadEnvFile?.(
+          rootEnvPath
+        );
+      } catch {
+        // Ignora falha ao carregar .env opcional; ambiente explícito continua prevalecendo
+      }
+    }
+  }
+
   runMigrations()
     .then(() => {
       console.log("[database] Drizzle migrations applied successfully.");

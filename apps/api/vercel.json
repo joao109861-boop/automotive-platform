@@ -1,11 +1,3 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "uv sync --frozen",
-  "buildCommand": "echo 'FastAPI serverless entrypoint ready (app.main:app)'",
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "app/main.py"
-    }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json"
 }

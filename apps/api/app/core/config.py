@@ -6,7 +6,8 @@ from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-MONOREPO_ROOT = Path(__file__).resolve().parents[4]
+_THIS_FILE = Path(__file__).resolve()
+MONOREPO_ROOT = _THIS_FILE.parents[4] if len(_THIS_FILE.parents) > 4 else _THIS_FILE.parents[2]
 
 
 class Settings(BaseSettings):

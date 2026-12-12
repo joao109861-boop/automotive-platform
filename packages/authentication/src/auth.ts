@@ -140,6 +140,35 @@ export async function getSessionAndJwtFromHeaders(
   };
 }
 
+function normalizeOriginUrl(rawOrigin: string): string {
+  const trimmed = rawOrigin.trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+export function resolveTrustedOrigins(
+  baseURL: string,
+  rawTrustedOrigins?: string,
+  vercelUrl?: string
+): string[] {
+  const configuredList = (rawTrustedOrigins ?? process.env.AUTH_TRUSTED_ORIGINS ?? "")
+    .split(",")
+    .map(normalizeOriginUrl)
+    .filter(Boolean);
+  const rawVercel = (vercelUrl ?? process.env.VERCEL_URL ?? "").trim();
+  const normalizedVercel = rawVercel ? normalizeOriginUrl(rawVercel) : "";
+
+  return Array.from(
+    new Set([
+      normalizeOriginUrl(baseURL),
+      ...configuredList,
+      ...(normalizedVercel ? [normalizedVercel] : []),
+      "http://localhost:3000",
+      "http://127.0.0.1:3000"
+    ])
+  );
+}
+
 export async function createAuthInstance(
   options?: AuthConfigurationOptions
 ): Promise<AuthBundle> {
@@ -149,17 +178,21 @@ export async function createAuthInstance(
   });
 
   const { secret, isEphemeralDevFallback } = resolveBetterAuthSecret(options?.secret);
+  const vercelFallbackUrl = process.env.VERCEL_URL?.trim()
+    ? normalizeOriginUrl(process.env.VERCEL_URL)
+    : undefined;
   const baseURL =
-    options?.baseURL?.trim() || process.env.BETTER_AUTH_URL?.trim() || "http://localhost:3000";
+    options?.baseURL?.trim() ||
+    process.env.BETTER_AUTH_URL?.trim() ||
+    vercelFallbackUrl ||
+    "http://localhost:3000";
   const issuer = options?.issuer?.trim() || process.env.AUTH_ISSUER?.trim() || baseURL;
   const audience =
     options?.audience?.trim() ||
     process.env.AUTH_AUDIENCE?.trim() ||
     "automotive-platform-api";
 
-  const trustedOrigins = Array.from(
-    new Set([baseURL, "http://localhost:3000", "http://127.0.0.1:3000"])
-  );
+  const trustedOrigins = resolveTrustedOrigins(baseURL);
 
   const auth = betterAuth({
     secret,

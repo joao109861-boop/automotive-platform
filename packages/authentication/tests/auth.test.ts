@@ -8,7 +8,8 @@ import {
   createAuthInstance,
   getSandboxPasswordResetOutbox,
   getSessionAndJwtFromHeaders,
-  resolveBetterAuthSecret
+  resolveBetterAuthSecret,
+  resolveTrustedOrigins
 } from "../src/index";
 
 const tempDirs: string[] = [];
@@ -57,6 +58,20 @@ describe("@automotive-platform/authentication", () => {
         process.env.BETTER_AUTH_SECRET = prevSecret;
       }
     }
+  });
+
+  it("resolves trusted origins from AUTH_TRUSTED_ORIGINS and VERCEL_URL without duplicating protocols", () => {
+    const origins = resolveTrustedOrigins(
+      "https://web-preview.vercel.app/",
+      "https://web-custom.vercel.app, web-alt.vercel.app/",
+      "web-branch-123.vercel.app"
+    );
+    expect(origins).toContain("https://web-preview.vercel.app");
+    expect(origins).toContain("https://web-custom.vercel.app");
+    expect(origins).toContain("https://web-alt.vercel.app");
+    expect(origins).toContain("https://web-branch-123.vercel.app");
+    expect(origins).toContain("http://localhost:3000");
+    expect(origins).toContain("http://127.0.0.1:3000");
   });
 
   it("initializes Better Auth with Drizzle adapter and exposes JWKS endpoint", async () => {

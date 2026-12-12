@@ -4,6 +4,7 @@ export {
   getSandboxPasswordResetOutbox,
   getSessionAndJwtFromHeaders,
   resolveBetterAuthSecret,
+  resolveTrustedOrigins,
   type AuthBundle,
   type AuthConfigurationOptions,
   type AuthenticatedSessionJwt,

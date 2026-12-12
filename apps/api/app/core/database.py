@@ -44,12 +44,12 @@ def open_libsql_connection(settings: Settings) -> Any:
                 # Outro worker/thread pode estar inicializando WAL simultaneamente
                 pass
         conn.execute("PRAGMA synchronous = NORMAL")
+        conn.execute("PRAGMA busy_timeout = 5000")
     else:
         auth_token = settings.turso_auth_token.strip() or None
         conn = libsql.connect(target, auth_token=auth_token)
 
     conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
 
 
