@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
+## [0.3.0] — 2026-12-12 — Etapa 03: Autenticação, Organizações, Permissões e Perfis Exclusivos
+
+### Adicionado
+- Schema Drizzle incremental (`0001_mean_pet_avengers.sql`): `profiles`, `organizations`, `branches`, `roles`, `permissions`, `role_permissions`, `memberships`, `entitlements`, `user_consents` e `audit_logs`.
+- Better Auth estendido com `trustedOrigins`, reset de senha sandbox (`NOTIFICATIONS_TEST_MODE=true` + outbox em memória sem disparo externo) e `getSessionAndJwtFromHeaders`.
+- Módulo FastAPI `app/modules/identity` com cadastro progressivo, ativação de perfis (bloqueando auto-promoção a `admin`), isolamento multi-tenant IDOR (`403` + `audit_logs`), verificação condicional de loja física (`422` sem `commercial_address`), entitlements e revogação imediata via `session` (`require_active_user`).
+- Frontend Web: `/auth/login`, `/auth/register`, `/auth/forgot-password`, rotas BFF `/api/identity/*`, cabeçalho autenticado, Central da Conta `/app` e áreas exclusivas `/app/[area]` com bloqueio explícito `403`.
+- Testes: `apps/api/tests/test_identity_rbac.py`, `tests/integration/auth-jwks-fastapi.test.ts` (Better Auth real ↔ JWKS ↔ FastAPI) e `tests/e2e/auth-profiles.spec.ts` com 5 screenshots em `docs/evidence/etapa-03/`.
+
 ## [0.2.0] — 2026-12-12 — Etapa 02: Identidade Visual (Design System)
 
 ### Adicionado

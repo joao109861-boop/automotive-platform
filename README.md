@@ -2,15 +2,16 @@
 
 Ecossistema automotivo modular para **Brasil e Paraguai** (português `pt-BR` e espanhol `es-PY`, moedas `BRL`, `PYG` e `USD`), construído em monorepo privado com **Next.js**, **FastAPI**, **Turso/libSQL**, **Drizzle ORM/Kit** e **Better Auth**.
 
-> **Estado atual:** **Etapa 02 — Identidade Visual (Design System)** concluída localmente na branch `feature/etapa-02-design-system` (com Etapa 01 integrada em `develop`), aguardando aprovação expressa do proprietário para avançar à **Etapa 03 — Autenticação e Perfis**.
+> **Estado atual:** **Etapa 03 — Autenticação, Organizações, Permissões e Perfis Exclusivos** concluída localmente na branch `feature/etapa-03-auth-profiles` (com Etapas 01 e 02 integradas em `develop`), aguardando aprovação expressa do proprietário para avançar à **Etapa 04 — Vehicle Master**.
 
 ### Rotas Disponíveis Localmente (`http://127.0.0.1:3000`)
 
 - `/` — Home panorâmica do Design System (dados sintéticos, busca, atalhos, filtros, favoritos)
+- `/auth/register`, `/auth/login`, `/auth/forgot-password` — Cadastro progressivo, login Better Auth e reset sandbox
+- `/app` — Central multi-perfil, ativação progressiva, criação de organizações e filiais
+- `/app/[area]` — Áreas exclusivas (`buyer`, `private-seller`, `independent-pro`, `dealer`, `workshop`, `parts-supplier`, `insurance-broker`, `admin`) com guard `403` no servidor
 - `/design-system` — Biblioteca interativa de tokens WCAG AA, componentes e estados
-- `/layouts/dealer` — Template responsivo de Loja Própria (com seletor de cor WCAG)
-- `/layouts/pro` — Template de Vendedor Independente PRO (sem loja física simulada)
-- `/layouts/dashboard` — Template de Dashboard responsivo (`Recharts`, sidebar, toggle `Sem dados`)
+- `/layouts/dealer`, `/layouts/pro`, `/layouts/dashboard` — Templates responsivos
 - `/status` — Diagnóstico técnico da Etapa 01 (Web, FastAPI, Drizzle+libSQL, Better Auth JWKS)
 
 ---

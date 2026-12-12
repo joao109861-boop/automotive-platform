@@ -34,6 +34,10 @@ class Settings(BaseSettings):
         default="http://localhost:3000/api/auth/jwks",
         alias="AUTH_JWKS_URL",
     )
+    auth_require_active_session: bool = Field(
+        default=True,
+        alias="AUTH_REQUIRE_ACTIVE_SESSION",
+    )
 
     cors_origins_raw: str = Field(
         default="http://localhost:3000,http://127.0.0.1:3000",

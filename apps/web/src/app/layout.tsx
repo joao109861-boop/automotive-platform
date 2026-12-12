@@ -5,6 +5,7 @@ import { getLocale, getMessages } from "next-intl/server";
 import { FavoritesProvider } from "@/components/favorites-context";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { getServerAuthenticatedSession } from "@/lib/server-identity";
 import "./globals.css";
 
 const inter = Inter({
@@ -22,7 +23,7 @@ const manrope = Manrope({
 export const metadata: Metadata = {
   title: "AutoPlatform (provisório) — Plataforma Automotiva Inteligente",
   description:
-    "Plataforma Automotiva Inteligente (Brasil & Paraguai) — Etapa 02 Design System em cinza grafite e laranja.",
+    "Plataforma Automotiva Inteligente (Brasil & Paraguai) — Identidade Visual, Autenticação e Perfis Exclusivos.",
   manifest: "/manifest.webmanifest"
 };
 
@@ -40,12 +41,26 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
 
+  let initialUser: { id: string; name: string; email: string } | null = null;
+  try {
+    const session = await getServerAuthenticatedSession();
+    if (session?.user) {
+      initialUser = {
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email
+      };
+    }
+  } catch {
+    initialUser = null;
+  }
+
   return (
     <html lang={locale} className={`${inter.variable} ${manrope.variable}`}>
       <body className="flex min-h-screen flex-col bg-[#121416] text-[#F4F5F7] antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <FavoritesProvider>
-            <SiteHeader />
+            <SiteHeader initialUser={initialUser} />
             <main id="main-content" className="flex-1">
               {children}
             </main>

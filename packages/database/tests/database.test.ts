@@ -4,10 +4,17 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  branches,
   createDatabaseBundle,
+  entitlements,
   foundationProbeBatches,
   foundationProbeRecords,
-  runMigrations
+  memberships,
+  organizations,
+  profiles,
+  roles,
+  runMigrations,
+  user
 } from "../src/index";
 
 const tempDirs: string[] = [];
@@ -70,7 +77,6 @@ describe("@automotive-platform/database", () => {
       expect(rows[0]?.currencyCode).toBe("BRL");
       expect(rows[0]?.recordedAt).toBe(nowUtc);
 
-      // Foreign key constraint must reject orphan records
       await expect(
         db.insert(foundationProbeRecords).values({
           id: "33333333-3333-4333-8333-333333333333",
@@ -81,6 +87,114 @@ describe("@automotive-platform/database", () => {
           sourceWriter: "drizzle-ts"
         })
       ).rejects.toThrow();
+    } finally {
+      client.close();
+    }
+  });
+
+  it("enforces identity, multi-tenant organization, branch, membership, and entitlement constraints", async () => {
+    const dbUrl = makeTempDbUrl();
+    await runMigrations(dbUrl);
+
+    const { client, db } = await createDatabaseBundle({ url: dbUrl });
+    try {
+      const now = new Date();
+      const nowIso = now.toISOString();
+
+      await db.insert(user).values({
+        id: "user-1",
+        name: "Maria Silva",
+        email: "maria@example.com",
+        emailVerified: false,
+        createdAt: now,
+        updatedAt: now
+      });
+
+      await db.insert(roles).values({
+        id: "owner",
+        scope: "organization",
+        description: "Organization owner"
+      });
+
+      await db.insert(profiles).values({
+        id: "prof-1",
+        userId: "user-1",
+        profileType: "buyer",
+        status: "active",
+        displayName: "Maria Silva",
+        countryCode: "BR",
+        preferredLocale: "pt-BR",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      // Duplicate (user_id, profile_type) must fail
+      await expect(
+        db.insert(profiles).values({
+          id: "prof-dup",
+          userId: "user-1",
+          profileType: "buyer",
+          status: "active",
+          displayName: "Maria Dup",
+          countryCode: "BR",
+          preferredLocale: "pt-BR",
+          createdAt: nowIso,
+          updatedAt: nowIso
+        })
+      ).rejects.toThrow();
+
+      // Progressive org without legalName/taxId/commercialAddress
+      await db.insert(organizations).values({
+        id: "org-1",
+        slug: "loja-horizonte",
+        orgType: "dealer",
+        name: "Loja Horizonte",
+        countryCode: "BR",
+        verificationStatus: "unverified",
+        createdByUserId: "user-1",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(branches).values({
+        id: "branch-1",
+        organizationId: "org-1",
+        name: "Matriz Curitiba",
+        countryCode: "BR",
+        city: "Curitiba",
+        isHeadquarters: true,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(memberships).values({
+        id: "mem-1",
+        organizationId: "org-1",
+        userId: "user-1",
+        roleId: "owner",
+        branchId: "branch-1",
+        status: "active",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(entitlements).values({
+        id: "ent-1",
+        subjectType: "organization",
+        subjectId: "org-1",
+        moduleKey: "dealer_showroom",
+        status: "sandbox",
+        source: "sandbox_plan",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      const orgMembers = await db
+        .select()
+        .from(memberships)
+        .where(eq(memberships.organizationId, "org-1"));
+      expect(orgMembers).toHaveLength(1);
+      expect(orgMembers[0]?.roleId).toBe("owner");
     } finally {
       client.close();
     }

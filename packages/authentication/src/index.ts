@@ -1,8 +1,13 @@
 export {
+  clearSandboxPasswordResetOutbox,
   createAuthInstance,
+  getSandboxPasswordResetOutbox,
+  getSessionAndJwtFromHeaders,
   resolveBetterAuthSecret,
   type AuthBundle,
   type AuthConfigurationOptions,
-  type BetterAuthInstance
+  type AuthenticatedSessionJwt,
+  type BetterAuthInstance,
+  type SandboxPasswordResetEntry
 } from "./auth";
 export { createPlatformAuthClient } from "./client";

@@ -37,6 +37,11 @@
 - **Contexto:** A Etapa 02 exige identidade escura cinza grafite/laranja acessível, ícones consistentes, gráficos no dashboard, responsividade desktop/mobile e zero números fictícios apresentados como reais.
 - **Decisão:** Adotar `lucide-react@1.90.0`, `clsx@2.1.1`, `tailwind-merge@3.7.3` e `recharts@3.11.3` (`react-is@19.3.1`). Como texto branco sobre `#FF6B00` possui contraste abaixo de 4.5:1 para texto normal, padronizar `#121416` (`--ap-accent-foreground`, razão `6.47:1`) em botões `#FF6B00` e disponibilizar `pickAccessibleForeground()` para personalização de Loja Própria. Todos os veículos e métricas usam selo explícito `Demo sintético`, imagens próprias sem marcas/placas em `apps/web/public/demo/`, e o Dashboard inclui alternância explícita para `Sem dados`.
 
+### ADR-008 — BFF Autenticado no Next.js, Revogação via `session` e Isolamento Multi-Tenant (Etapa 03)
+- **Data:** 2026-12-12 | **Status:** Aprovado e validado na Etapa 03
+- **Contexto:** O frontend precisa consumir rotas protegidas do FastAPI sem expor JWT em `localStorage`, garantindo revogação imediata no logout e isolamento estrito entre organizações.
+- **Decisão:** Adotar rotas BFF no Next.js (`/api/identity/*`) e Server Components usando `getSessionAndJwtFromHeaders`, que lê o cookie `HttpOnly` do Better Auth no servidor e emite JWT EdDSA curto encaminhado via `Authorization: Bearer`. No FastAPI, `require_active_user` valida o JWT via JWKS e confirma sessão ativa na tabela `session` (`401 session_revoked` pós-logout). Regras de negócio, papéis e entitlements são sempre consultados no banco (nunca aceitos de headers/payload do cliente). Em `APP_ENV=test` + `NOTIFICATIONS_TEST_MODE=true`, `sendResetPassword` grava em outbox sandbox em memória mesmo sob `next start` (`NODE_ENV=production`).
+
 ---
 
 ## 2. Pendências Comerciais e Técnicas em Aberto (Não Decididas)

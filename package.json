@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@automotive-platform/api-client": "workspace:*",
+    "@automotive-platform/authentication": "workspace:*",
     "@automotive-platform/database": "workspace:*",
     "@playwright/test": "1.52.0",
     "@types/node": "22.15.3",

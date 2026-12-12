@@ -20,8 +20,26 @@
 | `POST /api/v1/foundation/rollback-probe` | Pública (Etapa 01 local) | Executa inserção + `rollback()` e confirma 0 linhas persistidas |
 | `GET /api/v1/auth/jwks-check` | Bearer JWT (JWKS) | Valida assinatura, `alg` permitido (`EdDSA`/`RS256`/`ES256`), `exp`, `iss`, `aud` e `sub` |
 
-## 3. Endpoints Next.js (App Router)
+## 3. Endpoints de Identidade, Organizações e Áreas Exclusivas (Etapa 03)
+
+Todos os endpoints abaixo exigem `Authorization: Bearer <JWT>` validado via JWKS + sessão ativa no banco:
+
+| Método e Rota | Finalidade |
+|---|---|
+| `GET /api/v1/identity/me` | Retorna usuário, perfis ativos (provisionando `buyer` inicial), organizações, entitlements e consentimentos |
+| `POST /api/v1/identity/profiles` | Ativação progressiva de perfis (`admin` bloqueado com `403`) |
+| `POST /api/v1/identity/consents` | Registro de consentimentos LGPD / Paraguai |
+| `POST /api/v1/organizations` | Cria organização (`verificationStatus="unverified"`) e vincula criador como `owner` |
+| `GET/PATCH /api/v1/organizations/{org_id}` | Leitura e atualização isoladas por tenant (`403` para não-membros) |
+| `GET/POST /api/v1/organizations/{org_id}/branches` | Filiais isoladas por tenant |
+| `GET/POST /api/v1/organizations/{org_id}/members` | Membros da organização (`owner` para adicionar) |
+| `GET /api/v1/areas/{profile_type}/summary` | Valida perfil + entitlement da área exclusiva (`403` se ausente) |
+| `GET /api/v1/admin/organizations` | Listagem administrativa (exige perfil `admin`) |
+| `POST /api/v1/admin/organizations/{org_id}/verification` | Verificação de loja (`422` se `dealer` sem `commercial_address`) |
+
+## 4. Endpoints Next.js (App Router + BFF)
 
 - `GET /api/health`: diagnóstico agregado de Web, FastAPI, Drizzle/libSQL e Better Auth JWKS.
-- `GET/POST /api/auth/[...all]`: handler oficial do Better Auth (inclui `GET /api/auth/jwks`).
+- `GET/POST /api/auth/[...all]`: handler oficial do Better Auth (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, `token`, `request-password-reset`, `jwks`).
+- `GET/POST/PATCH /api/identity/*`: BFF autenticado que lê cookie `HttpOnly` no servidor, emite JWT curto e repassa ao FastAPI.
 - `POST /api/locale`: valida e grava cookie `ap_locale` (`pt-BR` ou `es-PY`).

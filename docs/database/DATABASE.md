@@ -3,6 +3,9 @@
 ## 1. Política Única de Schema e Migrations
 
 - **Fonte única de DDL:** `packages/database` (`drizzle-orm@0.45.4` + `drizzle-kit@0.31.11`).
+- **Migrations aplicadas:**
+  - `0000_hot_boomer.sql` (Etapa 01: `user`, `session`, `account`, `verification`, `jwks`, `foundation_probe_batches`, `foundation_probe_records`).
+  - `0001_mean_pet_avengers.sql` (Etapa 03: `profiles`, `organizations`, `branches`, `roles`, `permissions`, `role_permissions`, `memberships`, `entitlements`, `user_consents`, `audit_logs`).
 - **Proibição:** não introduzir Alembic ou segundo gerenciador de migrations no Python.
 - **Execução controlada:** migrations são aplicadas explicitamente via `pnpm db:migrate` (`packages/database/src/migrate.ts`), nunca por request HTTP.
 - **Acesso:** o frontend Web **não** consulta tabelas de domínio diretamente no Turso; Better Auth gerencia suas tabelas de identidade (`user`, `session`, `account`, `verification`, `jwks`) e o FastAPI gerencia dados de domínio através de repositórios parametrizados.

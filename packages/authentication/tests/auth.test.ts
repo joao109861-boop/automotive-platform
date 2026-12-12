@@ -3,7 +3,13 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runMigrations } from "@automotive-platform/database";
-import { createAuthInstance, resolveBetterAuthSecret } from "../src/index";
+import {
+  clearSandboxPasswordResetOutbox,
+  createAuthInstance,
+  getSandboxPasswordResetOutbox,
+  getSessionAndJwtFromHeaders,
+  resolveBetterAuthSecret
+} from "../src/index";
 
 const tempDirs: string[] = [];
 
@@ -13,7 +19,18 @@ function makeTempDbUrl(): string {
   return `file:${path.join(dir, "auth-test.db").replace(/\\/g, "/")}`;
 }
 
+function extractCookieHeader(res: Response): string {
+  const setCookie = res.headers.get("set-cookie");
+  if (!setCookie) return "";
+  return setCookie
+    .split(/,(?=\s*[a-zA-Z0-9_.-]+=)/)
+    .map((part) => part.split(";")[0]?.trim())
+    .filter(Boolean)
+    .join("; ");
+}
+
 afterEach(() => {
+  clearSandboxPasswordResetOutbox();
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
     if (dir && fs.existsSync(dir)) {
@@ -59,6 +76,85 @@ describe("@automotive-platform/authentication", () => {
       const body = (await response.json()) as { keys?: Array<{ kid?: string; kty?: string }> };
       expect(Array.isArray(body.keys)).toBe(true);
       expect(body.keys!.length).toBeGreaterThanOrEqual(1);
+    } finally {
+      bundle.client.close();
+    }
+  });
+
+  it("supports sign-up, JWT minting, sandbox password reset, and session revocation on sign-out", async () => {
+    const dbUrl = makeTempDbUrl();
+    await runMigrations(dbUrl);
+
+    const { auth, bundle, baseURL } = await createAuthInstance({
+      databaseUrl: dbUrl,
+      secret: "test-only-better-auth-secret-32-chars-min",
+      baseURL: "http://127.0.0.1:3000"
+    });
+
+    try {
+      const signUpRes = await auth.handler(
+        new Request(`${baseURL}/api/auth/sign-up/email`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: baseURL
+          },
+          body: JSON.stringify({
+            name: "Ana Souza",
+            email: "ana@example.com",
+            password: "Password123!"
+          })
+        })
+      );
+      expect(signUpRes.status).toBe(200);
+      const cookieHeader = extractCookieHeader(signUpRes);
+      expect(cookieHeader).toContain("better-auth.session_token");
+
+      const sessionJwt = await getSessionAndJwtFromHeaders(
+        auth,
+        baseURL,
+        new Headers({ cookie: cookieHeader })
+      );
+      expect(sessionJwt).not.toBeNull();
+      expect(sessionJwt!.user.email).toBe("ana@example.com");
+      expect(sessionJwt!.token.split(".")).toHaveLength(3);
+
+      // Sandbox password reset request must not call external email provider
+      const resetRes = await auth.handler(
+        new Request(`${baseURL}/api/auth/request-password-reset`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: baseURL
+          },
+          body: JSON.stringify({
+            email: "ana@example.com",
+            redirectTo: `${baseURL}/auth/login`
+          })
+        })
+      );
+      expect(resetRes.status).toBe(200);
+      expect(getSandboxPasswordResetOutbox()).toHaveLength(1);
+      expect(getSandboxPasswordResetOutbox()[0]?.tokenIssued).toBe(true);
+
+      // Sign out revokes session
+      const signOutRes = await auth.handler(
+        new Request(`${baseURL}/api/auth/sign-out`, {
+          method: "POST",
+          headers: {
+            cookie: cookieHeader,
+            origin: baseURL
+          }
+        })
+      );
+      expect(signOutRes.status).toBe(200);
+
+      const afterLogout = await getSessionAndJwtFromHeaders(
+        auth,
+        baseURL,
+        new Headers({ cookie: cookieHeader })
+      );
+      expect(afterLogout).toBeNull();
     } finally {
       bundle.client.close();
     }

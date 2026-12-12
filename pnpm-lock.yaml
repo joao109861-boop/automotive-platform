@@ -188,6 +188,9 @@ importers:
       '@automotive-platform/api-client':
         specifier: workspace:*
         version: link:packages/api-client
+      '@automotive-platform/authentication':
+        specifier: workspace:*
+        version: link:packages/authentication
       '@automotive-platform/database':
         specifier: workspace:*
         version: link:packages/database

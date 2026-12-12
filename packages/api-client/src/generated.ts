@@ -4,6 +4,179 @@
  */
 
 export interface paths {
+    "/api/v1/identity/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get My Identity */
+        get: operations["get_my_identity_api_v1_identity_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identity/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate Profile */
+        post: operations["activate_profile_api_v1_identity_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/identity/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Consent */
+        post: operations["record_consent_api_v1_identity_consents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Organization */
+        post: operations["create_organization_api_v1_organizations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Organization */
+        get: operations["get_organization_api_v1_organizations__org_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Organization */
+        patch: operations["update_organization_api_v1_organizations__org_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Branches */
+        get: operations["list_branches_api_v1_organizations__org_id__branches_get"];
+        put?: never;
+        /** Create Branch */
+        post: operations["create_branch_api_v1_organizations__org_id__branches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Members */
+        get: operations["list_members_api_v1_organizations__org_id__members_get"];
+        put?: never;
+        /** Add Member */
+        post: operations["add_member_api_v1_organizations__org_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/areas/{profile_type}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Area Summary */
+        get: operations["get_area_summary_api_v1_areas__profile_type__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin List Organizations */
+        get: operations["admin_list_organizations_api_v1_admin_organizations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organizations/{org_id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Verify Organization */
+        post: operations["admin_verify_organization_api_v1_admin_organizations__org_id__verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -127,6 +300,108 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AreaSummaryResponse */
+        AreaSummaryResponse: {
+            /**
+             * Profiletype
+             * @enum {string}
+             */
+            profileType: "buyer" | "private_seller" | "independent_pro" | "dealer" | "workshop" | "parts_supplier" | "insurance_broker" | "admin";
+            profile: components["schemas"]["ProfileRead"];
+            /** Requiredmodule */
+            requiredModule: string;
+            /** Entitlementstatus */
+            entitlementStatus: string;
+            /** Allowedpermissions */
+            allowedPermissions: string[];
+            /** Organizations */
+            organizations?: components["schemas"]["OrganizationRead"][];
+            /** Branches */
+            branches?: components["schemas"]["BranchRead"][];
+        };
+        /** BranchCreateRequest */
+        BranchCreateRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Countrycode
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /** City */
+            city: string;
+            /** Commercialaddress */
+            commercialAddress?: string | null;
+            /**
+             * Isheadquarters
+             * @default false
+             */
+            isHeadquarters: boolean;
+        };
+        /** BranchRead */
+        BranchRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string;
+            /** Name */
+            name: string;
+            /**
+             * Countrycode
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /** City */
+            city: string;
+            /** Commercialaddress */
+            commercialAddress?: string | null;
+            /** Isheadquarters */
+            isHeadquarters: boolean;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** ConsentCreateRequest */
+        ConsentCreateRequest: {
+            /**
+             * Consenttype
+             * @enum {string}
+             */
+            consentType: "terms_of_use" | "privacy_policy" | "marketing_email" | "whatsapp_notifications";
+            /** Granted */
+            granted: boolean;
+            /**
+             * Policyversion
+             * @default 2026-12-v1
+             */
+            policyVersion: string;
+            /**
+             * Countrycode
+             * @default BR
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+        };
+        /** ConsentRead */
+        ConsentRead: {
+            /** Id */
+            id: string;
+            /**
+             * Consenttype
+             * @enum {string}
+             */
+            consentType: "terms_of_use" | "privacy_policy" | "marketing_email" | "whatsapp_notifications";
+            /** Granted */
+            granted: boolean;
+            /** Policyversion */
+            policyVersion: string;
+            /**
+             * Countrycode
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /** Recordedat */
+            recordedAt: string;
+        };
         /** DatabaseHealthResponse */
         DatabaseHealthResponse: {
             /**
@@ -147,6 +422,26 @@ export interface components {
             probeTablesFound: string[];
             /** Timestamputc */
             timestampUtc: string;
+        };
+        /** EntitlementRead */
+        EntitlementRead: {
+            /** Id */
+            id: string;
+            /**
+             * Subjecttype
+             * @enum {string}
+             */
+            subjectType: "user" | "organization";
+            /** Subjectid */
+            subjectId: string;
+            /** Modulekey */
+            moduleKey: string;
+            /** Status */
+            status: string;
+            /** Source */
+            source: string;
+            /** Expiresat */
+            expiresAt?: string | null;
         };
         /** FoundationBatchCreate */
         FoundationBatchCreate: {
@@ -248,6 +543,18 @@ export interface components {
             databaseMode: "local-libsql" | "remote-turso";
             flags: components["schemas"]["OperationalFlags"];
         };
+        /** IdentityMeResponse */
+        IdentityMeResponse: {
+            user: components["schemas"]["UserSummaryRead"];
+            /** Profiles */
+            profiles: components["schemas"]["ProfileRead"][];
+            /** Organizations */
+            organizations: components["schemas"]["OrganizationRead"][];
+            /** Entitlements */
+            entitlements: components["schemas"]["EntitlementRead"][];
+            /** Consents */
+            consents: components["schemas"]["ConsentRead"][];
+        };
         /** JwksCheckResponse */
         JwksCheckResponse: {
             /** Authenticated */
@@ -259,6 +566,38 @@ export interface components {
             /** Audience */
             audience: string | string[];
         };
+        /** MemberAddRequest */
+        MemberAddRequest: {
+            /** Email */
+            email: string;
+            /**
+             * Roleid
+             * @default member
+             * @enum {string}
+             */
+            roleId: "owner" | "manager" | "member";
+            /** Branchid */
+            branchId?: string | null;
+        };
+        /** MemberRead */
+        MemberRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string;
+            /** Userid */
+            userId: string;
+            /** Username */
+            userName: string;
+            /** Useremail */
+            userEmail: string;
+            /** Roleid */
+            roleId: string;
+            /** Branchid */
+            branchId?: string | null;
+            /** Status */
+            status: string;
+        };
         /** OperationalFlags */
         OperationalFlags: {
             /** Aipaidcallsenabled */
@@ -268,12 +607,160 @@ export interface components {
             /** Paymentstestmode */
             paymentsTestMode: boolean;
         };
+        /** OrganizationCreateRequest */
+        OrganizationCreateRequest: {
+            /**
+             * Orgtype
+             * @enum {string}
+             */
+            orgType: "dealer" | "workshop" | "parts_supplier" | "insurance_broker";
+            /** Name */
+            name: string;
+            /**
+             * Countrycode
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /** Legalname */
+            legalName?: string | null;
+            /** Taxid */
+            taxId?: string | null;
+            /** Commercialaddress */
+            commercialAddress?: string | null;
+            /** Responsiblename */
+            responsibleName?: string | null;
+        };
+        /** OrganizationRead */
+        OrganizationRead: {
+            /** Id */
+            id: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Orgtype
+             * @enum {string}
+             */
+            orgType: "dealer" | "workshop" | "parts_supplier" | "insurance_broker";
+            /** Name */
+            name: string;
+            /** Legalname */
+            legalName?: string | null;
+            /** Taxid */
+            taxId?: string | null;
+            /**
+             * Countrycode
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /**
+             * Verificationstatus
+             * @enum {string}
+             */
+            verificationStatus: "unverified" | "pending_review" | "verified" | "rejected";
+            /** Commercialaddress */
+            commercialAddress?: string | null;
+            /** Responsiblename */
+            responsibleName?: string | null;
+            /** Myrole */
+            myRole?: ("owner" | "manager" | "member") | null;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** OrganizationUpdateRequest */
+        OrganizationUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Legalname */
+            legalName?: string | null;
+            /** Taxid */
+            taxId?: string | null;
+            /** Commercialaddress */
+            commercialAddress?: string | null;
+            /** Responsiblename */
+            responsibleName?: string | null;
+        };
+        /** OrganizationVerificationRequest */
+        OrganizationVerificationRequest: {
+            /**
+             * Verificationstatus
+             * @enum {string}
+             */
+            verificationStatus: "verified" | "rejected" | "pending_review";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** ProfileActivateRequest */
+        ProfileActivateRequest: {
+            /** Profiletype */
+            profileType: string;
+            /** Displayname */
+            displayName?: string | null;
+            /**
+             * Countrycode
+             * @default BR
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /**
+             * Preferredlocale
+             * @default pt-BR
+             * @enum {string}
+             */
+            preferredLocale: "pt-BR" | "es-PY";
+            /** Regionlabel */
+            regionLabel?: string | null;
+            /** Specialties */
+            specialties?: string[];
+        };
+        /** ProfileRead */
+        ProfileRead: {
+            /** Id */
+            id: string;
+            /** Userid */
+            userId: string;
+            /**
+             * Profiletype
+             * @enum {string}
+             */
+            profileType: "buyer" | "private_seller" | "independent_pro" | "dealer" | "workshop" | "parts_supplier" | "insurance_broker" | "admin";
+            /** Status */
+            status: string;
+            /** Displayname */
+            displayName: string;
+            /**
+             * Countrycode
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /**
+             * Preferredlocale
+             * @enum {string}
+             */
+            preferredLocale: "pt-BR" | "es-PY";
+            /** Regionlabel */
+            regionLabel?: string | null;
+            /** Specialties */
+            specialties?: string[];
+            /** Createdat */
+            createdAt: string;
+        };
         /** RollbackProbeResult */
         RollbackProbeResult: {
             /** Rolledback */
             rolledBack: boolean;
             /** Persistedrowsafterrollback */
             persistedRowsAfterRollback: number;
+        };
+        /** UserSummaryRead */
+        UserSummaryRead: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Emailverified */
+            emailVerified: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -297,6 +784,409 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_my_identity_api_v1_identity_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityMeResponse"];
+                };
+            };
+        };
+    };
+    activate_profile_api_v1_identity_profiles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileActivateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_consent_api_v1_identity_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_organization_api_v1_organizations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_organization_api_v1_organizations__org_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_organization_api_v1_organizations__org_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_branches_api_v1_organizations__org_id__branches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_branch_api_v1_organizations__org_id__branches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_members_api_v1_organizations__org_id__members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_member_api_v1_organizations__org_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberAddRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_area_summary_api_v1_areas__profile_type__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_type: "buyer" | "private_seller" | "independent_pro" | "dealer" | "workshop" | "parts_supplier" | "insurance_broker" | "admin";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_organizations_api_v1_admin_organizations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationRead"][];
+                };
+            };
+        };
+    };
+    admin_verify_organization_api_v1_admin_organizations__org_id__verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_health_api_v1_health_get: {
         parameters: {
             query?: never;

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_connection
 from app.core.security import AuthenticatedSubject, require_authenticated_subject
+from app.modules.identity.router import router as identity_router
 from app.repositories.foundation_probe_repository import (
     ForeignKeyViolationError,
     FoundationProbeRepository,
@@ -24,6 +25,7 @@ from app.schemas.foundation import (
 from app.schemas.health import DatabaseHealthResponse, HealthResponse, OperationalFlags
 
 router = APIRouter(prefix="/api/v1", tags=["foundation"])
+router.include_router(identity_router)
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 AuthSubjectDep = Annotated[AuthenticatedSubject, Depends(require_authenticated_subject)]
 

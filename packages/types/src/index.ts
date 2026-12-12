@@ -2,6 +2,30 @@ export type CountryCode = "BR" | "PY";
 export type CurrencyCode = "BRL" | "PYG" | "USD";
 export type SupportedLocale = "pt-BR" | "es-PY";
 
+export type ProfileType =
+  | "buyer"
+  | "private_seller"
+  | "independent_pro"
+  | "dealer"
+  | "workshop"
+  | "parts_supplier"
+  | "insurance_broker"
+  | "admin";
+
+export type OrganizationType =
+  | "dealer"
+  | "workshop"
+  | "parts_supplier"
+  | "insurance_broker";
+
+export type OrganizationVerificationStatus =
+  | "unverified"
+  | "pending_review"
+  | "verified"
+  | "rejected";
+
+export type MembershipRoleId = "owner" | "manager" | "member";
+
 /**
  * Monetary amounts are always stored in integer minor units of the original currency
  * (e.g., centavos for BRL/USD, guaraníes for PYG), preserving original currency and optional FX quote.

@@ -19,6 +19,10 @@ export default defineConfig({
       env: {
         APP_ENV: "test",
         TURSO_DATABASE_URL: "file:./.local/dev.db",
+        AUTH_ISSUER: "http://127.0.0.1:3000",
+        AUTH_AUDIENCE: "automotive-platform-api",
+        AUTH_JWKS_URL: "http://127.0.0.1:3000/api/auth/jwks",
+        AUTH_REQUIRE_ACTIVE_SESSION: "true",
         AI_PAID_CALLS_ENABLED: "false",
         NOTIFICATIONS_TEST_MODE: "true",
         PAYMENTS_TEST_MODE: "true"
@@ -35,7 +39,11 @@ export default defineConfig({
         API_BASE_URL: "http://127.0.0.1:8000",
         NEXT_PUBLIC_API_BASE_URL: "http://127.0.0.1:8000",
         BETTER_AUTH_URL: "http://127.0.0.1:3000",
-        BETTER_AUTH_SECRET: "playwright-e2e-test-secret-minimum-32-chars"
+        AUTH_ISSUER: "http://127.0.0.1:3000",
+        AUTH_AUDIENCE: "automotive-platform-api",
+        AUTH_JWKS_URL: "http://127.0.0.1:3000/api/auth/jwks",
+        BETTER_AUTH_SECRET: "playwright-e2e-test-secret-minimum-32-chars",
+        NOTIFICATIONS_TEST_MODE: "true"
       }
     }
   ]

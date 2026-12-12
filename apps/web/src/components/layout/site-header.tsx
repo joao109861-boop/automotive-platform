@@ -3,18 +3,23 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Heart, Menu, User } from "lucide-react";
+import { Heart, LogIn, LogOut, Menu, Shield, UserPlus } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { SupportedLocale } from "@automotive-platform/types";
 import { SYNTHETIC_DEMO_VEHICLES } from "@/data/demo-showcase";
 import { formatMinorCurrency } from "@/lib/format";
 import { useFavorites } from "@/components/favorites-context";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Drawer } from "@/components/ui/drawer";
 
-export function SiteHeader() {
+export interface HeaderUserSummary {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | null }) {
   const tCommon = useTranslations("common");
   const tNav = useTranslations("nav");
   const locale = useLocale() as SupportedLocale;
@@ -25,7 +30,7 @@ export function SiteHeader() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const navItems = [
     { href: "/", label: tNav("home") },
@@ -47,6 +52,21 @@ export function SiteHeader() {
     });
   }
 
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/sign-out", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      router.push("/");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   const favoriteVehicles = SYNTHETIC_DEMO_VEHICLES.filter((v) => favoriteIds.includes(v.id));
 
   return (
@@ -58,7 +78,7 @@ export function SiteHeader() {
         {tCommon("skipToContent")}
       </a>
 
-      <header className="z-40 border-b border-[#363B42] bg-[#1C1F23]/95 backdrop-blur-sm lg:sticky lg:top-0">
+      <header className="z-40 border-b border-[#363B42] bg-[#1C1F23]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -100,7 +120,7 @@ export function SiteHeader() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] ${
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] ${
                     active
                       ? "bg-[#282C31] text-[#FF9140]"
                       : "text-[#969DA6] hover:bg-[#282C31]/60 hover:text-[#F4F5F7]"
@@ -148,21 +168,53 @@ export function SiteHeader() {
               data-testid="header-favorites-btn"
               iconLeft={<Heart className="h-3.5 w-3.5 text-[#FF9140]" aria-hidden="true" />}
             >
-              <span className="hidden sm:inline">{tCommon("favorites")}</span>
+              <span className="hidden xl:inline">{tCommon("favorites")}</span>
               <span className="rounded bg-[#121416] px-1.5 py-0.5 text-[11px] font-bold text-[#F4F5F7] tabular-nums">
                 {favoriteIds.length}
               </span>
             </Button>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setAccountOpen(true)}
-              data-testid="header-account-btn"
-              iconLeft={<User className="h-3.5 w-3.5" aria-hidden="true" />}
-            >
-              <span className="hidden sm:inline">{tCommon("account")}</span>
-            </Button>
+            {initialUser ? (
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/app"
+                  data-testid="header-my-account-link"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#FF6B00]/40 bg-[#282C31] px-2.5 text-xs font-semibold text-[#FF9140] hover:border-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                >
+                  <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="max-w-[96px] truncate">{initialUser.name}</span>
+                </Link>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  loading={signingOut}
+                  onClick={handleSignOut}
+                  data-testid="header-signout-btn"
+                  iconLeft={<LogOut className="h-3.5 w-3.5" aria-hidden="true" />}
+                >
+                  <span className="hidden sm:inline">{tCommon("signOut")}</span>
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/auth/login"
+                  data-testid="header-login-link"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#454C55] px-2.5 text-xs font-medium text-[#F4F5F7] hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                >
+                  <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">{tCommon("signIn")}</span>
+                </Link>
+                <Link
+                  href="/auth/register"
+                  data-testid="header-register-link"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#FF6B00] px-2.5 text-xs font-semibold text-[#121416] hover:bg-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                >
+                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">{tCommon("register")}</span>
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -192,6 +244,32 @@ export function SiteHeader() {
                 </Link>
               );
             })}
+            {initialUser ? (
+              <Link
+                href="/app"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg bg-[#282C31] px-3 py-2 text-sm font-semibold text-[#FF9140]"
+              >
+                {tCommon("myArea")}
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/auth/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-lg bg-[#282C31] px-3 py-2 text-sm font-medium text-[#F4F5F7]"
+                >
+                  {tCommon("signIn")}
+                </Link>
+                <Link
+                  href="/auth/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-lg bg-[#FF6B00] px-3 py-2 text-sm font-semibold text-[#121416]"
+                >
+                  {tCommon("register")}
+                </Link>
+              </>
+            )}
           </nav>
 
           <div className="border-t border-[#363B42] pt-4">
@@ -244,23 +322,6 @@ export function SiteHeader() {
             ))}
           </ul>
         )}
-      </Dialog>
-
-      <Dialog
-        open={accountOpen}
-        onClose={() => setAccountOpen(false)}
-        title={tCommon("accountModalTitle")}
-        closeLabel={tCommon("close")}
-      >
-        <div className="space-y-4">
-          <Badge variant="accent">Etapa 03</Badge>
-          <p className="text-sm text-[#969DA6]">{tCommon("accountModalBody")}</p>
-          <div className="flex justify-end">
-            <Button variant="primary" size="sm" onClick={() => setAccountOpen(false)}>
-              {tCommon("close")}
-            </Button>
-          </div>
-        </div>
       </Dialog>
     </>
   );

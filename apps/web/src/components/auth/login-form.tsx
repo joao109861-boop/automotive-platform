@@ -1,0 +1,109 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useState, type FormEvent } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+
+export function LoginForm() {
+  const tAuth = useTranslations("auth");
+  const router = useRouter();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/sign-in/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password })
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { message?: string } | null;
+        setErrorMsg(body?.message || tAuth("genericError"));
+        return;
+      }
+      router.push("/app");
+      router.refresh();
+    } catch {
+      setErrorMsg(tAuth("genericError"));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
+      <Card>
+        <CardHeader>
+          <Badge variant="accent" className="w-fit">
+            {tAuth("loginBadge")}
+          </Badge>
+          <CardTitle className="mt-2 text-xl">{tAuth("loginTitle")}</CardTitle>
+          <CardDescription>{tAuth("loginSubtitle")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
+              label={tAuth("emailLabel")}
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              data-testid="login-email-input"
+            />
+            <Input
+              label={tAuth("passwordLabel")}
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              data-testid="login-password-input"
+            />
+
+            {errorMsg ? (
+              <p
+                role="alert"
+                data-testid="login-error"
+                className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs text-rose-300"
+              >
+                {errorMsg}
+              </p>
+            ) : null}
+
+            <Button
+              type="submit"
+              variant="primary"
+              className="w-full"
+              loading={loading}
+              data-testid="login-submit-btn"
+            >
+              {tAuth("submitLogin")}
+            </Button>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-[#969DA6]">
+              <Link href="/auth/forgot-password" className="hover:text-[#FF9140]">
+                {tAuth("forgotLink")}
+              </Link>
+              <Link href="/auth/register" className="text-[#FF9140] hover:underline">
+                {tAuth("noAccountLink")}
+              </Link>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 """Validação stateless de JWT via JWKS emitido pelo Better Auth (Node.js)."""
 
+import time
 from dataclasses import dataclass
 from typing import Annotated, Any
 
@@ -9,6 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import InvalidTokenError, PyJWK, PyJWKClient
 
 from app.core.config import Settings, get_settings
+from app.core.database import get_db_connection
 
 ALLOWED_JWT_ALGORITHMS = ["EdDSA", "RS256", "ES256"]
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -112,3 +114,52 @@ def require_authenticated_subject(
                 "message": "Unable to fetch JWKS keys from auth service",
             },
         ) from exc
+
+
+@dataclass(frozen=True)
+class ActiveUserContext:
+    user_id: str
+    name: str
+    email: str
+    email_verified: bool
+    subject: AuthenticatedSubject
+
+
+def require_active_user(
+    subject: Annotated[AuthenticatedSubject, Depends(require_authenticated_subject)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> ActiveUserContext:
+    """Valida usuário existente e sessão Better Auth ativa (garantindo revogação pós-logout)."""
+    with get_db_connection(settings) as conn:
+        user_row = conn.execute(
+            "SELECT id, name, email, email_verified FROM user WHERE id = ?",
+            (subject.subject,),
+        ).fetchone()
+        if user_row is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "user_not_found", "message": "Authenticated user no longer exists"},
+            )
+
+        if settings.auth_require_active_session:
+            now_ms = int(time.time() * 1000)
+            active_session = conn.execute(
+                "SELECT id FROM session WHERE user_id = ? AND expires_at > ? LIMIT 1",
+                (subject.subject, now_ms),
+            ).fetchone()
+            if active_session is None:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail={
+                        "code": "session_revoked",
+                        "message": "No active session found for token subject",
+                    },
+                )
+
+    return ActiveUserContext(
+        user_id=str(user_row[0]),
+        name=str(user_row[1]),
+        email=str(user_row[2]),
+        email_verified=bool(user_row[3]),
+        subject=subject,
+    )

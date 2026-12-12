@@ -6,6 +6,641 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/identity/me": {
+      "get": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Get My Identity",
+        "operationId": "get_my_identity_api_v1_identity_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityMeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/identity/profiles": {
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Activate Profile",
+        "operationId": "activate_profile_api_v1_identity_profiles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileActivateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/identity/consents": {
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Record Consent",
+        "operationId": "record_consent_api_v1_identity_consents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations": {
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Create Organization",
+        "operationId": "create_organization_api_v1_organizations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}": {
+      "get": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Get Organization",
+        "operationId": "get_organization_api_v1_organizations__org_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Update Organization",
+        "operationId": "update_organization_api_v1_organizations__org_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches": {
+      "get": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "List Branches",
+        "operationId": "list_branches_api_v1_organizations__org_id__branches_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BranchRead"
+                  },
+                  "title": "Response List Branches Api V1 Organizations  Org Id  Branches Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Create Branch",
+        "operationId": "create_branch_api_v1_organizations__org_id__branches_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BranchCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{org_id}/members": {
+      "get": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "List Members",
+        "operationId": "list_members_api_v1_organizations__org_id__members_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberRead"
+                  },
+                  "title": "Response List Members Api V1 Organizations  Org Id  Members Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Add Member",
+        "operationId": "add_member_api_v1_organizations__org_id__members_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberAddRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/areas/{profile_type}/summary": {
+      "get": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Get Area Summary",
+        "operationId": "get_area_summary_api_v1_areas__profile_type__summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "profile_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "buyer",
+                "private_seller",
+                "independent_pro",
+                "dealer",
+                "workshop",
+                "parts_supplier",
+                "insurance_broker",
+                "admin"
+              ],
+              "type": "string",
+              "title": "Profile Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/organizations": {
+      "get": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin List Organizations",
+        "operationId": "admin_list_organizations_api_v1_admin_organizations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrganizationRead"
+                  },
+                  "type": "array",
+                  "title": "Response Admin List Organizations Api V1 Admin Organizations Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{org_id}/verification": {
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin Verify Organization",
+        "operationId": "admin_verify_organization_api_v1_admin_organizations__org_id__verification_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationVerificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -222,6 +857,258 @@
   },
   "components": {
     "schemas": {
+      "AreaSummaryResponse": {
+        "properties": {
+          "profileType": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "private_seller",
+              "independent_pro",
+              "dealer",
+              "workshop",
+              "parts_supplier",
+              "insurance_broker",
+              "admin"
+            ],
+            "title": "Profiletype"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileRead"
+          },
+          "requiredModule": {
+            "type": "string",
+            "title": "Requiredmodule"
+          },
+          "entitlementStatus": {
+            "type": "string",
+            "title": "Entitlementstatus"
+          },
+          "allowedPermissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowedpermissions"
+          },
+          "organizations": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizationRead"
+            },
+            "type": "array",
+            "title": "Organizations"
+          },
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/BranchRead"
+            },
+            "type": "array",
+            "title": "Branches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profileType",
+          "profile",
+          "requiredModule",
+          "entitlementStatus",
+          "allowedPermissions"
+        ],
+        "title": "AreaSummaryResponse"
+      },
+      "BranchCreateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "City"
+          },
+          "commercialAddress": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercialaddress"
+          },
+          "isHeadquarters": {
+            "type": "boolean",
+            "title": "Isheadquarters",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "countryCode",
+          "city"
+        ],
+        "title": "BranchCreateRequest"
+      },
+      "BranchRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "type": "string",
+            "title": "Organizationid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "commercialAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercialaddress"
+          },
+          "isHeadquarters": {
+            "type": "boolean",
+            "title": "Isheadquarters"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "name",
+          "countryCode",
+          "city",
+          "isHeadquarters",
+          "createdAt"
+        ],
+        "title": "BranchRead"
+      },
+      "ConsentCreateRequest": {
+        "properties": {
+          "consentType": {
+            "type": "string",
+            "enum": [
+              "terms_of_use",
+              "privacy_policy",
+              "marketing_email",
+              "whatsapp_notifications"
+            ],
+            "title": "Consenttype"
+          },
+          "granted": {
+            "type": "boolean",
+            "title": "Granted"
+          },
+          "policyVersion": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Policyversion",
+            "default": "2026-12-v1"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode",
+            "default": "BR"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consentType",
+          "granted"
+        ],
+        "title": "ConsentCreateRequest"
+      },
+      "ConsentRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "consentType": {
+            "type": "string",
+            "enum": [
+              "terms_of_use",
+              "privacy_policy",
+              "marketing_email",
+              "whatsapp_notifications"
+            ],
+            "title": "Consenttype"
+          },
+          "granted": {
+            "type": "boolean",
+            "title": "Granted"
+          },
+          "policyVersion": {
+            "type": "string",
+            "title": "Policyversion"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode"
+          },
+          "recordedAt": {
+            "type": "string",
+            "title": "Recordedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "consentType",
+          "granted",
+          "policyVersion",
+          "countryCode",
+          "recordedAt"
+        ],
+        "title": "ConsentRead"
+      },
       "DatabaseHealthResponse": {
         "properties": {
           "status": {
@@ -270,6 +1157,59 @@
           "timestampUtc"
         ],
         "title": "DatabaseHealthResponse"
+      },
+      "EntitlementRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "subjectType": {
+            "type": "string",
+            "enum": [
+              "user",
+              "organization"
+            ],
+            "title": "Subjecttype"
+          },
+          "subjectId": {
+            "type": "string",
+            "title": "Subjectid"
+          },
+          "moduleKey": {
+            "type": "string",
+            "title": "Modulekey"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "subjectType",
+          "subjectId",
+          "moduleKey",
+          "status",
+          "source"
+        ],
+        "title": "EntitlementRead"
       },
       "FoundationBatchCreate": {
         "properties": {
@@ -536,6 +1476,50 @@
         ],
         "title": "HealthResponse"
       },
+      "IdentityMeResponse": {
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryRead"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileRead"
+            },
+            "type": "array",
+            "title": "Profiles"
+          },
+          "organizations": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizationRead"
+            },
+            "type": "array",
+            "title": "Organizations"
+          },
+          "entitlements": {
+            "items": {
+              "$ref": "#/components/schemas/EntitlementRead"
+            },
+            "type": "array",
+            "title": "Entitlements"
+          },
+          "consents": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentRead"
+            },
+            "type": "array",
+            "title": "Consents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user",
+          "profiles",
+          "organizations",
+          "entitlements",
+          "consents"
+        ],
+        "title": "IdentityMeResponse"
+      },
       "JwksCheckResponse": {
         "properties": {
           "authenticated": {
@@ -574,6 +1558,96 @@
         ],
         "title": "JwksCheckResponse"
       },
+      "MemberAddRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "roleId": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "manager",
+              "member"
+            ],
+            "title": "Roleid",
+            "default": "member"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "MemberAddRequest"
+      },
+      "MemberRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "type": "string",
+            "title": "Organizationid"
+          },
+          "userId": {
+            "type": "string",
+            "title": "Userid"
+          },
+          "userName": {
+            "type": "string",
+            "title": "Username"
+          },
+          "userEmail": {
+            "type": "string",
+            "title": "Useremail"
+          },
+          "roleId": {
+            "type": "string",
+            "title": "Roleid"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "userId",
+          "userName",
+          "userEmail",
+          "roleId",
+          "status"
+        ],
+        "title": "MemberRead"
+      },
       "OperationalFlags": {
         "properties": {
           "aiPaidCallsEnabled": {
@@ -597,6 +1671,453 @@
         ],
         "title": "OperationalFlags"
       },
+      "OrganizationCreateRequest": {
+        "properties": {
+          "orgType": {
+            "type": "string",
+            "enum": [
+              "dealer",
+              "workshop",
+              "parts_supplier",
+              "insurance_broker"
+            ],
+            "title": "Orgtype"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode"
+          },
+          "legalName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 180
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legalname"
+          },
+          "taxId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxid"
+          },
+          "commercialAddress": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercialaddress"
+          },
+          "responsibleName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsiblename"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orgType",
+          "name",
+          "countryCode"
+        ],
+        "title": "OrganizationCreateRequest"
+      },
+      "OrganizationRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "orgType": {
+            "type": "string",
+            "enum": [
+              "dealer",
+              "workshop",
+              "parts_supplier",
+              "insurance_broker"
+            ],
+            "title": "Orgtype"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "legalName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legalname"
+          },
+          "taxId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxid"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode"
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": [
+              "unverified",
+              "pending_review",
+              "verified",
+              "rejected"
+            ],
+            "title": "Verificationstatus"
+          },
+          "commercialAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercialaddress"
+          },
+          "responsibleName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsiblename"
+          },
+          "myRole": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "manager",
+                  "member"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Myrole"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "orgType",
+          "name",
+          "countryCode",
+          "verificationStatus",
+          "createdAt"
+        ],
+        "title": "OrganizationRead"
+      },
+      "OrganizationUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "legalName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 180
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legalname"
+          },
+          "taxId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxid"
+          },
+          "commercialAddress": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercialaddress"
+          },
+          "responsibleName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsiblename"
+          }
+        },
+        "type": "object",
+        "title": "OrganizationUpdateRequest"
+      },
+      "OrganizationVerificationRequest": {
+        "properties": {
+          "verificationStatus": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "rejected",
+              "pending_review"
+            ],
+            "title": "Verificationstatus"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verificationStatus"
+        ],
+        "title": "OrganizationVerificationRequest"
+      },
+      "ProfileActivateRequest": {
+        "properties": {
+          "profileType": {
+            "type": "string",
+            "title": "Profiletype"
+          },
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displayname"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode",
+            "default": "BR"
+          },
+          "preferredLocale": {
+            "type": "string",
+            "enum": [
+              "pt-BR",
+              "es-PY"
+            ],
+            "title": "Preferredlocale",
+            "default": "pt-BR"
+          },
+          "regionLabel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regionlabel"
+          },
+          "specialties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Specialties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profileType"
+        ],
+        "title": "ProfileActivateRequest"
+      },
+      "ProfileRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "userId": {
+            "type": "string",
+            "title": "Userid"
+          },
+          "profileType": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "private_seller",
+              "independent_pro",
+              "dealer",
+              "workshop",
+              "parts_supplier",
+              "insurance_broker",
+              "admin"
+            ],
+            "title": "Profiletype"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "displayName": {
+            "type": "string",
+            "title": "Displayname"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode"
+          },
+          "preferredLocale": {
+            "type": "string",
+            "enum": [
+              "pt-BR",
+              "es-PY"
+            ],
+            "title": "Preferredlocale"
+          },
+          "regionLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regionlabel"
+          },
+          "specialties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Specialties"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "profileType",
+          "status",
+          "displayName",
+          "countryCode",
+          "preferredLocale",
+          "createdAt"
+        ],
+        "title": "ProfileRead"
+      },
       "RollbackProbeResult": {
         "properties": {
           "rolledBack": {
@@ -614,6 +2135,34 @@
           "persistedRowsAfterRollback"
         ],
         "title": "RollbackProbeResult"
+      },
+      "UserSummaryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "title": "Emailverified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "emailVerified"
+        ],
+        "title": "UserSummaryRead"
       },
       "ValidationError": {
         "properties": {
