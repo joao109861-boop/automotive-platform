@@ -15,6 +15,7 @@ from app.modules.garage_service.router import router as garage_service_router
 from app.modules.identity.router import router as identity_router
 from app.modules.marketplace.router import router as marketplace_router
 from app.modules.vehicle_master.router import router as vehicle_master_router
+from app.modules.verifications.router import router as verifications_router
 from app.repositories.foundation_probe_repository import (
     ForeignKeyViolationError,
     FoundationProbeRepository,
@@ -38,6 +39,7 @@ router.include_router(autostudio_router)
 router.include_router(commercial_router)
 router.include_router(garage_service_router)
 router.include_router(marketplace_router)
+router.include_router(verifications_router)
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 AuthSubjectDep = Annotated[AuthenticatedSubject, Depends(require_authenticated_subject)]
 

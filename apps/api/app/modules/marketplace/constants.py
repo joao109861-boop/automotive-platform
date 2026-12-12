@@ -4,11 +4,20 @@ from __future__ import annotations
 
 LISTING_PACKAGES: tuple[dict[str, str | int | bool], ...] = (
     {
+        "id": "pkg-free-individual-active",
+        "code": "free_individual_active",
+        "seller_scope": "private_seller",
+        "name_pt": "Anúncio Particular Gratuito (1 ativo por conta)",
+        "name_es": "Anuncio Particular Gratuito (1 activo por cuenta)",
+        "duration_days": 90,
+        "is_sandbox": False,
+    },
+    {
         "id": "pkg-sandbox-private-30d",
         "code": "sandbox_private_30d",
         "seller_scope": "private_seller",
-        "name_pt": "Pacote Particular 30 dias (Sandbox)",
-        "name_es": "Paquete Particular 30 días (Sandbox)",
+        "name_pt": "Pacote Particular Adicional 30 dias (Sandbox)",
+        "name_es": "Paquete Particular Adicional 30 días (Sandbox)",
         "duration_days": 30,
         "is_sandbox": True,
     },

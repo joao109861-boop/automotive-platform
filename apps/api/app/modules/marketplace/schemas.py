@@ -210,7 +210,7 @@ class CompareTargetItem(BaseModel):
 
 
 class CompareRequest(BaseModel):
-    items: list[CompareTargetItem] = Field(min_length=2, max_length=4)
+    items: list[CompareTargetItem] = Field(min_length=2, max_length=6)
 
 
 class ComparedItemRead(BaseModel):
@@ -273,5 +273,50 @@ class SavedSearchRead(BaseModel):
     query_text: str = Field(alias="queryText")
     filters: dict[str, str | int | bool | None]
     created_at: str = Field(alias="createdAt")
+
+    model_config = {"populate_by_name": True}
+
+
+class ListingStatusUpdateRequest(BaseModel):
+    status: Literal["sold", "withdrawn"]
+    sale_price_minor: int | None = Field(default=None, alias="salePriceMinor", gt=0)
+    reason: str | None = Field(default=None, max_length=300)
+
+    model_config = {"populate_by_name": True}
+
+
+class MyListingsResponse(BaseModel):
+    items: list[ListingSummaryRead]
+    active_private_count: int = Field(alias="activePrivateCount")
+    free_private_quota_remaining: int = Field(alias="freePrivateQuotaRemaining")
+
+    model_config = {"populate_by_name": True}
+
+
+class FinancingSimulationRequest(BaseModel):
+    listing_id: str | None = Field(default=None, alias="listingId")
+    vehicle_price_minor: int = Field(alias="vehiclePriceMinor", gt=0)
+    down_payment_minor: int = Field(default=0, alias="downPaymentMinor", ge=0)
+    months: int = Field(default=48, ge=6, le=84)
+    monthly_interest_rate_pct: float = Field(
+        default=1.49, alias="monthlyInterestRatePct", ge=0.0, le=10.0
+    )
+    currency_code: CurrencyCode = Field(default="BRL", alias="currencyCode")
+
+    model_config = {"populate_by_name": True}
+
+
+class FinancingSimulationResponse(BaseModel):
+    currency_code: CurrencyCode = Field(alias="currencyCode")
+    vehicle_price_minor: int = Field(alias="vehiclePriceMinor")
+    down_payment_minor: int = Field(alias="downPaymentMinor")
+    financed_amount_minor: int = Field(alias="financedAmountMinor")
+    months: int
+    monthly_interest_rate_pct: float = Field(alias="monthlyInterestRatePct")
+    monthly_payment_minor: int = Field(alias="monthlyPaymentMinor")
+    total_paid_minor: int = Field(alias="totalPaidMinor")
+    total_interest_minor: int = Field(alias="totalInterestMinor")
+    is_pure_math_simulation: bool = Field(default=True, alias="isPureMathSimulation")
+    disclaimer: str
 
     model_config = {"populate_by_name": True}

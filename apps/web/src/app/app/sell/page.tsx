@@ -14,7 +14,7 @@ import type {
 } from "@/components/commercial/commercial-hub";
 import type { IdentityMePayload } from "@/components/portal/account-hub";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
-import { SellWizard } from "@/components/sell/sell-wizard";
+import { SellWizard, type MyListingsPayload } from "@/components/sell/sell-wizard";
 import {
   callFastApiAuthenticated,
   getApiBaseUrl,
@@ -40,7 +40,8 @@ export default async function SellPage() {
     stepsRes,
     packagesRes,
     plansRes,
-    commSummaryRes
+    commSummaryRes,
+    myListingsRes
   ] = await Promise.all([
     callFastApiAuthenticated<IdentityMePayload>("/api/v1/identity/me", {
       method: "GET",
@@ -64,6 +65,10 @@ export default async function SellPage() {
     fetch(`${baseApi}/api/v1/marketplace/packages`, { cache: "no-store" }),
     fetch(`${baseApi}/api/v1/plans`, { cache: "no-store" }),
     callFastApiAuthenticated<CommercialSummaryPayload>("/api/v1/commercial/summary", {
+      method: "GET",
+      token: session.token
+    }),
+    callFastApiAuthenticated<MyListingsPayload>("/api/v1/marketplace/my-listings", {
       method: "GET",
       token: session.token
     })
@@ -133,6 +138,13 @@ export default async function SellPage() {
       packages={packages}
       catalog={catalog}
       initialCommercialSummary={commercialSummary}
+      initialMyListings={
+        myListingsRes.data ?? {
+          items: [],
+          activePrivateCount: 0,
+          freePrivateQuotaRemaining: 1
+        }
+      }
     />
   );
 }

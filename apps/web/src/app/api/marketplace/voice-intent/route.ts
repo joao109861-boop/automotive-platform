@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { proxyFastApiOptionalAuthJson } from "@/lib/server-identity";
+import { proxyFastApiJson } from "@/lib/server-identity";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!body) {
     return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
-  return proxyFastApiOptionalAuthJson(request.headers, "/api/v1/ai/voice-intent", {
+  return proxyFastApiJson(request.headers, "/api/v1/ai/voice-intent", {
     method: "POST",
     body
   });

@@ -4638,6 +4638,11 @@
         ],
         "summary": "Search Marketplace Listings",
         "operationId": "search_marketplace_listings_api_v1_marketplace_listings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "q",
@@ -4795,6 +4800,91 @@
                     "$ref": "#/components/schemas/ListingSummaryRead"
                   },
                   "title": "Response Search Marketplace Listings Api V1 Marketplace Listings Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/my-listings": {
+      "get": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "List My Marketplace Listings",
+        "operationId": "list_my_marketplace_listings_api_v1_marketplace_my_listings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyListingsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/listings/{listing_id}/status": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Update My Listing Status",
+        "operationId": "update_my_listing_status_api_v1_marketplace_listings__listing_id__status_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingStatusUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingSummaryRead"
                 }
               }
             }
@@ -5029,7 +5119,59 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/financing/simulate": {
+      "post": {
+        "tags": [
+          "foundation",
+          "marketplace"
+        ],
+        "summary": "Simulate Marketplace Financing",
+        "operationId": "simulate_marketplace_financing_api_v1_marketplace_financing_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinancingSimulationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancingSimulationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/marketplace/tco": {
@@ -5267,6 +5409,522 @@
         ]
       }
     },
+    "/api/v1/verifications/me": {
+      "get": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "Get My Verifications",
+        "operationId": "get_my_verifications_api_v1_verifications_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationsSummaryResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/verifications/contact": {
+      "put": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "Update My Contact Profile",
+        "operationId": "update_my_contact_profile_api_v1_verifications_contact_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactProfileUpsertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactProfileRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/verifications/otp/request": {
+      "post": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "Request Contact Otp",
+        "operationId": "request_contact_otp_api_v1_verifications_otp_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpRequestPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationRecordRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/verifications/otp/confirm": {
+      "post": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "Confirm Contact Otp",
+        "operationId": "confirm_contact_otp_api_v1_verifications_otp_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpConfirmPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationRecordRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/verifications/identity/submit": {
+      "post": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "Submit Personal Identity",
+        "operationId": "submit_personal_identity_api_v1_verifications_identity_submit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalIdentitySubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationRecordRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/verifications/pending": {
+      "get": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "List Pending Identity Verifications",
+        "operationId": "list_pending_identity_verifications_api_v1_admin_verifications_pending_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PendingIdentityVerificationItem"
+                  },
+                  "type": "array",
+                  "title": "Response List Pending Identity Verifications Api V1 Admin Verifications Pending Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/verifications/{verification_id}/review": {
+      "post": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "Review Personal Identity",
+        "operationId": "review_personal_identity_api_v1_admin_verifications__verification_id__review_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Verification Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminVerificationReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationRecordRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trade-ins": {
+      "get": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "List My Trade Ins",
+        "operationId": "list_my_trade_ins_api_v1_trade_ins_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TradeInRead"
+                  },
+                  "type": "array",
+                  "title": "Response List My Trade Ins Api V1 Trade Ins Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "Create Trade In",
+        "operationId": "create_trade_in_api_v1_trade_ins_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeInCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeInRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/trade-ins/{trade_in_id}": {
+      "delete": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "Delete Trade In",
+        "operationId": "delete_trade_in_api_v1_trade_ins__trade_in_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trade_in_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Trade In Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/listing-events": {
+      "post": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "Record Listing Event",
+        "operationId": "record_listing_event_api_v1_analytics_listing_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingEventCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingEventRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/analytics/listings/{listing_id}/summary": {
+      "get": {
+        "tags": [
+          "foundation",
+          "verifications"
+        ],
+        "summary": "Read Listing Analytics Summary",
+        "operationId": "read_listing_analytics_summary_api_v1_analytics_listings__listing_id__summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Listing Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingAnalyticsSummaryRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -5483,6 +6141,36 @@
   },
   "components": {
     "schemas": {
+      "AdminVerificationReviewRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected",
+              "revoked"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "AdminVerificationReviewRequest"
+      },
       "AppointmentCompleteRequest": {
         "properties": {
           "serviceCode": {
@@ -6011,7 +6699,7 @@
               "$ref": "#/components/schemas/CompareTargetItem"
             },
             "type": "array",
-            "maxItems": 4,
+            "maxItems": 6,
             "minItems": 2,
             "title": "Items"
           }
@@ -6734,6 +7422,115 @@
           "recordedAt"
         ],
         "title": "ConsentRead"
+      },
+      "ContactProfileRead": {
+        "properties": {
+          "userId": {
+            "type": "string",
+            "title": "Userid"
+          },
+          "phoneE164": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phonee164"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "emailConfirmedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emailconfirmedat"
+          },
+          "phoneConfirmedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phoneconfirmedat"
+          },
+          "canonicalProfileCode": {
+            "type": "string",
+            "title": "Canonicalprofilecode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "userId",
+          "phoneE164",
+          "countryCode",
+          "emailConfirmedAt",
+          "phoneConfirmedAt",
+          "canonicalProfileCode"
+        ],
+        "title": "ContactProfileRead"
+      },
+      "ContactProfileUpsertRequest": {
+        "properties": {
+          "phoneE164": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phonee164"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode",
+            "default": "BR"
+          }
+        },
+        "type": "object",
+        "title": "ContactProfileUpsertRequest"
       },
       "ConversationCreateRequest": {
         "properties": {
@@ -8044,6 +8841,129 @@
         ],
         "title": "FavoriteRead"
       },
+      "FinancingSimulationRequest": {
+        "properties": {
+          "listingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listingid"
+          },
+          "vehiclePriceMinor": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Vehiclepriceminor"
+          },
+          "downPaymentMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Downpaymentminor",
+            "default": 0
+          },
+          "months": {
+            "type": "integer",
+            "maximum": 84.0,
+            "minimum": 6.0,
+            "title": "Months",
+            "default": 48
+          },
+          "monthlyInterestRatePct": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Monthlyinterestratepct",
+            "default": 1.49
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehiclePriceMinor"
+        ],
+        "title": "FinancingSimulationRequest"
+      },
+      "FinancingSimulationResponse": {
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "vehiclePriceMinor": {
+            "type": "integer",
+            "title": "Vehiclepriceminor"
+          },
+          "downPaymentMinor": {
+            "type": "integer",
+            "title": "Downpaymentminor"
+          },
+          "financedAmountMinor": {
+            "type": "integer",
+            "title": "Financedamountminor"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "monthlyInterestRatePct": {
+            "type": "number",
+            "title": "Monthlyinterestratepct"
+          },
+          "monthlyPaymentMinor": {
+            "type": "integer",
+            "title": "Monthlypaymentminor"
+          },
+          "totalPaidMinor": {
+            "type": "integer",
+            "title": "Totalpaidminor"
+          },
+          "totalInterestMinor": {
+            "type": "integer",
+            "title": "Totalinterestminor"
+          },
+          "isPureMathSimulation": {
+            "type": "boolean",
+            "title": "Ispuremathsimulation",
+            "default": true
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currencyCode",
+          "vehiclePriceMinor",
+          "downPaymentMinor",
+          "financedAmountMinor",
+          "months",
+          "monthlyInterestRatePct",
+          "monthlyPaymentMinor",
+          "totalPaidMinor",
+          "totalInterestMinor",
+          "disclaimer"
+        ],
+        "title": "FinancingSimulationResponse"
+      },
       "FixtureImportResult": {
         "properties": {
           "sourceKey": {
@@ -8510,6 +9430,32 @@
         ],
         "title": "JwksCheckResponse"
       },
+      "ListingAnalyticsSummaryRead": {
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "title": "Listingid"
+          },
+          "countsByType": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Countsbytype"
+          },
+          "totalEvents": {
+            "type": "integer",
+            "title": "Totalevents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listingId",
+          "countsByType",
+          "totalEvents"
+        ],
+        "title": "ListingAnalyticsSummaryRead"
+      },
       "ListingDetailRead": {
         "properties": {
           "summary": {
@@ -8622,6 +9568,106 @@
           "initialTco"
         ],
         "title": "ListingDetailRead"
+      },
+      "ListingEventCreateRequest": {
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Listingid"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "view",
+              "favorite",
+              "share",
+              "compare",
+              "whatsapp_click",
+              "offer_submitted",
+              "financing_simulated",
+              "listing_closed"
+            ],
+            "title": "Eventtype"
+          },
+          "sourceChannel": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Sourcechannel",
+            "default": "web"
+          },
+          "visitorFingerprint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visitorfingerprint"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Metadata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listingId",
+          "eventType"
+        ],
+        "title": "ListingEventCreateRequest"
+      },
+      "ListingEventRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "listingId": {
+            "type": "string",
+            "title": "Listingid"
+          },
+          "eventType": {
+            "type": "string",
+            "title": "Eventtype"
+          },
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "listingId",
+          "eventType",
+          "recorded",
+          "createdAt"
+        ],
+        "title": "ListingEventRead"
       },
       "ListingPackageRead": {
         "properties": {
@@ -8794,6 +9840,47 @@
           "description"
         ],
         "title": "ListingPublishRequest"
+      },
+      "ListingStatusUpdateRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "sold",
+              "withdrawn"
+            ],
+            "title": "Status"
+          },
+          "salePriceMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salepriceminor"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ListingStatusUpdateRequest"
       },
       "ListingSummaryRead": {
         "properties": {
@@ -10206,6 +11293,32 @@
         ],
         "title": "ModerationReviewRequest"
       },
+      "MyListingsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListingSummaryRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "activePrivateCount": {
+            "type": "integer",
+            "title": "Activeprivatecount"
+          },
+          "freePrivateQuotaRemaining": {
+            "type": "integer",
+            "title": "Freeprivatequotaremaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "activePrivateCount",
+          "freePrivateQuotaRemaining"
+        ],
+        "title": "MyListingsResponse"
+      },
       "NotificationRead": {
         "properties": {
           "id": {
@@ -10965,6 +12078,56 @@
           "verificationStatus"
         ],
         "title": "OrganizationVerificationRequest"
+      },
+      "OtpConfirmPayload": {
+        "properties": {
+          "verificationId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Verificationid"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 12,
+            "minLength": 4,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verificationId",
+          "code"
+        ],
+        "title": "OtpConfirmPayload"
+      },
+      "OtpRequestPayload": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email_otp",
+              "phone_otp"
+            ],
+            "title": "Channel"
+          },
+          "targetValue": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetvalue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel"
+        ],
+        "title": "OtpRequestPayload"
       },
       "OwnershipTransferRequest": {
         "properties": {
@@ -12117,6 +13280,97 @@
           "historyEvents"
         ],
         "title": "PassportRead"
+      },
+      "PendingIdentityVerificationItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "userId": {
+            "type": "string",
+            "title": "Userid"
+          },
+          "userName": {
+            "type": "string",
+            "title": "Username"
+          },
+          "userEmail": {
+            "type": "string",
+            "title": "Useremail"
+          },
+          "targetValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetvalue"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "userName",
+          "userEmail",
+          "targetValue",
+          "status",
+          "createdAt"
+        ],
+        "title": "PendingIdentityVerificationItem"
+      },
+      "PersonalIdentitySubmitRequest": {
+        "properties": {
+          "documentKind": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Documentkind"
+          },
+          "documentNumberMasked": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 3,
+            "title": "Documentnumbermasked"
+          },
+          "storageKey": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Storagekey"
+          },
+          "mimeType": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Mimetype",
+            "default": "image/png"
+          },
+          "sha256Hex": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Sha256Hex",
+            "default": "sandbox-sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documentKind",
+          "documentNumberMasked",
+          "storageKey"
+        ],
+        "title": "PersonalIdentitySubmitRequest"
       },
       "PhotoCaptureStepRead": {
         "properties": {
@@ -14742,6 +15996,202 @@
         ],
         "title": "TcoCalculationRequest"
       },
+      "TradeInCreateRequest": {
+        "properties": {
+          "vehicleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicleid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "makeModelSummary": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Makemodelsummary"
+          },
+          "modelYear": {
+            "type": "integer",
+            "maximum": 2035.0,
+            "minimum": 1950.0,
+            "title": "Modelyear"
+          },
+          "odometerKm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometerkm"
+          },
+          "conditionNotes": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 3,
+            "title": "Conditionnotes"
+          },
+          "estimatedValueMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimatedvalueminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "photoUrls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Photourls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "makeModelSummary",
+          "modelYear",
+          "conditionNotes"
+        ],
+        "title": "TradeInCreateRequest"
+      },
+      "TradeInRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "userId": {
+            "type": "string",
+            "title": "Userid"
+          },
+          "vehicleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicleid"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "makeModelSummary": {
+            "type": "string",
+            "title": "Makemodelsummary"
+          },
+          "modelYear": {
+            "type": "integer",
+            "title": "Modelyear"
+          },
+          "odometerKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometerkm"
+          },
+          "conditionNotes": {
+            "type": "string",
+            "title": "Conditionnotes"
+          },
+          "estimatedValueMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimatedvalueminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "photoUrls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photourls"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "consumesPublicListingQuota": {
+            "type": "boolean",
+            "title": "Consumespubliclistingquota",
+            "default": false
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "vehicleId",
+          "title",
+          "makeModelSummary",
+          "modelYear",
+          "odometerKm",
+          "conditionNotes",
+          "estimatedValueMinor",
+          "currencyCode",
+          "photoUrls",
+          "status",
+          "createdAt"
+        ],
+        "title": "TradeInRead"
+      },
       "UploadSessionCreateRequest": {
         "properties": {
           "draftId": {
@@ -15222,6 +16672,166 @@
           "createdAt"
         ],
         "title": "VehicleRead"
+      },
+      "VerificationBadgeRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "subjectType": {
+            "type": "string",
+            "title": "Subjecttype"
+          },
+          "subjectId": {
+            "type": "string",
+            "title": "Subjectid"
+          },
+          "badgeCode": {
+            "type": "string",
+            "title": "Badgecode"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "grantedAt": {
+            "type": "string",
+            "title": "Grantedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "subjectType",
+          "subjectId",
+          "badgeCode",
+          "status",
+          "grantedAt"
+        ],
+        "title": "VerificationBadgeRead"
+      },
+      "VerificationRecordRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "channelOrKind": {
+            "type": "string",
+            "title": "Channelorkind"
+          },
+          "targetValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetvalue"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sandboxCodePreview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sandboxcodepreview"
+          },
+          "reviewReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewreason"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiresat"
+          },
+          "verifiedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verifiedat"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "channelOrKind",
+          "targetValue",
+          "status",
+          "createdAt"
+        ],
+        "title": "VerificationRecordRead"
+      },
+      "VerificationsSummaryResponse": {
+        "properties": {
+          "contact": {
+            "$ref": "#/components/schemas/ContactProfileRead"
+          },
+          "verifications": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationRecordRead"
+            },
+            "type": "array",
+            "title": "Verifications"
+          },
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationBadgeRead"
+            },
+            "type": "array",
+            "title": "Badges"
+          },
+          "canSubmitFormalOffer": {
+            "type": "boolean",
+            "title": "Cansubmitformaloffer"
+          },
+          "businessDocVerificationRemoved": {
+            "type": "boolean",
+            "title": "Businessdocverificationremoved",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "contact",
+          "verifications",
+          "badges",
+          "canSubmitFormalOffer"
+        ],
+        "title": "VerificationsSummaryResponse"
       },
       "WhatsAppClickResponse": {
         "properties": {

@@ -9,9 +9,7 @@ import {
   CreditCard,
   Handshake,
   MessageSquare,
-  RefreshCw,
-  Repeat,
-  ShieldAlert
+  Repeat
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { SupportedLocale } from "@automotive-platform/types";
@@ -155,13 +153,6 @@ export interface ConversationItem {
   updatedAt: string;
 }
 
-interface ThreadMessage {
-  id: string;
-  senderUserId: string;
-  body: string;
-  createdAt: string;
-}
-
 interface B2bItem {
   listingId: string;
   organizationName: string;
@@ -208,13 +199,12 @@ export function CommercialHub({
   const [b2bItems, setB2bItems] = useState<B2bItem[]>([]);
   const [b2bStatus, setB2bStatus] = useState<string | null>(null);
 
-  const [selectedConvId, setSelectedConvId] = useState(initialConversations[0]?.id ?? "");
-  const [messages, setMessages] = useState<ThreadMessage[]>([]);
-  const [replyBody, setReplyBody] = useState("");
-
   const [busy, setBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Mantém referência de conversations em leitura para preservar compatibilidade de props
+  void conversations;
 
   async function refreshAll() {
     const [sumRes, recRes, exRes, convRes] = await Promise.all([
@@ -363,69 +353,6 @@ export function CommercialHub({
     }
   }
 
-  async function handlePollMessages(convId: string, incremental = false) {
-    if (!convId) return;
-    setSelectedConvId(convId);
-    const lastTs =
-      incremental && messages.length > 0 ? messages[messages.length - 1]?.createdAt : undefined;
-    const qs = lastTs ? `?after=${encodeURIComponent(lastTs)}` : "";
-    const res = await fetch(
-      `/api/commercial/conversations/${encodeURIComponent(convId)}/messages${qs}`,
-      { cache: "no-store" }
-    );
-    if (res.ok) {
-      const fetched = (await res.json()) as ThreadMessage[];
-      setMessages((prev) => (incremental ? [...prev, ...fetched] : fetched));
-    }
-  }
-
-  async function handleSendReply(event: FormEvent) {
-    event.preventDefault();
-    if (!selectedConvId || !replyBody.trim()) return;
-    setBusy("reply");
-    setErrorMsg(null);
-    try {
-      const res = await fetch(
-        `/api/commercial/conversations/${encodeURIComponent(selectedConvId)}/messages`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ body: replyBody.trim() })
-        }
-      );
-      if (!res.ok) {
-        const err = (await res.json().catch(() => null)) as { detail?: { message?: string } } | null;
-        setErrorMsg(err?.detail?.message ?? "Falha ao enviar resposta.");
-        return;
-      }
-      setReplyBody("");
-      await handlePollMessages(selectedConvId, false);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function handleReportAbuse() {
-    if (!selectedConvId) return;
-    setBusy("report");
-    try {
-      const res = await fetch(
-        `/api/commercial/conversations/${encodeURIComponent(selectedConvId)}/report`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reason: "Conteúdo abusivo ou suspeito reportado pelo usuário." })
-        }
-      );
-      if (res.ok) {
-        await refreshAll();
-        setFeedback("Conversa denunciada e bloqueada para auditoria.");
-      }
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function handleMarkRead(notifId: string) {
     const res = await fetch(
       `/api/commercial/notifications/${encodeURIComponent(notifId)}/read`,
@@ -515,16 +442,11 @@ export function CommercialHub({
             type="button"
             variant={activeTab === "chat" ? "primary" : "secondary"}
             size="sm"
-            onClick={() => {
-              setActiveTab("chat");
-              if (selectedConvId && messages.length === 0) {
-                void handlePollMessages(selectedConvId, false);
-              }
-            }}
+            onClick={() => setActiveTab("chat")}
             data-testid="tab-chat"
           >
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
-            {tComm("tabChat")} ({conversations.length})
+            {tComm("tabChat")} ({summary.notifications.filter((n) => !n.isRead).length})
           </Button>
         </div>
       </section>
@@ -965,92 +887,24 @@ export function CommercialHub({
 
           <Card className="min-w-0 lg:col-span-2">
             <CardHeader>
-              <CardTitle>Chat Interno Auditado (Polling Incremental)</CardTitle>
+              <CardTitle>Comunicação via WhatsApp (Sem Chat Interno)</CardTitle>
               <CardDescription>
-                Sem WebSocket persistente em serverless; membros isolados por conversa.
+                Conforme Revisão 02, toda comunicação externa com compradores ocorre via WhatsApp;
+                cliques são registrados como intenção de contato.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4 text-xs">
-              <div className="flex flex-wrap gap-2">
-                {conversations.map((c) => (
-                  <Button
-                    key={c.id}
-                    type="button"
-                    variant={selectedConvId === c.id ? "primary" : "outline"}
-                    size="sm"
-                    onClick={() => void handlePollMessages(c.id, false)}
-                    data-testid={`conversation-item-${c.id}`}
-                  >
-                    {c.listingTitle} ({c.status})
-                  </Button>
-                ))}
-              </div>
-
-              {selectedConvId ? (
-                <div className="space-y-3 rounded-lg border border-[#363B42] bg-[#1C1F23] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void handlePollMessages(selectedConvId, true)}
-                      data-testid="chat-poll-btn"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                      Polling incremental (?after=)
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      loading={busy === "report"}
-                      onClick={() => void handleReportAbuse()}
-                      data-testid="chat-report-btn"
-                    >
-                      <ShieldAlert className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
-                      Denunciar abuso
-                    </Button>
-                  </div>
-
-                  <div className="max-h-56 space-y-2 overflow-y-auto rounded bg-[#121416] p-3">
-                    {messages.length === 0 ? (
-                      <p className="text-[#969DA6]">Clique na conversa para carregar mensagens.</p>
-                    ) : (
-                      messages.map((m) => (
-                        <div
-                          key={m.id}
-                          className="rounded border border-[#363B42] bg-[#282C31] px-3 py-2 text-[#F4F5F7]"
-                        >
-                          {m.body}
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  <form onSubmit={handleSendReply} className="flex flex-col gap-2 sm:flex-row">
-                    <div className="flex-1">
-                      <Input
-                        value={replyBody}
-                        onChange={(e) => setReplyBody(e.target.value)}
-                        placeholder="Responder ao interessado..."
-                        data-testid="chat-reply-input"
-                        required
-                      />
-                    </div>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="sm"
-                      loading={busy === "reply"}
-                      data-testid="chat-reply-submit"
-                    >
-                      Enviar resposta
-                    </Button>
-                  </form>
-                </div>
-              ) : (
-                <p className="text-[#969DA6]">Nenhuma conversa iniciada ainda.</p>
-              )}
+            <CardContent className="space-y-3 text-xs">
+              <p className="rounded-lg border border-[#363B42] bg-[#1C1F23] p-4 text-[#969DA6]">
+                Utilize as abas de Mesa de Negócios e Permutas para acompanhar ofertas formais
+                (enviadas por compradores com identidade verificada) e o número/WhatsApp do
+                interessado fora da plataforma.
+              </p>
+              <Link
+                href="/app/sell"
+                className="inline-flex h-9 items-center rounded-lg bg-[#FF6B00] px-4 text-xs font-semibold text-[#121416] hover:bg-[#FF9140]"
+              >
+                Gerenciar meus anúncios (/app/sell) →
+              </Link>
             </CardContent>
           </Card>
         </div>

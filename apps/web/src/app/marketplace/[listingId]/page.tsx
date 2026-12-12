@@ -4,6 +4,7 @@ import {
   type MarketplaceListingDetailPayload
 } from "@/components/marketplace/listing-detail";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import type { TradeInItem, VerificationsSummaryPayload } from "@/components/portal/account-hub";
 import {
   callFastApiAuthenticated,
   getApiBaseUrl,
@@ -30,18 +31,34 @@ export default async function MarketplaceListingPage({
   }
   const detail = (await res.json()) as MarketplaceListingDetailPayload;
   let userVehicles: PhysicalVehicleItem[] = [];
+  let userTradeIns: TradeInItem[] = [];
+  let canSubmitFormalOffer = false;
   if (session) {
-    const vehRes = await callFastApiAuthenticated<PhysicalVehicleItem[]>("/api/v1/vehicles", {
-      method: "GET",
-      token: session.token
-    });
+    const [vehRes, verifRes, tradeInRes] = await Promise.all([
+      callFastApiAuthenticated<PhysicalVehicleItem[]>("/api/v1/vehicles", {
+        method: "GET",
+        token: session.token
+      }),
+      callFastApiAuthenticated<VerificationsSummaryPayload>("/api/v1/verifications/me", {
+        method: "GET",
+        token: session.token
+      }),
+      callFastApiAuthenticated<TradeInItem[]>("/api/v1/trade-ins", {
+        method: "GET",
+        token: session.token
+      })
+    ]);
     userVehicles = vehRes.data ?? [];
+    userTradeIns = tradeInRes.data ?? [];
+    canSubmitFormalOffer = Boolean(verifRes.data?.canSubmitFormalOffer);
   }
   return (
     <ListingDetailView
       detail={detail}
       isAuthenticated={Boolean(session)}
       userVehicles={userVehicles}
+      userTradeIns={userTradeIns}
+      canSubmitFormalOffer={canSubmitFormalOffer}
     />
   );
 }

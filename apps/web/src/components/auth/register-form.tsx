@@ -19,6 +19,8 @@ export function RegisterForm({ nextPath = "/app" }: { nextPath?: string }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [phoneE164, setPhoneE164] = useState("");
+  const [city, setCity] = useState("");
   const [countryCode, setCountryCode] = useState<"BR" | "PY">("BR");
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -67,6 +69,15 @@ export function RegisterForm({ nextPath = "/app" }: { nextPath?: string }) {
         body: JSON.stringify({
           consentType: "terms_of_use",
           granted: true,
+          countryCode
+        })
+      });
+      await fetch("/api/verifications/contact", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phoneE164: phoneE164.trim() || null,
+          city: city.trim() || null,
           countryCode
         })
       });
@@ -119,6 +130,24 @@ export function RegisterForm({ nextPath = "/app" }: { nextPath?: string }) {
               onChange={(e) => setPassword(e.target.value)}
               data-testid="register-password-input"
             />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label={tAuth("phoneLabel")}
+                type="tel"
+                placeholder="+5541999990000"
+                value={phoneE164}
+                onChange={(e) => setPhoneE164(e.target.value)}
+                data-testid="register-phone-input"
+              />
+              <Input
+                label={tAuth("cityLabel")}
+                type="text"
+                placeholder="Curitiba"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                data-testid="register-city-input"
+              />
+            </div>
             <Select
               label={tAuth("countryLabel")}
               value={countryCode}

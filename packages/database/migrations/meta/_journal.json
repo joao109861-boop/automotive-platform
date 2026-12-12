@@ -57,6 +57,13 @@
       "when": 1797109693344,
       "tag": "0007_dapper_komodo",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797115780605,
+      "tag": "0008_thin_mandrill",
+      "breakpoints": true
     }
   ]
 }

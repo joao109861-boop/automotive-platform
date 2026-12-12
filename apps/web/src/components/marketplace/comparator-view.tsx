@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeftRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -37,13 +38,16 @@ export interface ComparedItemPayload {
 export function ComparatorView({
   listings,
   configurations,
-  initialComparison
+  initialComparison,
+  isAuthenticated = false
 }: {
   listings: readonly MarketplaceListingSummary[];
   configurations: readonly CatalogConfigurationSummary[];
   initialComparison: { items: ComparedItemPayload[]; comparisonNotes: string[] } | null;
+  isAuthenticated?: boolean;
 }) {
   const tCmp = useTranslations("compare");
+  const tCad = useTranslations("cadastros");
   const locale = useLocale() as SupportedLocale;
 
   const selectable = [
@@ -59,7 +63,10 @@ export function ComparatorView({
 
   const [slotA, setSlotA] = useState<string>(selectable[0]?.value ?? "");
   const [slotB, setSlotB] = useState<string>(selectable[1]?.value ?? selectable[0]?.value ?? "");
+  const [slotC, setSlotC] = useState<string>("");
+  const [slotD, setSlotD] = useState<string>("");
   const [comparison, setComparison] = useState(initialComparison);
+  const [guestLimitMsg, setGuestLimitMsg] = useState(false);
   const [busy, setBusy] = useState(false);
 
   function parseSlot(value: string) {
@@ -72,14 +79,24 @@ export function ComparatorView({
 
   async function handleCompare(event: FormEvent) {
     event.preventDefault();
-    if (!slotA || !slotB) return;
+    const chosen = [slotA, slotB, slotC, slotD].filter(Boolean);
+    if (chosen.length < 2) return;
+    if (!isAuthenticated && chosen.length > 3) {
+      setGuestLimitMsg(true);
+      return;
+    }
+    setGuestLimitMsg(false);
     setBusy(true);
     try {
       const res = await fetch("/api/marketplace/compare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: [parseSlot(slotA), parseSlot(slotB)] })
+        body: JSON.stringify({ items: chosen.map(parseSlot) })
       });
+      if (res.status === 403) {
+        setGuestLimitMsg(true);
+        return;
+      }
       if (res.ok) {
         setComparison(
           (await res.json()) as { items: ComparedItemPayload[]; comparisonNotes: string[] }
@@ -97,7 +114,7 @@ export function ComparatorView({
         <h1 className="mt-2 text-2xl font-bold text-[#F4F5F7]">{tCmp("title")}</h1>
         <p className="mt-1 max-w-3xl text-sm text-[#969DA6]">{tCmp("subtitle")}</p>
 
-        <form onSubmit={handleCompare} className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <form onSubmit={handleCompare} className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-5">
           <Select
             label="Veículo / Configuração A"
             value={slotA}
@@ -112,6 +129,24 @@ export function ComparatorView({
             options={selectable}
             data-testid="compare-slot-b"
           />
+          <Select
+            label="3º item (opcional)"
+            value={slotC}
+            onChange={(e) => setSlotC(e.target.value)}
+            options={[{ value: "", label: "Não incluir" }, ...selectable]}
+            data-testid="compare-slot-c"
+          />
+          <Select
+            label={isAuthenticated ? "4º item (opcional)" : "4º item (requer login)"}
+            value={slotD}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSlotD(val);
+              if (!isAuthenticated && val) setGuestLimitMsg(true);
+            }}
+            options={[{ value: "", label: "Não incluir" }, ...selectable]}
+            data-testid="compare-slot-d"
+          />
           <div className="flex items-end">
             <Button
               type="submit"
@@ -125,6 +160,25 @@ export function ComparatorView({
             </Button>
           </div>
         </form>
+
+        {!isAuthenticated || guestLimitMsg ? (
+          <div
+            data-testid="compare-guest-limit-notice"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#363B42] bg-[#282C31] px-3 py-2 text-xs"
+          >
+            <span className={guestLimitMsg ? "text-[#FF9140]" : "text-[#969DA6]"}>
+              {tCad("guestCompareLimit")}
+            </span>
+            {!isAuthenticated ? (
+              <Link
+                href="/auth/login?next=/compare"
+                className="font-semibold text-[#FF9140] underline"
+              >
+                Entrar para comparar mais →
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       {comparison ? (

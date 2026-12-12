@@ -94,6 +94,7 @@ export function MarketplaceExplorer({
 
   const [intentInfo, setIntentInfo] = useState<ExtractedIntentInfo | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [guestAiNotice, setGuestAiNotice] = useState(false);
   const [busy, setBusy] = useState(false);
 
   function toPublicMediaSrc(apiUrl: string | null): string | null {
@@ -126,6 +127,11 @@ export function MarketplaceExplorer({
 
   async function runIntentEndpoint(mode: "text" | "voice", queryText: string) {
     if (!queryText.trim()) return;
+    if (!isAuthenticated) {
+      setGuestAiNotice(true);
+      return;
+    }
+    setGuestAiNotice(false);
     setBusy(true);
     setVoiceNotice(null);
     try {
@@ -150,6 +156,10 @@ export function MarketplaceExplorer({
   }
 
   function handleVoiceClick() {
+    if (!isAuthenticated) {
+      setGuestAiNotice(true);
+      return;
+    }
     type SpeechRecognitionCtor = new () => {
       lang: string;
       interimResults: boolean;
@@ -348,6 +358,23 @@ export function MarketplaceExplorer({
           <p className="mt-3 rounded-lg border border-[#363B42] bg-[#282C31] px-3 py-2 text-xs text-[#969DA6]">
             {voiceNotice}
           </p>
+        ) : null}
+
+        {guestAiNotice ? (
+          <div
+            data-testid="guest-ai-cta"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FF6B00]/50 bg-[#282C31] px-3 py-2 text-xs text-[#F4F5F7]"
+          >
+            <span>
+              Assistente IA de busca por texto ou voz é exclusivo para usuários cadastrados.
+            </span>
+            <Link
+              href="/auth/login?next=/marketplace"
+              className="font-semibold text-[#FF9140] underline"
+            >
+              Entrar para usar busca IA →
+            </Link>
+          </div>
         ) : null}
 
         {intentInfo ? (

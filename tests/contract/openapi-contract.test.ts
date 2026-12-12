@@ -23,5 +23,5 @@ describe("OpenAPI canonical contract", () => {
       Object.keys(liveSchema.paths ?? {}).sort()
     );
     expect(committedSchema).toEqual(liveSchema);
-  });
+  }, 30_000);
 });

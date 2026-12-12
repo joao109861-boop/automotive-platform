@@ -25,10 +25,14 @@ from app.modules.marketplace.schemas import (
     CompareResponse,
     FavoriteCreateRequest,
     FavoriteRead,
+    FinancingSimulationRequest,
+    FinancingSimulationResponse,
     ListingDetailRead,
     ListingPackageRead,
     ListingPublishRequest,
+    ListingStatusUpdateRequest,
     ListingSummaryRead,
+    MyListingsResponse,
     SavedSearchCreateRequest,
     SavedSearchRead,
     SearchIntentRequest,
@@ -94,6 +98,7 @@ def publish_marketplace_listing(
 @router.get("/marketplace/listings", response_model=list[ListingSummaryRead])
 def search_marketplace_listings(
     settings: SettingsDep,
+    subject: OptionalSubjectDep,
     q: str | None = None,
     country_code: Annotated[str | None, Query(alias="countryCode")] = None,
     currency_code: Annotated[str | None, Query(alias="currencyCode")] = None,
@@ -115,7 +120,36 @@ def search_marketplace_listings(
             transmission_type=transmission_type,
             drivetrain=drivetrain,
             accepts_exchange=accepts_exchange,
+            actor_user_id=subject.subject if subject else None,
+            record_event=True,
         )
+
+
+@router.get("/marketplace/my-listings", response_model=MyListingsResponse)
+def list_my_marketplace_listings(
+    user: ActiveUserDep, settings: SettingsDep
+) -> MyListingsResponse:
+    with get_db_connection(settings) as conn:
+        return MarketplaceRepository(conn).list_my_listings(user.user_id)
+
+
+@router.patch(
+    "/marketplace/listings/{listing_id}/status",
+    response_model=ListingSummaryRead,
+)
+def update_my_listing_status(
+    listing_id: str,
+    payload: ListingStatusUpdateRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> ListingSummaryRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return MarketplaceRepository(conn).update_listing_status(
+                user.user_id, listing_id, payload
+            )
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _map_error(exc) from exc
 
 
 @router.get("/marketplace/listings/{listing_id}", response_model=ListingDetailRead)
@@ -146,13 +180,13 @@ def get_public_marketplace_media(version_id: str, settings: SettingsDep) -> Resp
 @router.post("/marketplace/search/intent", response_model=SearchIntentResponse)
 def search_marketplace_by_intent(
     payload: SearchIntentRequest,
+    user: ActiveUserDep,
     settings: SettingsDep,
-    subject: OptionalSubjectDep,
 ) -> SearchIntentResponse:
     with get_db_connection(settings) as conn:
         return MarketplaceRepository(conn).interpret_intent(
             payload,
-            user_id=subject.subject if subject else None,
+            user_id=user.user_id,
             ai_paid_calls_enabled=settings.ai_paid_calls_enabled,
         )
 
@@ -160,26 +194,51 @@ def search_marketplace_by_intent(
 @router.post("/ai/voice-intent", response_model=SearchIntentResponse)
 def parse_voice_intent(
     payload: SearchIntentRequest,
+    user: ActiveUserDep,
     settings: SettingsDep,
-    subject: OptionalSubjectDep,
 ) -> SearchIntentResponse:
     voice_payload = SearchIntentRequest(query=payload.query, inputMode="voice")
     with get_db_connection(settings) as conn:
         return MarketplaceRepository(conn).interpret_intent(
             voice_payload,
-            user_id=subject.subject if subject else None,
+            user_id=user.user_id,
             ai_paid_calls_enabled=settings.ai_paid_calls_enabled,
         )
 
 
 @router.post("/marketplace/compare", response_model=CompareResponse)
 def compare_marketplace_items(
-    payload: CompareRequest, settings: SettingsDep
+    payload: CompareRequest,
+    settings: SettingsDep,
+    subject: OptionalSubjectDep,
 ) -> CompareResponse:
+    if subject is None and len(payload.items) > 3:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "guest_compare_limit",
+                "message": (
+                    "Visitantes podem comparar até 3 veículos. Faça login para comparar mais."
+                ),
+            },
+        )
     with get_db_connection(settings) as conn:
         try:
             return MarketplaceRepository(conn).compare_items(payload)
         except ResourceNotFoundError as exc:
+            raise _map_error(exc) from exc
+
+
+@router.post("/marketplace/financing/simulate", response_model=FinancingSimulationResponse)
+def simulate_marketplace_financing(
+    payload: FinancingSimulationRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> FinancingSimulationResponse:
+    with get_db_connection(settings) as conn:
+        try:
+            return MarketplaceRepository(conn).simulate_financing(user.user_id, payload)
+        except BusinessRuleError as exc:
             raise _map_error(exc) from exc
 
 

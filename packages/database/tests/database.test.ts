@@ -17,6 +17,7 @@ import {
   foundationProbeRecords,
   generations,
   listingDrafts,
+  listingEvents,
   listingPackages,
   listingPublications,
   listings,
@@ -38,15 +39,21 @@ import {
   profiles,
   roles,
   runMigrations,
+  searchEvents,
   showroomTemplates,
   subscriptions,
   transmissions,
   trims,
   user,
+  userContactProfiles,
+  userVerifications,
   vehicleConfigurations,
   vehicleIdentifiers,
   vehicleModels,
+  vehicleTradeIns,
   vehicles,
+  verificationBadges,
+  verificationDocuments,
   workshops
 } from "../src/index";
 
@@ -736,6 +743,111 @@ describe("@automotive-platform/database", () => {
           deliveredAt: nowIso
         })
       ).rejects.toThrow();
+    } finally {
+      client.close();
+    }
+  });
+
+  it("enforces Marco 1 verifications, unique badges, trade-ins, and event tracking tables", async () => {
+    const dbUrl = makeTempDbUrl();
+    await runMigrations(dbUrl);
+
+    const { client, db } = await createDatabaseBundle({ url: dbUrl });
+    try {
+      const now = new Date();
+      const nowIso = now.toISOString();
+
+      await db.insert(user).values({
+        id: "marco1-user-1",
+        name: "Ana Costa",
+        email: "ana.marco1@example.com",
+        emailVerified: false,
+        createdAt: now,
+        updatedAt: now
+      });
+
+      await db.insert(userContactProfiles).values({
+        userId: "marco1-user-1",
+        phoneE164: "+5541999990001",
+        city: "Curitiba",
+        countryCode: "BR",
+        canonicalProfileCode: "INDIVIDUAL",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(userVerifications).values({
+        id: "verif-1",
+        userId: "marco1-user-1",
+        channelOrKind: "personal_identity",
+        status: "in_review",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(verificationDocuments).values({
+        id: "vdoc-1",
+        verificationId: "verif-1",
+        userId: "marco1-user-1",
+        documentKind: "government_id_front",
+        storageKey: "private/verif/vdoc-1.png",
+        mimeType: "image/png",
+        sha256Hex: "abc123",
+        status: "uploaded",
+        createdAt: nowIso
+      });
+
+      await db.insert(verificationBadges).values({
+        id: "badge-1",
+        subjectType: "user",
+        subjectId: "marco1-user-1",
+        badgeCode: "email_confirmed",
+        status: "active",
+        grantedAt: nowIso
+      });
+
+      await expect(
+        db.insert(verificationBadges).values({
+          id: "badge-dup",
+          subjectType: "user",
+          subjectId: "marco1-user-1",
+          badgeCode: "email_confirmed",
+          status: "active",
+          grantedAt: nowIso
+        })
+      ).rejects.toThrow();
+
+      await db.insert(vehicleTradeIns).values({
+        id: "ti-1",
+        userId: "marco1-user-1",
+        title: "Honda Fit EXL 2019",
+        makeModelSummary: "Honda Fit EXL 1.5",
+        modelYear: 2019,
+        odometerKm: 58000,
+        conditionNotes: "Revisado em concessionária",
+        estimatedValueMinor: 7800000,
+        currencyCode: "BRL",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(searchEvents).values({
+        id: "se-1",
+        actorUserId: "marco1-user-1",
+        queryText: "SUV híbrido",
+        filtersJson: '{"countryCode":"BR"}',
+        resultsCount: 0,
+        isZeroResults: true,
+        searchMode: "structured",
+        countryCode: "BR",
+        createdAt: nowIso
+      });
+
+      const savedTradeIns = await db
+        .select()
+        .from(vehicleTradeIns)
+        .where(eq(vehicleTradeIns.userId, "marco1-user-1"));
+      expect(savedTradeIns).toHaveLength(1);
     } finally {
       client.close();
     }

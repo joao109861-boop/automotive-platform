@@ -335,6 +335,39 @@ def test_commercial_packages_webhooks_subscriptions_offers_exchanges_b2b_and_cha
     )
     assert th_idor.status_code == 403
 
+    # Comprador sem identidade verificada NÃO pode enviar proposta formal (403)
+    unverified_offer = client.post(
+        "/api/v1/offers",
+        headers=buyer_headers,
+        json={
+            "listingId": listing_id,
+            "amountMinor": 14600000,
+            "currencyCode": "BRL",
+            "message": "Sem verificação pessoal ainda.",
+        },
+    )
+    assert unverified_offer.status_code == 403
+
+    # Verifica identidade pessoal do comprador via revisão admin antes da proposta formal
+    _seed_user(db_path, "admin-rev", "adminrev@example.com", profile_type="admin")
+    admin_headers = {"Authorization": f"Bearer {make_jwt('admin-rev')}"}
+    sub_id = client.post(
+        "/api/v1/verifications/identity/submit",
+        headers=buyer_headers,
+        json={
+            "documentKind": "government_id_front",
+            "documentNumberMasked": "***.456.789-**",
+            "storageKey": "private/verif/buyer-b.png",
+        },
+    )
+    assert sub_id.status_code == 201
+    rev_id = client.post(
+        f"/api/v1/admin/verifications/{sub_id.json()['id']}/review",
+        headers=admin_headers,
+        json={"decision": "approved", "reason": "Documento pessoal conferido"},
+    )
+    assert rev_id.status_code == 200
+
     offer_res = client.post(
         "/api/v1/offers",
         headers=buyer_headers,

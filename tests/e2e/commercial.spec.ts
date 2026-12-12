@@ -1,7 +1,25 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { expect, test } from "@playwright/test";
+
+function grantAdminProfileForE2E(email: string, suffix: string): void {
+  const py = [
+    "import libsql, sys, datetime",
+    "email, suffix = sys.argv[1], sys.argv[2]",
+    "conn = libsql.connect('../../.local/dev.db')",
+    "row = conn.execute('SELECT id FROM user WHERE email = ?', (email,)).fetchone()",
+    "assert row is not None, 'admin user missing'",
+    "now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z')",
+    "conn.execute(\"INSERT INTO profiles (id, user_id, profile_type, status, display_name, country_code, preferred_locale, created_at, updated_at) VALUES (?, ?, 'admin', 'active', 'Admin Revisor', 'BR', 'pt-BR', ?, ?)\", (f'prof-adm-{suffix}', str(row[0]), now, now))",
+    "conn.commit()",
+    "conn.close()"
+  ].join("\n");
+  execFileSync("uv", ["run", "--directory", "apps/api", "python", "-c", py, email, suffix], {
+    cwd: process.cwd()
+  });
+}
 
 const EVIDENCE_DIR = path.resolve(process.cwd(), "docs/evidence/etapa-07");
 
@@ -174,7 +192,35 @@ test.describe("Etapa 07 — Comercialização, Ofertas, Permutas e Chat E2E", ()
     const b2bIdor = await pageB.request.get("/api/commercial/exchanges/b2b");
     expect(b2bIdor.status()).toBe(403);
 
+    // Buyer B submits personal identity and gets approved by dedicated Admin before formal offer
+    await pageB.getByTestId("identity-doc-number-input").fill("***.999.888-**");
+    await pageB.getByTestId("identity-submit-btn").click();
+    await expect(pageB.locator("body")).toContainText("Identidade pessoal enviada para revisão");
+
+    const contextAdmin = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const pageAdmin = await contextAdmin.newPage();
+    const adminEmail = `comm.admin.${suffix}@example.com`;
+    await pageAdmin.goto("/auth/register", { waitUntil: "networkidle" });
+    await pageAdmin.getByTestId("register-name-input").fill("Admin Revisor");
+    await pageAdmin.getByTestId("register-email-input").fill(adminEmail);
+    await pageAdmin.getByTestId("register-password-input").fill("AutoPlatform#2026");
+    await pageAdmin.getByTestId("register-terms-checkbox").check();
+    await pageAdmin.getByTestId("register-submit-btn").click();
+    await pageAdmin.waitForURL("**/app");
+
+    grantAdminProfileForE2E(adminEmail, suffix);
+
+    await pageAdmin.reload({ waitUntil: "networkidle" });
+    const buyerRow = pageAdmin
+      .locator("div", { hasText: `comm.buyer.${suffix}@example.com` })
+      .last()
+      .locator('[data-testid^="admin-approve-id-"]');
+    await buyerRow.click();
+    await expect(pageAdmin.locator("body")).toContainText("Revisão administrativa registrada (approved)");
+    await contextAdmin.close();
+
     await pageB.goto(`/marketplace/${listingId}`, { waitUntil: "networkidle" });
+    await expect(pageB.getByTestId("chat-initial-message-input")).toHaveCount(0);
     await pageB.getByTestId("offer-amount-input").fill("14600000");
     await pageB.getByTestId("offer-message-input").fill("Proposta à vista sem financiamento.");
     await pageB.getByTestId("offer-submit-btn").click();
@@ -187,14 +233,6 @@ test.describe("Etapa 07 — Comercialização, Ofertas, Permutas e Chat E2E", ()
       "Proposta de permuta registrada"
     );
 
-    await pageB
-      .getByTestId("chat-initial-message-input")
-      .fill("Podemos agendar vistoria presencial nesta semana?");
-    await pageB.getByTestId("chat-start-btn").click();
-    await expect(pageB.getByTestId("chat-inline-thread")).toContainText(
-      "vistoria presencial nesta semana"
-    );
-
     await pageB.getByTestId("whatsapp-click-btn").click();
     await expect(pageB.getByTestId("whatsapp-tracked-link")).toBeVisible();
 
@@ -203,7 +241,7 @@ test.describe("Etapa 07 — Comercialização, Ofertas, Permutas e Chat E2E", ()
       fullPage: true
     });
 
-    // 6. Seller A checks Offers, Notification, Exchanges, and replies in Chat
+    // 6. Seller A checks Offers & Notifications (without internal chat)
     await pageA.reload({ waitUntil: "networkidle" });
     await pageA.getByTestId("tab-offers").click();
     await expect(pageA.locator('[data-testid^="offer-threshold-met-badge-"]').first()).toBeVisible();
@@ -215,18 +253,7 @@ test.describe("Etapa 07 — Comercialização, Ofertas, Permutas e Chat E2E", ()
 
     await pageA.getByTestId("tab-chat").click();
     await expect(pageA.locator('[data-testid^="notification-item-"]').first()).toBeVisible();
-    await pageA.locator('[data-testid^="conversation-item-"]').first().click();
-    await pageA
-      .getByTestId("chat-reply-input")
-      .fill("Sim, disponível amanhã na região central.");
-    await pageA.getByTestId("chat-reply-submit").click();
-    await expect(pageA.locator("body")).toContainText("disponível amanhã na região central");
-
-    // Buyer B receives Seller A's reply via incremental polling refresh
-    await pageB.getByTestId("chat-refresh-btn").click();
-    await expect(pageB.getByTestId("chat-inline-thread")).toContainText(
-      "disponível amanhã na região central"
-    );
+    await expect(pageA.getByTestId("chat-reply-input")).toHaveCount(0);
 
     // 7. Seller A activates PRO sandbox subscription (unlimited listings + bounded credits) & tests expiration
     await pageA.getByTestId("tab-plans").click();

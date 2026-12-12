@@ -980,6 +980,19 @@ class CommercialRepository:
         return self.get_offer_threshold(listing_id, user_id)
 
     def create_offer(self, buyer_user_id: str, payload: OfferCreateRequest) -> OfferBuyerRead:
+        verified_badge = self.conn.execute(
+            """
+            SELECT 1 FROM verification_badges
+            WHERE subject_type = 'user' AND subject_id = ?
+              AND badge_code = 'identity_verified' AND status = 'active'
+            """,
+            (buyer_user_id,),
+        ).fetchone()
+        if verified_badge is None:
+            raise PermissionDeniedError(
+                "Verificação de identidade pessoal obrigatória para enviar proposta formal."
+            )
+
         row = self.conn.execute(
             """
             SELECT l.id, l.owner_user_id, l.organization_id, l.title, l.status,
@@ -1065,6 +1078,21 @@ class CommercialRepository:
                 resource_type="offer",
                 resource_id=offer_id,
                 metadata={"listingId": payload.listing_id, "currencyCode": payload.currency_code},
+            )
+            self.conn.execute(
+                """
+                INSERT INTO listing_events (
+                    id, listing_id, actor_user_id, visitor_fingerprint_hash,
+                    event_type, source_channel, country_code, metadata_json, created_at
+                ) VALUES (?, ?, ?, NULL, 'offer_submitted', 'web', NULL, ?, ?)
+                """,
+                (
+                    str(uuid4()),
+                    payload.listing_id,
+                    buyer_user_id,
+                    json.dumps({"offerId": offer_id}),
+                    now,
+                ),
             )
             self.conn.commit()
 
@@ -1862,6 +1890,21 @@ class CommercialRepository:
                 resource_type="listing",
                 resource_id=listing_id,
                 metadata={"listingId": listing_id},
+            )
+            self.conn.execute(
+                """
+                INSERT INTO listing_events (
+                    id, listing_id, actor_user_id, visitor_fingerprint_hash,
+                    event_type, source_channel, country_code, metadata_json, created_at
+                ) VALUES (?, ?, ?, NULL, 'whatsapp_click', 'whatsapp', NULL, ?, ?)
+                """,
+                (
+                    str(uuid4()),
+                    listing_id,
+                    user_id,
+                    json.dumps({"origin": "listing_detail"}),
+                    now,
+                ),
             )
             self.conn.commit()
 

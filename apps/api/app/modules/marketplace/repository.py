@@ -24,10 +24,14 @@ from app.modules.marketplace.schemas import (
     CompareResponse,
     FavoriteCreateRequest,
     FavoriteRead,
+    FinancingSimulationRequest,
+    FinancingSimulationResponse,
     ListingDetailRead,
     ListingPackageRead,
     ListingPublishRequest,
+    ListingStatusUpdateRequest,
     ListingSummaryRead,
+    MyListingsResponse,
     PublicListingMediaRead,
     SavedSearchCreateRequest,
     SavedSearchRead,
@@ -43,6 +47,8 @@ from app.modules.marketplace.scoring import (
 )
 from app.modules.vehicle_master.repository import VehicleMasterRepository
 from app.modules.vehicle_master.schemas import SpecificationProvenanceRead
+from app.modules.verifications.repository import VerificationsRepository
+from app.modules.verifications.schemas import ListingEventCreateRequest
 
 
 def _utc_now() -> str:
@@ -75,7 +81,7 @@ class MarketplaceRepository:
                     INSERT OR IGNORE INTO listing_packages (
                         id, code, seller_scope, name_pt, name_es,
                         duration_days, is_sandbox, is_active, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, 1, 1, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
                     """,
                     (
                         pkg["id"],
@@ -84,6 +90,7 @@ class MarketplaceRepository:
                         pkg["name_pt"],
                         pkg["name_es"],
                         int(pkg["duration_days"]),
+                        1 if pkg["is_sandbox"] else 0,
                         now,
                     ),
                 )
@@ -250,6 +257,23 @@ class MarketplaceRepository:
         if pkg_row is None:
             raise BusinessRuleError("Selected sandbox listing package is invalid or inactive.")
 
+        if seller_profile_type == "private_seller" and validated_order_id is None:
+            active_priv_row = self.conn.execute(
+                """
+                SELECT COUNT(*) FROM listings
+                WHERE owner_user_id = ? AND seller_profile_type = 'private_seller'
+                  AND status = 'published'
+                """,
+                (user_id,),
+            ).fetchone()
+            active_priv_count = int(active_priv_row[0]) if active_priv_row else 0
+            if active_priv_count >= 1:
+                raise BusinessRuleError(
+                    "Limite de 1 anúncio ativo gratuito atingido para conta Particular. "
+                    "Encerre ou marque como vendido o anúncio atual, adquira um pacote avulso "
+                    "para anúncio adicional ou ative um perfil profissional."
+                )
+
         veh_row = self.conn.execute(
             "SELECT id, configuration_id FROM vehicles WHERE id = ?",
             (str(draft[1]),),
@@ -264,6 +288,19 @@ class MarketplaceRepository:
         )
 
         def _publish_tx() -> None:
+            if seller_profile_type == "private_seller" and validated_order_id is None:
+                tx_active_row = self.conn.execute(
+                    """
+                    SELECT COUNT(*) FROM listings
+                    WHERE owner_user_id = ? AND seller_profile_type = 'private_seller'
+                      AND status = 'published'
+                    """,
+                    (user_id,),
+                ).fetchone()
+                if tx_active_row and int(tx_active_row[0]) >= 1:
+                    raise BusinessRuleError(
+                        "Limite de 1 anúncio ativo gratuito atingido para conta Particular."
+                    )
             self.conn.execute(
                 """
                 INSERT INTO listings (
@@ -517,6 +554,8 @@ class MarketplaceRepository:
         drivetrain: str | None = None,
         accepts_exchange: bool | None = None,
         include_match_score: bool = True,
+        actor_user_id: str | None = None,
+        record_event: bool = False,
     ) -> list[ListingSummaryRead]:
         criteria = (
             MatchCriteria(
@@ -586,7 +625,171 @@ class MarketplaceRepository:
                 key=lambda item: (item.match_score.score if item.match_score else 0),
                 reverse=True,
             )
+        if record_event:
+            VerificationsRepository(self.conn).record_search_event(
+                actor_user_id=actor_user_id,
+                query_text=q,
+                filters={
+                    "countryCode": country_code,
+                    "currencyCode": currency_code,
+                    "maxAmountMinor": max_amount_minor,
+                    "bodyStyle": body_style,
+                    "fuelType": fuel_type,
+                    "transmissionType": transmission_type,
+                    "drivetrain": drivetrain,
+                    "acceptsExchange": accepts_exchange,
+                },
+                results_count=len(results),
+                search_mode="structured",
+                country_code=country_code,
+            )
         return results
+
+    def list_my_listings(self, user_id: str) -> MyListingsResponse:
+        rows = self.conn.execute(
+            """
+            SELECT l.id
+            FROM listings l
+            WHERE l.owner_user_id = ?
+            ORDER BY l.published_at DESC
+            """,
+            (user_id,),
+        ).fetchall()
+        items: list[ListingSummaryRead] = []
+        active_private = 0
+        for row in rows:
+            matched = self._query_listing_rows(listing_id=str(row[0]))
+            if matched:
+                summary = self._row_to_summary(tuple(matched[0]), criteria=None)
+                items.append(summary)
+                if (
+                    summary.status == "published"
+                    and summary.seller_profile_type == "private_seller"
+                ):
+                    active_private += 1
+        return MyListingsResponse(
+            items=items,
+            activePrivateCount=active_private,
+            freePrivateQuotaRemaining=max(0, 1 - active_private),
+        )
+
+    def update_listing_status(
+        self, user_id: str, listing_id: str, payload: ListingStatusUpdateRequest
+    ) -> ListingSummaryRead:
+        row = self.conn.execute(
+            "SELECT id, owner_user_id, organization_id, status FROM listings WHERE id = ?",
+            (listing_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("Anúncio não encontrado.")
+        owner_id = str(row[1])
+        org_id = str(row[2]) if row[2] is not None else None
+        if owner_id != user_id:
+            has_membership = False
+            if org_id:
+                mem = self.conn.execute(
+                    "SELECT 1 FROM memberships WHERE organization_id = ? AND user_id = ? "
+                    "AND status = 'active'",
+                    (org_id, user_id),
+                ).fetchone()
+                has_membership = mem is not None
+            if not has_membership:
+                raise PermissionDeniedError("Somente o anunciante pode encerrar este anúncio.")
+        if str(row[3]) != "published":
+            raise BusinessRuleError("Somente anúncios publicados podem ser encerrados.")
+
+        now = _utc_now()
+
+        def _upd() -> None:
+            self.conn.execute(
+                "UPDATE listings SET status = ?, updated_at = ? WHERE id = ?",
+                (payload.status, now, listing_id),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO audit_logs (
+                    id, actor_user_id, organization_id, action,
+                    resource_type, resource_id, metadata_json, created_at
+                ) VALUES (?, ?, ?, ?, 'listing', ?, ?, ?)
+                """,
+                (
+                    str(uuid4()),
+                    user_id,
+                    org_id,
+                    f"listing_marked_{payload.status}",
+                    listing_id,
+                    json.dumps(
+                        {
+                            "status": payload.status,
+                            "salePriceMinor": payload.sale_price_minor,
+                            "reason": payload.reason,
+                        },
+                        ensure_ascii=False,
+                    ),
+                    now,
+                ),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_upd)
+        VerificationsRepository(self.conn).record_listing_event(
+            ListingEventCreateRequest(
+                listingId=listing_id,
+                eventType="listing_closed",
+                metadata={"status": payload.status},
+            ),
+            actor_user_id=user_id,
+        )
+        matched = self._query_listing_rows(listing_id=listing_id)
+        return self._row_to_summary(tuple(matched[0]), criteria=None)
+
+    def simulate_financing(
+        self, user_id: str, payload: FinancingSimulationRequest
+    ) -> FinancingSimulationResponse:
+        if payload.down_payment_minor >= payload.vehicle_price_minor:
+            raise BusinessRuleError("A entrada deve ser menor que o valor do veículo.")
+        principal = payload.vehicle_price_minor - payload.down_payment_minor
+        rate = payload.monthly_interest_rate_pct / 100.0
+        n = payload.months
+        if rate == 0.0:
+            monthly_float = principal / n
+        else:
+            factor = (1.0 + rate) ** n
+            monthly_float = principal * (rate * factor) / (factor - 1.0)
+        monthly_minor = int(round(monthly_float))
+        total_paid_minor = monthly_minor * n
+        total_interest_minor = max(0, total_paid_minor - principal)
+
+        if payload.listing_id:
+            exists = self.conn.execute(
+                "SELECT 1 FROM listings WHERE id = ?", (payload.listing_id,)
+            ).fetchone()
+            if exists:
+                VerificationsRepository(self.conn).record_listing_event(
+                    ListingEventCreateRequest(
+                        listingId=payload.listing_id,
+                        eventType="financing_simulated",
+                        metadata={"months": n, "ratePct": str(payload.monthly_interest_rate_pct)},
+                    ),
+                    actor_user_id=user_id,
+                )
+
+        return FinancingSimulationResponse(
+            currencyCode=payload.currency_code,
+            vehiclePriceMinor=payload.vehicle_price_minor,
+            downPaymentMinor=payload.down_payment_minor,
+            financedAmountMinor=principal,
+            months=n,
+            monthlyInterestRatePct=payload.monthly_interest_rate_pct,
+            monthlyPaymentMinor=monthly_minor,
+            totalPaidMinor=total_paid_minor,
+            totalInterestMinor=total_interest_minor,
+            isPureMathSimulation=True,
+            disclaimer=(
+                "Simulação puramente matemática (Tabela Price); não constitui solicitação "
+                "de crédito, aprovação bancária nem intermediação financeira."
+            ),
+        )
 
     def get_listing_detail(self, listing_id: str) -> ListingDetailRead:
         rows = self._query_listing_rows(listing_id=listing_id)
@@ -813,6 +1016,15 @@ class MarketplaceRepository:
             ]
             if filtered:
                 listings = filtered
+
+        VerificationsRepository(self.conn).record_search_event(
+            actor_user_id=user_id,
+            query_text=payload.query,
+            filters=json.loads(intent_json),
+            results_count=len(listings),
+            search_mode=f"ai_{payload.input_mode}",
+            country_code=parsed.country_code,
+        )
 
         return SearchIntentResponse(
             intent=SearchIntentExtractedRead(

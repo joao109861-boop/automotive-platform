@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Building2, CheckCircle2, PlusCircle, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Building2, CheckCircle2, PlusCircle, Repeat, ShieldAlert, ShieldCheck, Trash2, UserCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import type { OrganizationType, ProfileType } from "@automotive-platform/types";
+import type { CurrencyCode, OrganizationType, ProfileType, SupportedLocale } from "@automotive-platform/types";
 import { PROFILE_TO_AREA_SLUG } from "@/lib/areas";
+import { formatMinorCurrency, parseMajorToMinorCurrency } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,6 +58,66 @@ export interface IdentityMePayload {
   }>;
 }
 
+export interface VerificationsSummaryPayload {
+  contact: {
+    userId: string;
+    phoneE164: string | null;
+    city: string | null;
+    countryCode: "BR" | "PY";
+    emailConfirmedAt: string | null;
+    phoneConfirmedAt: string | null;
+    canonicalProfileCode: string;
+  };
+  verifications: Array<{
+    id: string;
+    channelOrKind: string;
+    targetValue: string | null;
+    status: string;
+    sandboxCodePreview: string | null;
+    reviewReason: string | null;
+    expiresAt: string | null;
+    verifiedAt: string | null;
+    createdAt: string;
+  }>;
+  badges: Array<{
+    id: string;
+    subjectType: string;
+    subjectId: string;
+    badgeCode: string;
+    status: string;
+    grantedAt: string;
+  }>;
+  canSubmitFormalOffer: boolean;
+  businessDocVerificationRemoved: boolean;
+}
+
+export interface PendingIdentityVerificationItem {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  targetValue: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface TradeInItem {
+  id: string;
+  userId: string;
+  vehicleId: string | null;
+  title: string;
+  makeModelSummary: string;
+  modelYear: number;
+  odometerKm: number | null;
+  conditionNotes: string;
+  estimatedValueMinor: number | null;
+  currencyCode: CurrencyCode;
+  photoUrls: string[];
+  status: string;
+  consumesPublicListingQuota: boolean;
+  createdAt: string;
+}
+
 const ACTIVATABLE_PROFILES: readonly Exclude<ProfileType, "admin">[] = [
   "private_seller",
   "independent_pro",
@@ -66,10 +127,21 @@ const ACTIVATABLE_PROFILES: readonly Exclude<ProfileType, "admin">[] = [
   "insurance_broker"
 ];
 
-export function AccountHub({ initialData }: { initialData: IdentityMePayload }) {
+export function AccountHub({
+  initialData,
+  initialVerifications = null,
+  initialTradeIns = [],
+  initialPendingAdminVerifications = []
+}: {
+  initialData: IdentityMePayload;
+  initialVerifications?: VerificationsSummaryPayload | null;
+  initialTradeIns?: readonly TradeInItem[];
+  initialPendingAdminVerifications?: readonly PendingIdentityVerificationItem[];
+}) {
   const tPortal = useTranslations("portal");
   const tCommon = useTranslations("common");
-  const locale = useLocale();
+  const tCad = useTranslations("cadastros");
+  const locale = useLocale() as SupportedLocale;
   const router = useRouter();
 
   const [selectedProfile, setSelectedProfile] = useState<string>("dealer");
@@ -87,6 +159,224 @@ export function AccountHub({ initialData }: { initialData: IdentityMePayload }) 
     Record<string, { name: string; city: string; busy: boolean }>
   >({});
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  // Marco 1 — Verificações, OTP sandbox, identidade pessoal e veículos para troca
+  const [verifications, setVerifications] = useState<VerificationsSummaryPayload | null>(
+    initialVerifications
+  );
+  const [pendingAdmin, setPendingAdmin] = useState<PendingIdentityVerificationItem[]>([
+    ...initialPendingAdminVerifications
+  ]);
+  const [contactPhone, setContactPhone] = useState(
+    initialVerifications?.contact.phoneE164 ?? ""
+  );
+  const [contactCity, setContactCity] = useState(initialVerifications?.contact.city ?? "");
+  const [emailOtpId, setEmailOtpId] = useState<string | null>(null);
+  const [emailOtpPreview, setEmailOtpPreview] = useState<string | null>(null);
+  const [emailOtpCode, setEmailOtpCode] = useState("");
+  const [phoneOtpId, setPhoneOtpId] = useState<string | null>(null);
+  const [phoneOtpPreview, setPhoneOtpPreview] = useState<string | null>(null);
+  const [phoneOtpCode, setPhoneOtpCode] = useState("");
+  const [docKind, setDocKind] = useState("government_id_front");
+  const [docMaskedNumber, setDocMaskedNumber] = useState("***.123.456-**");
+  const [verifBusy, setVerifBusy] = useState<string | null>(null);
+
+  const [tradeIns, setTradeIns] = useState<TradeInItem[]>([...initialTradeIns]);
+  const [tiTitle, setTiTitle] = useState("");
+  const [tiSummary, setTiSummary] = useState("");
+  const [tiYear, setTiYear] = useState("2020");
+  const [tiKm, setTiKm] = useState("55000");
+  const [tiCondition, setTiCondition] = useState("Revisões em dia, único dono");
+  const [tiEstimatedMajor, setTiEstimatedMajor] = useState("85000");
+  const [tiCurrency, setTiCurrency] = useState<CurrencyCode>("BRL");
+  const [tiBusy, setTiBusy] = useState(false);
+
+  async function refreshVerifications() {
+    const res = await fetch("/api/verifications/me", { cache: "no-store" });
+    if (res.ok) {
+      setVerifications((await res.json()) as VerificationsSummaryPayload);
+    }
+    if (initialData.profiles.some((p) => p.profileType === "admin")) {
+      const pend = await fetch("/api/admin/verifications/pending", { cache: "no-store" });
+      if (pend.ok) {
+        setPendingAdmin((await pend.json()) as PendingIdentityVerificationItem[]);
+      }
+    }
+  }
+
+  async function handleSaveContact(event: FormEvent) {
+    event.preventDefault();
+    setVerifBusy("contact");
+    try {
+      const res = await fetch("/api/verifications/contact", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phoneE164: contactPhone.trim() || null,
+          city: contactCity.trim() || null,
+          countryCode: verifications?.contact.countryCode ?? "BR"
+        })
+      });
+      if (res.ok) {
+        await refreshVerifications();
+        setFeedback("Contatos atualizados com sucesso.");
+      }
+    } finally {
+      setVerifBusy(null);
+    }
+  }
+
+  async function handleRequestOtp(channel: "email_otp" | "phone_otp") {
+    setVerifBusy(`req-${channel}`);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/verifications/otp/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          channel,
+          targetValue: channel === "phone_otp" ? contactPhone.trim() || undefined : undefined
+        })
+      });
+      const data = (await res.json().catch(() => null)) as {
+        id?: string;
+        sandboxCodePreview?: string | null;
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok || !data?.id) {
+        setFeedback(data?.detail?.message ?? "Não foi possível gerar código OTP.");
+        return;
+      }
+      if (channel === "email_otp") {
+        setEmailOtpId(data.id);
+        setEmailOtpPreview(data.sandboxCodePreview ?? null);
+        if (data.sandboxCodePreview) setEmailOtpCode(data.sandboxCodePreview);
+      } else {
+        setPhoneOtpId(data.id);
+        setPhoneOtpPreview(data.sandboxCodePreview ?? null);
+        if (data.sandboxCodePreview) setPhoneOtpCode(data.sandboxCodePreview);
+      }
+      await refreshVerifications();
+    } finally {
+      setVerifBusy(null);
+    }
+  }
+
+  async function handleConfirmOtp(channel: "email_otp" | "phone_otp") {
+    const verificationId = channel === "email_otp" ? emailOtpId : phoneOtpId;
+    const code = channel === "email_otp" ? emailOtpCode : phoneOtpCode;
+    if (!verificationId || !code.trim()) return;
+    setVerifBusy(`conf-${channel}`);
+    try {
+      const res = await fetch("/api/verifications/otp/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verificationId, code: code.trim() })
+      });
+      if (!res.ok) {
+        setFeedback("Código OTP inválido ou expirado.");
+        return;
+      }
+      await refreshVerifications();
+      setFeedback(
+        channel === "email_otp" ? "Selo E-mail confirmado ativado!" : "Selo Telefone confirmado ativado!"
+      );
+    } finally {
+      setVerifBusy(null);
+    }
+  }
+
+  async function handleSubmitPersonalIdentity(event: FormEvent) {
+    event.preventDefault();
+    setVerifBusy("identity");
+    try {
+      const res = await fetch("/api/verifications/identity/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          documentKind: docKind,
+          documentNumberMasked: docMaskedNumber.trim() || "***.000.000-**",
+          storageKey: `private/identity/${Date.now()}.png`
+        })
+      });
+      if (!res.ok) {
+        setFeedback("Não foi possível enviar documento pessoal.");
+        return;
+      }
+      await refreshVerifications();
+      setFeedback("Identidade pessoal enviada para revisão (obrigatória apenas para proposta formal).");
+    } finally {
+      setVerifBusy(null);
+    }
+  }
+
+  async function handleAdminReviewIdentity(
+    verificationId: string,
+    decision: "approved" | "rejected"
+  ) {
+    setVerifBusy(`adm-${verificationId}`);
+    try {
+      const res = await fetch(
+        `/api/admin/verifications/${encodeURIComponent(verificationId)}/review`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            decision,
+            reason: decision === "approved" ? "Identidade pessoal conferida" : "Recusado"
+          })
+        }
+      );
+      if (res.ok) {
+        await refreshVerifications();
+        setFeedback(`Revisão administrativa registrada (${decision}).`);
+      }
+    } finally {
+      setVerifBusy(null);
+    }
+  }
+
+  async function handleCreateTradeIn(event: FormEvent) {
+    event.preventDefault();
+    if (!tiTitle.trim() || !tiSummary.trim()) return;
+    setTiBusy(true);
+    try {
+      const estMinor = tiEstimatedMajor.trim()
+        ? parseMajorToMinorCurrency(tiEstimatedMajor, tiCurrency)
+        : null;
+      const res = await fetch("/api/trade-ins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: tiTitle.trim(),
+          makeModelSummary: tiSummary.trim(),
+          modelYear: Number(tiYear),
+          odometerKm: tiKm.trim() ? Number(tiKm) : null,
+          conditionNotes: tiCondition.trim(),
+          estimatedValueMinor: estMinor,
+          currencyCode: tiCurrency
+        })
+      });
+      if (res.ok) {
+        const created = (await res.json()) as TradeInItem;
+        setTradeIns((prev) => [created, ...prev]);
+        setTiTitle("");
+        setTiSummary("");
+        setFeedback("Veículo para troca cadastrado (não consome quota de anúncio público).");
+      }
+    } finally {
+      setTiBusy(false);
+    }
+  }
+
+  async function handleDeleteTradeIn(tradeInId: string) {
+    const res = await fetch(`/api/trade-ins/${encodeURIComponent(tradeInId)}`, {
+      method: "DELETE"
+    });
+    if (res.ok) {
+      setTradeIns((prev) => prev.filter((item) => item.id !== tradeInId));
+    }
+  }
 
   async function handleActivateProfile(event: FormEvent) {
     event.preventDefault();
@@ -470,6 +760,338 @@ export function AccountHub({ initialData }: { initialData: IdentityMePayload }) 
                 {tPortal("createOrgBtn")}
               </Button>
             </form>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Verificações Pessoais, OTP Sandbox e Selos (sem verificação empresarial) */}
+        <Card data-testid="account-verifications-card">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <UserCheck className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+              {tCad("verificationsTitle")}
+            </CardTitle>
+            <CardDescription>
+              E-mail, telefone e identidade pessoal (opcional para anunciar; obrigatória para
+              proposta formal). Sem verificação documental empresarial.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 text-xs">
+            <div className="flex flex-wrap gap-2" data-testid="account-badges-list">
+              {(verifications?.badges ?? []).length === 0 ? (
+                <Badge variant="default">Nenhum selo confirmado ainda</Badge>
+              ) : (
+                (verifications?.badges ?? []).map((b) => (
+                  <Badge key={b.id} variant="ok" data-testid={`badge-${b.badgeCode}`}>
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                    {b.badgeCode}
+                  </Badge>
+                ))
+              )}
+            </div>
+
+            <form onSubmit={handleSaveContact} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <Input
+                label="Telefone / WhatsApp"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+                placeholder="+5541999990000"
+                data-testid="verif-phone-input"
+              />
+              <Input
+                label="Cidade"
+                value={contactCity}
+                onChange={(e) => setContactCity(e.target.value)}
+                placeholder="Curitiba"
+                data-testid="verif-city-input"
+              />
+              <div className="flex items-end">
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="secondary"
+                  className="w-full"
+                  loading={verifBusy === "contact"}
+                  data-testid="verif-save-contact-btn"
+                >
+                  Salvar contato
+                </Button>
+              </div>
+            </form>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3">
+                <p className="font-semibold text-[#F4F5F7]">Confirmar E-mail (OTP)</p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  loading={verifBusy === "req-email_otp"}
+                  onClick={() => void handleRequestOtp("email_otp")}
+                  data-testid="req-email-otp-btn"
+                >
+                  Enviar código (Sandbox)
+                </Button>
+                {emailOtpPreview ? (
+                  <p data-testid="email-otp-preview" className="text-[11px] text-[#FF9140]">
+                    Código sandbox: <strong>{emailOtpPreview}</strong>
+                  </p>
+                ) : null}
+                {emailOtpId ? (
+                  <div className="flex gap-1.5">
+                    <Input
+                      aria-label="Código e-mail"
+                      value={emailOtpCode}
+                      onChange={(e) => setEmailOtpCode(e.target.value)}
+                      data-testid="email-otp-code-input"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      loading={verifBusy === "conf-email_otp"}
+                      onClick={() => void handleConfirmOtp("email_otp")}
+                      data-testid="confirm-email-otp-btn"
+                    >
+                      Confirmar
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3">
+                <p className="font-semibold text-[#F4F5F7]">Confirmar Telefone (OTP)</p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  loading={verifBusy === "req-phone_otp"}
+                  onClick={() => void handleRequestOtp("phone_otp")}
+                  data-testid="req-phone-otp-btn"
+                >
+                  Enviar SMS (Sandbox)
+                </Button>
+                {phoneOtpPreview ? (
+                  <p data-testid="phone-otp-preview" className="text-[11px] text-[#FF9140]">
+                    Código sandbox: <strong>{phoneOtpPreview}</strong>
+                  </p>
+                ) : null}
+                {phoneOtpId ? (
+                  <div className="flex gap-1.5">
+                    <Input
+                      aria-label="Código telefone"
+                      value={phoneOtpCode}
+                      onChange={(e) => setPhoneOtpCode(e.target.value)}
+                      data-testid="phone-otp-code-input"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primary"
+                      loading={verifBusy === "conf-phone_otp"}
+                      onClick={() => void handleConfirmOtp("phone_otp")}
+                      data-testid="confirm-phone-otp-btn"
+                    >
+                      Confirmar
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleSubmitPersonalIdentity}
+              className="space-y-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3"
+            >
+              <p className="font-semibold text-[#F4F5F7]">
+                Identidade Pessoal (Obrigatória p/ Proposta Formal)
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <Select
+                  label="Documento pessoal"
+                  value={docKind}
+                  onChange={(e) => setDocKind(e.target.value)}
+                  options={[
+                    { value: "government_id_front", label: "RG / CNH / Cédula (frente)" },
+                    { value: "government_id_back", label: "RG / CNH / Cédula (verso)" },
+                    { value: "selfie_with_id", label: "Selfie com documento" }
+                  ]}
+                />
+                <Input
+                  label="Número mascarado"
+                  value={docMaskedNumber}
+                  onChange={(e) => setDocMaskedNumber(e.target.value)}
+                  data-testid="identity-doc-number-input"
+                />
+                <div className="flex items-end">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="primary"
+                    className="w-full"
+                    loading={verifBusy === "identity"}
+                    data-testid="identity-submit-btn"
+                  >
+                    Enviar p/ revisão
+                  </Button>
+                </div>
+              </div>
+            </form>
+
+            {pendingAdmin.length > 0 ? (
+              <div className="space-y-2 rounded-lg border border-[#FF6B00]/40 bg-[#1C1F23] p-3">
+                <p className="font-semibold text-[#FF9140]">
+                  Fila Admin — Revisão de Identidade Pessoal ({pendingAdmin.length})
+                </p>
+                {pendingAdmin.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#363B42] p-2"
+                  >
+                    <span>
+                      {item.userName} ({item.userEmail}) · {item.targetValue}
+                    </span>
+                    <div className="flex gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        loading={verifBusy === `adm-${item.id}`}
+                        onClick={() => void handleAdminReviewIdentity(item.id, "approved")}
+                        data-testid={`admin-approve-id-${item.id}`}
+                      >
+                        Aprovar
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        loading={verifBusy === `adm-${item.id}`}
+                        onClick={() => void handleAdminReviewIdentity(item.id, "rejected")}
+                      >
+                        Recusar
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        {/* Veículos para Troca — separado da quota de anúncio público */}
+        <Card data-testid="account-tradeins-card">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Repeat className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+              {tCad("tradeInsTitle")}
+            </CardTitle>
+            <CardDescription>
+              Cadastre veículos para oferecer em troca sem consumir sua quota de anúncio público.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 text-xs">
+            <form onSubmit={handleCreateTradeIn} className="space-y-2.5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Input
+                  label="Título do veículo de troca"
+                  value={tiTitle}
+                  onChange={(e) => setTiTitle(e.target.value)}
+                  placeholder="Honda Fit EXL 2020"
+                  required
+                  data-testid="tradein-title-input"
+                />
+                <Input
+                  label="Marca / Modelo / Versão"
+                  value={tiSummary}
+                  onChange={(e) => setTiSummary(e.target.value)}
+                  placeholder="Honda Fit EXL 1.5 CVT"
+                  required
+                  data-testid="tradein-summary-input"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <Input
+                  label="Ano"
+                  type="number"
+                  value={tiYear}
+                  onChange={(e) => setTiYear(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Km"
+                  type="number"
+                  value={tiKm}
+                  onChange={(e) => setTiKm(e.target.value)}
+                />
+                <Input
+                  label="Valor estimado"
+                  value={tiEstimatedMajor}
+                  onChange={(e) => setTiEstimatedMajor(e.target.value)}
+                />
+                <Select
+                  label="Moeda"
+                  value={tiCurrency}
+                  onChange={(e) => setTiCurrency(e.target.value as CurrencyCode)}
+                  options={[
+                    { value: "BRL", label: "BRL" },
+                    { value: "PYG", label: "PYG" },
+                    { value: "USD", label: "USD" }
+                  ]}
+                />
+              </div>
+              <Input
+                label="Condição geral"
+                value={tiCondition}
+                onChange={(e) => setTiCondition(e.target.value)}
+                required
+              />
+              <Button
+                type="submit"
+                size="sm"
+                variant="primary"
+                loading={tiBusy}
+                data-testid="tradein-submit-btn"
+              >
+                Salvar veículo de troca (sem quota pública)
+              </Button>
+            </form>
+
+            <div className="space-y-2 border-t border-[#363B42] pt-3">
+              {tradeIns.length === 0 ? (
+                <p className="text-[#969DA6]">Nenhum veículo para troca cadastrado ainda.</p>
+              ) : (
+                tradeIns.map((ti) => (
+                  <div
+                    key={ti.id}
+                    data-testid={`tradein-item-${ti.id}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#F4F5F7]">
+                        {ti.title} ({ti.modelYear})
+                      </p>
+                      <p className="text-[11px] text-[#969DA6]">
+                        {ti.makeModelSummary}
+                        {ti.estimatedValueMinor
+                          ? ` · Est. ${formatMinorCurrency(ti.estimatedValueMinor, ti.currencyCode, locale)}`
+                          : ""}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => void handleDeleteTradeIn(ti.id)}
+                      aria-label="Remover veículo de troca"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
           </CardContent>
         </Card>
       </section>

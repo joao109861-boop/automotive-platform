@@ -398,13 +398,13 @@ def report_conversation_abuse(
 @router.post("/listings/{listing_id}/whatsapp-click", response_model=WhatsAppClickResponse)
 def track_listing_whatsapp_click(
     listing_id: str,
+    user: ActiveUserDep,
     settings: SettingsDep,
-    subject: OptionalSubjectDep,
 ) -> WhatsAppClickResponse:
     with get_db_connection(settings) as conn:
         try:
             return CommercialRepository(conn).track_whatsapp_click(
-                listing_id, subject.subject if subject else None
+                listing_id, user.user_id
             )
         except ResourceNotFoundError as exc:
             raise _map_error(exc) from exc

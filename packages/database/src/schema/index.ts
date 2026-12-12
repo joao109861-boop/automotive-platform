@@ -1,6 +1,7 @@
 export * from "./auth";
 export * from "./autoparts";
 export * from "./autostudio";
+export * from "./cadastros-v2";
 export * from "./commercial";
 export * from "./foundation-probe";
 export * from "./garage-service";

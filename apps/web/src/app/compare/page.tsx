@@ -4,7 +4,7 @@ import {
   type ComparedItemPayload
 } from "@/components/marketplace/comparator-view";
 import type { MarketplaceListingSummary } from "@/components/marketplace/marketplace-explorer";
-import { getApiBaseUrl } from "@/lib/server-identity";
+import { getApiBaseUrl, getServerAuthenticatedSession } from "@/lib/server-identity";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,8 @@ export default async function ComparePage({
 }) {
   const sp = await searchParams;
   const apiBase = getApiBaseUrl();
+  const session = await getServerAuthenticatedSession().catch(() => null);
+  const isAuthenticated = Boolean(session);
 
   const [listingsRes, configsRes] = await Promise.all([
     fetch(`${apiBase}/api/v1/marketplace/listings`, { cache: "no-store" }),
@@ -42,7 +44,7 @@ export default async function ComparePage({
   const initialTargets = [
     ...listingParams.map((id) => ({ itemType: "listing", itemId: id })),
     ...configParams.map((id) => ({ itemType: "catalog_configuration", itemId: id }))
-  ].slice(0, 4);
+  ].slice(0, isAuthenticated ? 4 : 3);
 
   if (initialTargets.length < 2 && configurations.length >= 2) {
     for (const c of configurations) {
@@ -74,6 +76,7 @@ export default async function ComparePage({
       listings={listings}
       configurations={configurations}
       initialComparison={initialComparison}
+      isAuthenticated={isAuthenticated}
     />
   );
 }

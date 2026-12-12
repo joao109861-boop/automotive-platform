@@ -37,7 +37,14 @@ import type {
   CommercialCatalogPayload,
   CommercialSummaryPayload
 } from "@/components/commercial/commercial-hub";
+import type { MarketplaceListingSummary } from "@/components/marketplace/marketplace-explorer";
 import type { IdentityMePayload } from "@/components/portal/account-hub";
+
+export interface MyListingsPayload {
+  items: MarketplaceListingSummary[];
+  activePrivateCount: number;
+  freePrivateQuotaRemaining: number;
+}
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
 import {
   formatMinorCurrency,
@@ -118,7 +125,12 @@ export function SellWizard({
   captureSteps,
   packages,
   catalog,
-  initialCommercialSummary
+  initialCommercialSummary,
+  initialMyListings = {
+    items: [],
+    activePrivateCount: 0,
+    freePrivateQuotaRemaining: 1
+  }
 }: {
   initialIdentity: IdentityMePayload;
   initialVehicles: readonly PhysicalVehicleItem[];
@@ -131,10 +143,12 @@ export function SellWizard({
   packages: readonly AutoStudioListingPackage[];
   catalog: CommercialCatalogPayload;
   initialCommercialSummary: CommercialSummaryPayload;
+  initialMyListings?: MyListingsPayload;
 }) {
   const tSell = useTranslations("sell");
   const tStudio = useTranslations("autostudio");
   const tVeh = useTranslations("vehicles");
+  const tCad = useTranslations("cadastros");
   const locale = useLocale() as SupportedLocale;
   const isEs = locale === "es-PY";
 
@@ -145,6 +159,7 @@ export function SellWizard({
   const [credits, setCredits] = useState<AutoStudioCreditAccount | null>(initialCredits);
   const [commercialSummary, setCommercialSummary] =
     useState<CommercialSummaryPayload>(initialCommercialSummary);
+  const [myListings, setMyListings] = useState<MyListingsPayload>(initialMyListings);
 
   const [currentStep, setCurrentStep] = useState<WizardStep>(() => {
     if (!initialDetail) return 1;
@@ -218,7 +233,9 @@ export function SellWizard({
   );
 
   const [publishPackageCode, setPublishPackageCode] = useState<string>(
-    packages[0]?.code ?? "sandbox_private_30d"
+    initialMyListings.freePrivateQuotaRemaining > 0
+      ? "free_individual_active"
+      : (packages[0]?.code ?? "sandbox_private_30d")
   );
   const [publishOrderId, setPublishOrderId] = useState<string>(paidOrders[0]?.id ?? "");
 
@@ -292,7 +309,7 @@ export function SellWizard({
     effectiveSeller === "independent_pro" || effectiveSeller === "dealer";
   const hasCommercialCoverage = isProOrDealer
     ? activeSubscriptions.length > 0
-    : paidOrders.length > 0;
+    : myListings.freePrivateQuotaRemaining > 0 || paidOrders.length > 0;
 
   async function refreshIdentity() {
     const res = await fetch("/api/identity/me", { cache: "no-store" });
@@ -312,6 +329,42 @@ export function SellWizard({
       } else if (!selectedVehicleId && list[0]) {
         setSelectedVehicleId(list[0].id);
       }
+    }
+  }
+
+  async function refreshMyListings() {
+    const res = await fetch("/api/marketplace/my-listings", { cache: "no-store" });
+    if (res.ok) {
+      const next = (await res.json()) as MyListingsPayload;
+      setMyListings(next);
+      if (next.freePrivateQuotaRemaining > 0 && !publishOrderId) {
+        setPublishPackageCode("free_individual_active");
+      }
+    }
+  }
+
+  async function handleCloseListing(listingId: string, status: "sold" | "withdrawn") {
+    setBusyAction(`close-${listingId}`);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch(`/api/marketplace/listings/${encodeURIComponent(listingId)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      if (!res.ok) {
+        setErrorMessage("Não foi possível encerrar o anúncio.");
+        return;
+      }
+      await refreshMyListings();
+      setStatusMessage(
+        status === "sold"
+          ? "Anúncio marcado como vendido; quota gratuita liberada mantendo o histórico."
+          : "Anúncio retirado; quota gratuita liberada."
+      );
+    } finally {
+      setBusyAction(null);
     }
   }
 
@@ -743,7 +796,11 @@ export function SellWizard({
         return;
       }
       setPublishedListingId(body.summary.id);
-      await Promise.all([refreshDraftState(activeDetail.draft.id), refreshCommercial()]);
+      await Promise.all([
+        refreshDraftState(activeDetail.draft.id),
+        refreshCommercial(),
+        refreshMyListings()
+      ]);
       setStatusMessage(tSell("publishedSuccess"));
     } finally {
       setBusyAction(null);
@@ -1713,8 +1770,84 @@ export function SellWizard({
                 </div>
               ) : (
                 <div className="space-y-4">
+                  {myListings.freePrivateQuotaRemaining > 0 ? (
+                    <div
+                      data-testid="sell-free-quota-banner"
+                      className="rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-4 text-xs"
+                    >
+                      <p className="font-semibold text-emerald-200">{tCad("freeQuotaTitle")}</p>
+                      <p className="mt-1 text-[#969DA6]">{tCad("freeQuotaDesc")}</p>
+                    </div>
+                  ) : (
+                    <div
+                      data-testid="sell-quota-exhausted-banner"
+                      className="rounded-lg border border-amber-500/40 bg-amber-950/20 p-4 text-xs text-amber-200"
+                    >
+                      <p className="font-semibold">
+                        Você já possui {myListings.activePrivateCount} anúncio particular ativo
+                        (limite gratuito: 1 por conta).
+                      </p>
+                      <p className="mt-1 text-[#969DA6]">
+                        Para publicar outro anúncio, encerre ou marque o atual como vendido abaixo
+                        (liberando a quota gratuita) ou adquira um pacote avulso adicional.
+                      </p>
+                    </div>
+                  )}
+
+                  {myListings.items.length > 0 ? (
+                    <div
+                      data-testid="sell-my-listings-card"
+                      className="space-y-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-4 text-xs"
+                    >
+                      <p className="font-semibold text-[#F4F5F7]">
+                        Meus Anúncios na Conta ({myListings.items.length})
+                      </p>
+                      {myListings.items.map((item) => (
+                        <div
+                          key={item.id}
+                          data-testid={`my-listing-${item.id}`}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#363B42] bg-[#282C31] p-2.5"
+                        >
+                          <div>
+                            <p className="font-semibold text-[#F4F5F7]">{item.title}</p>
+                            <p className="text-[11px] text-[#969DA6]">
+                              Status: <strong>{item.status}</strong> ·{" "}
+                              {formatMinorCurrency(item.amountMinor, item.currencyCode, locale)}
+                            </p>
+                          </div>
+                          {item.status === "published" ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                loading={busyAction === `close-${item.id}`}
+                                onClick={() => void handleCloseListing(item.id, "sold")}
+                                data-testid={`close-listing-sold-${item.id}`}
+                              >
+                                Marcar vendido
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                loading={busyAction === `close-${item.id}`}
+                                onClick={() => void handleCloseListing(item.id, "withdrawn")}
+                                data-testid={`close-listing-withdrawn-${item.id}`}
+                              >
+                                Retirar
+                              </Button>
+                            </div>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {catalog.packages.map((pkg) => {
+                    {catalog.packages
+                      .filter((pkg) => pkg.code !== "free_individual_active")
+                      .map((pkg) => {
                       const hasOrderForPkg = paidOrders.some((o) => o.packageCode === pkg.code);
                       return (
                         <div
