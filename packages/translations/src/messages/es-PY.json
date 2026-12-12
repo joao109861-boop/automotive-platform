@@ -374,5 +374,21 @@
     "submitExchangeBtn": "Enviar propuesta de permuta",
     "openChatBtn": "Abrir / enviar en chat interno",
     "whatsappBtn": "Contacto WhatsApp (enlace rastreado)"
+  },
+  "garage": {
+    "badge": "Etapa 08 — AutoPassport y Mi Garaje",
+    "title": "AutoPassport · Garaje, Odómetro y Mantenimiento Preventivo",
+    "subtitle": "Consulte el pasaporte permanente por vehículo físico, proyección de mantenimiento por km/tiempo con uso severo y comparación transparente de presupuestos.",
+    "rollbackNotice": "Las bajadas de kilometraje generan revisión técnica sin acusación automática de fraude; los datos de dueños anteriores siempre están protegidos.",
+    "noFleetNotice": "Uso individual por vehículo físico (sin gestión de flotas; pagos siempre directos al taller).",
+    "unconfirmedProof": "No confirmada (sin comprobante)",
+    "confirmedProof": "Confirmada con evidencia",
+    "unavailableManual": "Manual autorizado no disponible (no se inventan intervalos)."
+  },
+  "workshops": {
+    "badge": "Etapa 08 — AutoService y Portal de Talleres",
+    "title": "Talleres Especializados, Presupuestos y Agenda",
+    "subtitle": "Directorio buscable por especialidad, recepción de solicitudes autorizadas, envío de presupuesto detallado (repuestos + mano de obra + garantía) y registro verificado en AutoPassport.",
+    "externalPaymentNotice": "Pago realizado directamente al taller fuera de la plataforma."
   }
 }

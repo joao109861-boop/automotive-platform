@@ -984,6 +984,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/passport/vehicles/{vehicle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Vehicle Passport */
+        get: operations["get_vehicle_passport_api_v1_passport_vehicles__vehicle_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/passport/vehicles/{vehicle_id}/odometer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Vehicle Odometer */
+        post: operations["record_vehicle_odometer_api_v1_passport_vehicles__vehicle_id__odometer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/passport/vehicles/{vehicle_id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transfer Vehicle Ownership */
+        post: operations["transfer_vehicle_ownership_api_v1_passport_vehicles__vehicle_id__transfer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/garage/vehicles/{vehicle_id}/maintenance-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Vehicle Maintenance Plan */
+        get: operations["get_vehicle_maintenance_plan_api_v1_garage_vehicles__vehicle_id__maintenance_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/garage/vehicles/{vehicle_id}/maintenance-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Vehicle Maintenance */
+        post: operations["record_vehicle_maintenance_api_v1_garage_vehicles__vehicle_id__maintenance_records_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workshops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workshops */
+        get: operations["list_workshops_api_v1_workshops_get"];
+        put?: never;
+        /** Register Workshop */
+        post: operations["register_workshop_api_v1_workshops_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Service Requests */
+        get: operations["list_service_requests_api_v1_service_requests_get"];
+        put?: never;
+        /** Create Service Request */
+        post: operations["create_service_request_api_v1_service_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Service Request Detail */
+        get: operations["get_service_request_detail_api_v1_service_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-requests/{request_id}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Service Quote */
+        post: operations["submit_service_quote_api_v1_service_requests__request_id__quotes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Service Appointments */
+        get: operations["list_service_appointments_api_v1_appointments_get"];
+        put?: never;
+        /** Schedule Service Appointment */
+        post: operations["schedule_service_appointment_api_v1_appointments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{appointment_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Service Appointment */
+        post: operations["complete_service_appointment_api_v1_appointments__appointment_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/marketplace/packages": {
         parameters: {
             query?: never;
@@ -1313,6 +1503,55 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AppointmentCompleteRequest */
+        AppointmentCompleteRequest: {
+            /** Servicecode */
+            serviceCode?: string | null;
+            /** Completionodometerkm */
+            completionOdometerKm?: number | null;
+            /** Proofreference */
+            proofReference?: string | null;
+            /** Completionnotes */
+            completionNotes?: string | null;
+        };
+        /** AppointmentCreateRequest */
+        AppointmentCreateRequest: {
+            /** Servicerequestid */
+            serviceRequestId: string;
+            /** Servicequoteid */
+            serviceQuoteId: string;
+            /** Scheduledfor */
+            scheduledFor: string;
+        };
+        /** AppointmentRead */
+        AppointmentRead: {
+            /** Id */
+            id: string;
+            /** Servicerequestid */
+            serviceRequestId: string;
+            /** Servicequoteid */
+            serviceQuoteId: string;
+            /** Workshopid */
+            workshopId: string;
+            /** Workshopname */
+            workshopName: string;
+            /** Vehicleid */
+            vehicleId: string;
+            /** Scheduledfor */
+            scheduledFor: string;
+            /** Status */
+            status: string;
+            /** Completionodometerkm */
+            completionOdometerKm: number | null;
+            /** Proofreference */
+            proofReference: string | null;
+            /** Maintenancerecordid */
+            maintenanceRecordId: string | null;
+            /** Paymentnotice */
+            paymentNotice: string;
+            /** Createdat */
+            createdAt: string;
+        };
         /** ApprovalRecordRead */
         ApprovalRecordRead: {
             /** Id */
@@ -2422,6 +2661,134 @@ export interface components {
             /** Publishedat */
             publishedAt: string;
         };
+        /** MaintenancePlanRead */
+        MaintenancePlanRead: {
+            /** Vehicleid */
+            vehicleId: string;
+            /** Configurationid */
+            configurationId: string | null;
+            /**
+             * Planstatus
+             * @enum {string}
+             */
+            planStatus: "available_authorized" | "unavailable_no_authorized_manual";
+            /** Currentodometerkm */
+            currentOdometerKm: number | null;
+            /** Monthlykm */
+            monthlyKm: number;
+            /** Severeusage */
+            severeUsage: boolean;
+            manualEdition: components["schemas"]["ManualEditionRead"] | null;
+            /** Rules */
+            rules: components["schemas"]["MaintenanceRuleDueRead"][];
+            /** Disclaimer */
+            disclaimer: string;
+        };
+        /** MaintenanceRecordCreateRequest */
+        MaintenanceRecordCreateRequest: {
+            /** Servicecode */
+            serviceCode?: string | null;
+            /** Title */
+            title: string;
+            /** Category */
+            category: string;
+            /** Performedat */
+            performedAt: string;
+            /** Odometerkm */
+            odometerKm?: number | null;
+            /** Totalcostminor */
+            totalCostMinor?: number | null;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Evidencelevel
+             * @default declared
+             * @enum {string}
+             */
+            evidenceLevel: "declared" | "documented" | "partner_verified" | "inspected";
+            /** Proofdocumentref */
+            proofDocumentRef?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** MaintenanceRecordRead */
+        MaintenanceRecordRead: {
+            /** Id */
+            id: string;
+            /** Vehicleid */
+            vehicleId: string;
+            /** Workshopid */
+            workshopId: string | null;
+            /** Servicecode */
+            serviceCode: string | null;
+            /** Title */
+            title: string;
+            /** Category */
+            category: string;
+            /** Performedat */
+            performedAt: string;
+            /** Odometerkm */
+            odometerKm: number | null;
+            /** Totalcostminor */
+            totalCostMinor: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Evidencelevel
+             * @enum {string}
+             */
+            evidenceLevel: "declared" | "documented" | "partner_verified" | "inspected";
+            /** Proofdocumentref */
+            proofDocumentRef: string | null;
+            /** Warrantydays */
+            warrantyDays: number | null;
+            /** Notes */
+            notes: string | null;
+        };
+        /** MaintenanceRuleDueRead */
+        MaintenanceRuleDueRead: {
+            /** Servicecode */
+            serviceCode: string;
+            /** Title */
+            title: string;
+            /** Category */
+            category: string;
+            /** Intervalkm */
+            intervalKm: number;
+            /** Intervalmonths */
+            intervalMonths: number;
+            /** Severeusageapplied */
+            severeUsageApplied: boolean;
+            /** Lastperformedkm */
+            lastPerformedKm: number | null;
+            /** Lastperformedat */
+            lastPerformedAt: string | null;
+            /** Nextduekm */
+            nextDueKm: number | null;
+            /** Kmremaining */
+            kmRemaining: number | null;
+            /** Projectedmonthstodue */
+            projectedMonthsToDue: number | null;
+            /**
+             * Proofstatus
+             * @enum {string}
+             */
+            proofStatus: "confirmed" | "unconfirmed_no_proof";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "overdue" | "due_soon" | "upcoming" | "unconfirmed_no_history";
+            /** Sourcesectionref */
+            sourceSectionRef: string | null;
+        };
         /** MakeRead */
         MakeRead: {
             /** Id */
@@ -2432,6 +2799,21 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** ManualEditionRead */
+        ManualEditionRead: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Editionyear */
+            editionYear: number;
+            /** Marketcode */
+            marketCode: string;
+            /** Officialsourceurl */
+            officialSourceUrl: string | null;
+            /** Distributionpolicystatus */
+            distributionPolicyStatus: string;
         };
         /** MarketRead */
         MarketRead: {
@@ -2667,6 +3049,42 @@ export interface components {
             /** Createdat */
             createdAt: string;
         };
+        /** OdometerRecordCreateRequest */
+        OdometerRecordCreateRequest: {
+            /** Readingkm */
+            readingKm: number;
+            /**
+             * Sourcelabel
+             * @default Painel / Registro do proprietário
+             */
+            sourceLabel: string;
+            /**
+             * Evidencelevel
+             * @default declared
+             * @enum {string}
+             */
+            evidenceLevel: "declared" | "documented" | "partner_verified" | "inspected";
+        };
+        /** OdometerRecordRead */
+        OdometerRecordRead: {
+            /** Id */
+            id: string;
+            /** Readingkm */
+            readingKm: number;
+            /** Recordedat */
+            recordedAt: string;
+            /**
+             * Evidencelevel
+             * @enum {string}
+             */
+            evidenceLevel: "declared" | "documented" | "partner_verified" | "inspected";
+            /** Sourcelabel */
+            sourceLabel: string;
+            /** Rollbackreviewflagged */
+            rollbackReviewFlagged: boolean;
+            /** Reviewnote */
+            reviewNote: string | null;
+        };
         /**
          * OfferBuyerRead
          * @description Visão do comprador: NUNCA expõe limiar privado do vendedor nem metPrivateThreshold.
@@ -2864,6 +3282,60 @@ export interface components {
             verificationStatus: "verified" | "rejected" | "pending_review";
             /** Reason */
             reason?: string | null;
+        };
+        /** OwnershipTransferRequest */
+        OwnershipTransferRequest: {
+            /** Newowneremail */
+            newOwnerEmail: string;
+            /** Transfernote */
+            transferNote?: string | null;
+        };
+        /** OwnershipTransferResponse */
+        OwnershipTransferResponse: {
+            /** Vehicleid */
+            vehicleId: string;
+            /** Transferred */
+            transferred: boolean;
+            /**
+             * Previousowneridentityprotected
+             * @default true
+             */
+            previousOwnerIdentityProtected: boolean;
+            /**
+             * Historypreserved
+             * @default true
+             */
+            historyPreserved: boolean;
+        };
+        /** PassportRead */
+        PassportRead: {
+            /** Vehicleid */
+            vehicleId: string;
+            /** Configurationid */
+            configurationId: string | null;
+            /** Maskedidentifier */
+            maskedIdentifier: string;
+            /** Modelyear */
+            modelYear: number;
+            /** Originmarketcode */
+            originMarketCode: string;
+            /** Currentodometerkm */
+            currentOdometerKm: number | null;
+            /** Hasrollbackreviewflag */
+            hasRollbackReviewFlag: boolean;
+            /** Previousownerscount */
+            previousOwnersCount: number;
+            /**
+             * Previousowneridentityprotected
+             * @default true
+             */
+            previousOwnerIdentityProtected: boolean;
+            /** Odometerrecords */
+            odometerRecords: components["schemas"]["OdometerRecordRead"][];
+            /** Maintenancerecords */
+            maintenanceRecords: components["schemas"]["MaintenanceRecordRead"][];
+            /** Historyevents */
+            historyEvents: components["schemas"]["VehicleHistoryEventRead"][];
         };
         /** PhotoCaptureStepRead */
         PhotoCaptureStepRead: {
@@ -3393,6 +3865,124 @@ export interface components {
             /** Listings */
             listings: components["schemas"]["ListingSummaryRead"][];
         };
+        /** ServiceQuoteCreateRequest */
+        ServiceQuoteCreateRequest: {
+            /** Workshopid */
+            workshopId: string;
+            /** Partscostminor */
+            partsCostMinor: number;
+            /** Laborcostminor */
+            laborCostMinor: number;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Estimateddays
+             * @default 1
+             */
+            estimatedDays: number;
+            /**
+             * Warrantydays
+             * @default 90
+             */
+            warrantyDays: number;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ServiceQuoteRead */
+        ServiceQuoteRead: {
+            /** Id */
+            id: string;
+            /** Servicerequestid */
+            serviceRequestId: string;
+            /** Workshopid */
+            workshopId: string;
+            /** Workshopname */
+            workshopName: string;
+            /** Partscostminor */
+            partsCostMinor: number;
+            /** Laborcostminor */
+            laborCostMinor: number;
+            /** Totalcostminor */
+            totalCostMinor: number;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Estimateddays */
+            estimatedDays: number;
+            /** Warrantydays */
+            warrantyDays: number;
+            /** Notes */
+            notes: string | null;
+            /** Status */
+            status: string;
+            /** Paymentnotice */
+            paymentNotice: string;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** ServiceRequestCreateRequest */
+        ServiceRequestCreateRequest: {
+            /** Vehicleid */
+            vehicleId: string;
+            /** Category */
+            category: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /**
+             * Countrycode
+             * @default BR
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /** City */
+            city: string;
+            /** Preferreddate */
+            preferredDate?: string | null;
+            /** Odometerkm */
+            odometerKm?: number | null;
+            /**
+             * Authorizedsharevehiclehistory
+             * @default true
+             */
+            authorizedShareVehicleHistory: boolean;
+        };
+        /** ServiceRequestRead */
+        ServiceRequestRead: {
+            /** Id */
+            id: string;
+            /** Vehicleid */
+            vehicleId: string;
+            /** Maskedidentifier */
+            maskedIdentifier: string;
+            /** Category */
+            category: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Countrycode */
+            countryCode: string;
+            /** City */
+            city: string;
+            /** Preferreddate */
+            preferredDate: string | null;
+            /** Odometerkm */
+            odometerKm: number | null;
+            /** Status */
+            status: string;
+            /** Quotes */
+            quotes: components["schemas"]["ServiceQuoteRead"][];
+            /** Createdat */
+            createdAt: string;
+        };
         /** ShowroomBrandingRead */
         ShowroomBrandingRead: {
             /** Id */
@@ -3709,6 +4299,24 @@ export interface components {
             /** Identifiervalue */
             identifierValue: string;
         };
+        /** VehicleHistoryEventRead */
+        VehicleHistoryEventRead: {
+            /** Id */
+            id: string;
+            /** Eventtype */
+            eventType: string;
+            /**
+             * Evidencelevel
+             * @enum {string}
+             */
+            evidenceLevel: "declared" | "documented" | "partner_verified" | "inspected";
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Occurredat */
+            occurredAt: string;
+        };
         /** VehicleRead */
         VehicleRead: {
             /** Id */
@@ -3773,6 +4381,89 @@ export interface components {
             whatsappUrl: string;
             /** Logged */
             logged: boolean;
+        };
+        /** WorkshopCatalogItemCreate */
+        WorkshopCatalogItemCreate: {
+            /** Servicecode */
+            serviceCode: string;
+            /** Title */
+            title: string;
+            /** Category */
+            category: string;
+            /**
+             * Estimateddurationminutes
+             * @default 90
+             */
+            estimatedDurationMinutes: number;
+            /** Referencepriceminor */
+            referencePriceMinor?: number | null;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Warrantydays
+             * @default 90
+             */
+            warrantyDays: number;
+        };
+        /** WorkshopCreateRequest */
+        WorkshopCreateRequest: {
+            /** Organizationid */
+            organizationId: string;
+            /** Name */
+            name: string;
+            /**
+             * Countrycode
+             * @default BR
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /** City */
+            city: string;
+            /** Regionlabel */
+            regionLabel: string;
+            /** Commercialaddress */
+            commercialAddress?: string | null;
+            /** Providercategories */
+            providerCategories: string[];
+            /** Certifications */
+            certifications?: string[];
+            /** Specializedmakes */
+            specializedMakes?: string[];
+            /** Services */
+            services?: components["schemas"]["WorkshopCatalogItemCreate"][];
+        };
+        /** WorkshopRead */
+        WorkshopRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string;
+            /** Name */
+            name: string;
+            /** Countrycode */
+            countryCode: string;
+            /** City */
+            city: string;
+            /** Regionlabel */
+            regionLabel: string;
+            /** Commercialaddress */
+            commercialAddress: string | null;
+            /** Providercategories */
+            providerCategories: string[];
+            /** Certifications */
+            certifications: string[];
+            /** Specializedmakes */
+            specializedMakes: string[];
+            /** Services */
+            services: components["schemas"]["WorkshopCatalogItemCreate"][];
+            /** Monthlysubscriptionstatus */
+            monthlySubscriptionStatus: string;
+            /** Externalpaymentnotice */
+            externalPaymentNotice: string;
         };
     };
     responses: never;
@@ -5818,6 +6509,460 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProSellerPublicRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_vehicle_passport_api_v1_passport_vehicles__vehicle_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_vehicle_odometer_api_v1_passport_vehicles__vehicle_id__odometer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OdometerRecordCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OdometerRecordRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transfer_vehicle_ownership_api_v1_passport_vehicles__vehicle_id__transfer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnershipTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipTransferResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_vehicle_maintenance_plan_api_v1_garage_vehicles__vehicle_id__maintenance_plan_get: {
+        parameters: {
+            query?: {
+                monthlyKm?: number;
+                severeUsage?: boolean;
+            };
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_vehicle_maintenance_api_v1_garage_vehicles__vehicle_id__maintenance_records_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceRecordCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceRecordRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workshops_api_v1_workshops_get: {
+        parameters: {
+            query?: {
+                countryCode?: string | null;
+                city?: string | null;
+                category?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkshopRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_workshop_api_v1_workshops_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkshopCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkshopRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_service_requests_api_v1_service_requests_get: {
+        parameters: {
+            query?: {
+                scope?: "mine" | "workshop";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_service_request_api_v1_service_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceRequestCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_service_request_detail_api_v1_service_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_service_quote_api_v1_service_requests__request_id__quotes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceQuoteCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceQuoteRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_service_appointments_api_v1_appointments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentRead"][];
+                };
+            };
+        };
+    };
+    schedule_service_appointment_api_v1_appointments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_service_appointment_api_v1_appointments__appointment_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentRead"];
                 };
             };
             /** @description Validation Error */

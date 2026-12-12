@@ -3248,6 +3248,771 @@
         }
       }
     },
+    "/api/v1/passport/vehicles/{vehicle_id}": {
+      "get": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Get Vehicle Passport",
+        "operationId": "get_vehicle_passport_api_v1_passport_vehicles__vehicle_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassportRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passport/vehicles/{vehicle_id}/odometer": {
+      "post": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Record Vehicle Odometer",
+        "operationId": "record_vehicle_odometer_api_v1_passport_vehicles__vehicle_id__odometer_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OdometerRecordCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OdometerRecordRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/passport/vehicles/{vehicle_id}/transfer": {
+      "post": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Transfer Vehicle Ownership",
+        "operationId": "transfer_vehicle_ownership_api_v1_passport_vehicles__vehicle_id__transfer_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipTransferRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipTransferResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/garage/vehicles/{vehicle_id}/maintenance-plan": {
+      "get": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Get Vehicle Maintenance Plan",
+        "operationId": "get_vehicle_maintenance_plan_api_v1_garage_vehicles__vehicle_id__maintenance_plan_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "monthlyKm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20000,
+              "minimum": 100,
+              "default": 1200,
+              "title": "Monthlykm"
+            }
+          },
+          {
+            "name": "severeUsage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Severeusage"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenancePlanRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/garage/vehicles/{vehicle_id}/maintenance-records": {
+      "post": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Record Vehicle Maintenance",
+        "operationId": "record_vehicle_maintenance_api_v1_garage_vehicles__vehicle_id__maintenance_records_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceRecordCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceRecordRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workshops": {
+      "get": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "List Workshops",
+        "operationId": "list_workshops_api_v1_workshops_get",
+        "parameters": [
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Countrycode"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "City"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkshopRead"
+                  },
+                  "title": "Response List Workshops Api V1 Workshops Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Register Workshop",
+        "operationId": "register_workshop_api_v1_workshops_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkshopCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkshopRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-requests": {
+      "post": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Create Service Request",
+        "operationId": "create_service_request_api_v1_service_requests_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceRequestCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRequestRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "List Service Requests",
+        "operationId": "list_service_requests_api_v1_service_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "mine",
+                "workshop"
+              ],
+              "type": "string",
+              "default": "mine",
+              "title": "Scope"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceRequestRead"
+                  },
+                  "title": "Response List Service Requests Api V1 Service Requests Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-requests/{request_id}": {
+      "get": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Get Service Request Detail",
+        "operationId": "get_service_request_detail_api_v1_service_requests__request_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRequestRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-requests/{request_id}/quotes": {
+      "post": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Submit Service Quote",
+        "operationId": "submit_service_quote_api_v1_service_requests__request_id__quotes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceQuoteCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceQuoteRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/appointments": {
+      "get": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "List Service Appointments",
+        "operationId": "list_service_appointments_api_v1_appointments_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AppointmentRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Service Appointments Api V1 Appointments Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Schedule Service Appointment",
+        "operationId": "schedule_service_appointment_api_v1_appointments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/appointments/{appointment_id}/complete": {
+      "post": {
+        "tags": [
+          "foundation",
+          "garage_service"
+        ],
+        "summary": "Complete Service Appointment",
+        "operationId": "complete_service_appointment_api_v1_appointments__appointment_id__complete_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Appointment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentCompleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/packages": {
       "get": {
         "tags": [
@@ -4174,6 +4939,182 @@
   },
   "components": {
     "schemas": {
+      "AppointmentCompleteRequest": {
+        "properties": {
+          "serviceCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servicecode"
+          },
+          "completionOdometerKm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completionodometerkm"
+          },
+          "proofReference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proofreference"
+          },
+          "completionNotes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completionnotes"
+          }
+        },
+        "type": "object",
+        "title": "AppointmentCompleteRequest"
+      },
+      "AppointmentCreateRequest": {
+        "properties": {
+          "serviceRequestId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Servicerequestid"
+          },
+          "serviceQuoteId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Servicequoteid"
+          },
+          "scheduledFor": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 8,
+            "title": "Scheduledfor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "serviceRequestId",
+          "serviceQuoteId",
+          "scheduledFor"
+        ],
+        "title": "AppointmentCreateRequest"
+      },
+      "AppointmentRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "serviceRequestId": {
+            "type": "string",
+            "title": "Servicerequestid"
+          },
+          "serviceQuoteId": {
+            "type": "string",
+            "title": "Servicequoteid"
+          },
+          "workshopId": {
+            "type": "string",
+            "title": "Workshopid"
+          },
+          "workshopName": {
+            "type": "string",
+            "title": "Workshopname"
+          },
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "scheduledFor": {
+            "type": "string",
+            "title": "Scheduledfor"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "completionOdometerKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completionodometerkm"
+          },
+          "proofReference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proofreference"
+          },
+          "maintenanceRecordId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintenancerecordid"
+          },
+          "paymentNotice": {
+            "type": "string",
+            "title": "Paymentnotice"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "serviceRequestId",
+          "serviceQuoteId",
+          "workshopId",
+          "workshopName",
+          "vehicleId",
+          "scheduledFor",
+          "status",
+          "completionOdometerKm",
+          "proofReference",
+          "maintenanceRecordId",
+          "paymentNotice",
+          "createdAt"
+        ],
+        "title": "AppointmentRead"
+      },
       "ApprovalRecordRead": {
         "properties": {
           "id": {
@@ -7572,6 +8513,465 @@
         ],
         "title": "ListingSummaryRead"
       },
+      "MaintenancePlanRead": {
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "configurationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configurationid"
+          },
+          "planStatus": {
+            "type": "string",
+            "enum": [
+              "available_authorized",
+              "unavailable_no_authorized_manual"
+            ],
+            "title": "Planstatus"
+          },
+          "currentOdometerKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentodometerkm"
+          },
+          "monthlyKm": {
+            "type": "integer",
+            "title": "Monthlykm"
+          },
+          "severeUsage": {
+            "type": "boolean",
+            "title": "Severeusage"
+          },
+          "manualEdition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManualEditionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceRuleDueRead"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "configurationId",
+          "planStatus",
+          "currentOdometerKm",
+          "monthlyKm",
+          "severeUsage",
+          "manualEdition",
+          "rules",
+          "disclaimer"
+        ],
+        "title": "MaintenancePlanRead"
+      },
+      "MaintenanceRecordCreateRequest": {
+        "properties": {
+          "serviceCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servicecode"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Category"
+          },
+          "performedAt": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 8,
+            "title": "Performedat"
+          },
+          "odometerKm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometerkm"
+          },
+          "totalCostMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalcostminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "evidenceLevel": {
+            "type": "string",
+            "enum": [
+              "declared",
+              "documented",
+              "partner_verified",
+              "inspected"
+            ],
+            "title": "Evidencelevel",
+            "default": "declared"
+          },
+          "proofDocumentRef": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proofdocumentref"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "category",
+          "performedAt"
+        ],
+        "title": "MaintenanceRecordCreateRequest"
+      },
+      "MaintenanceRecordRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "workshopId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workshopid"
+          },
+          "serviceCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Servicecode"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "performedAt": {
+            "type": "string",
+            "title": "Performedat"
+          },
+          "odometerKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometerkm"
+          },
+          "totalCostMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalcostminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "evidenceLevel": {
+            "type": "string",
+            "enum": [
+              "declared",
+              "documented",
+              "partner_verified",
+              "inspected"
+            ],
+            "title": "Evidencelevel"
+          },
+          "proofDocumentRef": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proofdocumentref"
+          },
+          "warrantyDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warrantydays"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicleId",
+          "workshopId",
+          "serviceCode",
+          "title",
+          "category",
+          "performedAt",
+          "odometerKm",
+          "totalCostMinor",
+          "currencyCode",
+          "evidenceLevel",
+          "proofDocumentRef",
+          "warrantyDays",
+          "notes"
+        ],
+        "title": "MaintenanceRecordRead"
+      },
+      "MaintenanceRuleDueRead": {
+        "properties": {
+          "serviceCode": {
+            "type": "string",
+            "title": "Servicecode"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "intervalKm": {
+            "type": "integer",
+            "title": "Intervalkm"
+          },
+          "intervalMonths": {
+            "type": "integer",
+            "title": "Intervalmonths"
+          },
+          "severeUsageApplied": {
+            "type": "boolean",
+            "title": "Severeusageapplied"
+          },
+          "lastPerformedKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastperformedkm"
+          },
+          "lastPerformedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastperformedat"
+          },
+          "nextDueKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextduekm"
+          },
+          "kmRemaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kmremaining"
+          },
+          "projectedMonthsToDue": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projectedmonthstodue"
+          },
+          "proofStatus": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "unconfirmed_no_proof"
+            ],
+            "title": "Proofstatus"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "overdue",
+              "due_soon",
+              "upcoming",
+              "unconfirmed_no_history"
+            ],
+            "title": "Status"
+          },
+          "sourceSectionRef": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcesectionref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "serviceCode",
+          "title",
+          "category",
+          "intervalKm",
+          "intervalMonths",
+          "severeUsageApplied",
+          "lastPerformedKm",
+          "lastPerformedAt",
+          "nextDueKm",
+          "kmRemaining",
+          "projectedMonthsToDue",
+          "proofStatus",
+          "status",
+          "sourceSectionRef"
+        ],
+        "title": "MaintenanceRuleDueRead"
+      },
       "MakeRead": {
         "properties": {
           "id": {
@@ -7599,6 +8999,51 @@
           "slug"
         ],
         "title": "MakeRead"
+      },
+      "ManualEditionRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "editionYear": {
+            "type": "integer",
+            "title": "Editionyear"
+          },
+          "marketCode": {
+            "type": "string",
+            "title": "Marketcode"
+          },
+          "officialSourceUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Officialsourceurl"
+          },
+          "distributionPolicyStatus": {
+            "type": "string",
+            "title": "Distributionpolicystatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "editionYear",
+          "marketCode",
+          "officialSourceUrl",
+          "distributionPolicyStatus"
+        ],
+        "title": "ManualEditionRead"
       },
       "MarketRead": {
         "properties": {
@@ -8265,6 +9710,95 @@
         ],
         "title": "NotificationRead"
       },
+      "OdometerRecordCreateRequest": {
+        "properties": {
+          "readingKm": {
+            "type": "integer",
+            "maximum": 2000000.0,
+            "minimum": 0.0,
+            "title": "Readingkm"
+          },
+          "sourceLabel": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Sourcelabel",
+            "default": "Painel / Registro do proprietário"
+          },
+          "evidenceLevel": {
+            "type": "string",
+            "enum": [
+              "declared",
+              "documented",
+              "partner_verified",
+              "inspected"
+            ],
+            "title": "Evidencelevel",
+            "default": "declared"
+          }
+        },
+        "type": "object",
+        "required": [
+          "readingKm"
+        ],
+        "title": "OdometerRecordCreateRequest"
+      },
+      "OdometerRecordRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "readingKm": {
+            "type": "integer",
+            "title": "Readingkm"
+          },
+          "recordedAt": {
+            "type": "string",
+            "title": "Recordedat"
+          },
+          "evidenceLevel": {
+            "type": "string",
+            "enum": [
+              "declared",
+              "documented",
+              "partner_verified",
+              "inspected"
+            ],
+            "title": "Evidencelevel"
+          },
+          "sourceLabel": {
+            "type": "string",
+            "title": "Sourcelabel"
+          },
+          "rollbackReviewFlagged": {
+            "type": "boolean",
+            "title": "Rollbackreviewflagged"
+          },
+          "reviewNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewnote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "readingKm",
+          "recordedAt",
+          "evidenceLevel",
+          "sourceLabel",
+          "rollbackReviewFlagged",
+          "reviewNote"
+        ],
+        "title": "OdometerRecordRead"
+      },
       "OfferBuyerRead": {
         "properties": {
           "id": {
@@ -8887,6 +10421,152 @@
           "verificationStatus"
         ],
         "title": "OrganizationVerificationRequest"
+      },
+      "OwnershipTransferRequest": {
+        "properties": {
+          "newOwnerEmail": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 5,
+            "title": "Newowneremail"
+          },
+          "transferNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfernote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "newOwnerEmail"
+        ],
+        "title": "OwnershipTransferRequest"
+      },
+      "OwnershipTransferResponse": {
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "transferred": {
+            "type": "boolean",
+            "title": "Transferred"
+          },
+          "previousOwnerIdentityProtected": {
+            "type": "boolean",
+            "title": "Previousowneridentityprotected",
+            "default": true
+          },
+          "historyPreserved": {
+            "type": "boolean",
+            "title": "Historypreserved",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "transferred"
+        ],
+        "title": "OwnershipTransferResponse"
+      },
+      "PassportRead": {
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "configurationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configurationid"
+          },
+          "maskedIdentifier": {
+            "type": "string",
+            "title": "Maskedidentifier"
+          },
+          "modelYear": {
+            "type": "integer",
+            "title": "Modelyear"
+          },
+          "originMarketCode": {
+            "type": "string",
+            "title": "Originmarketcode"
+          },
+          "currentOdometerKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentodometerkm"
+          },
+          "hasRollbackReviewFlag": {
+            "type": "boolean",
+            "title": "Hasrollbackreviewflag"
+          },
+          "previousOwnersCount": {
+            "type": "integer",
+            "title": "Previousownerscount"
+          },
+          "previousOwnerIdentityProtected": {
+            "type": "boolean",
+            "title": "Previousowneridentityprotected",
+            "default": true
+          },
+          "odometerRecords": {
+            "items": {
+              "$ref": "#/components/schemas/OdometerRecordRead"
+            },
+            "type": "array",
+            "title": "Odometerrecords"
+          },
+          "maintenanceRecords": {
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceRecordRead"
+            },
+            "type": "array",
+            "title": "Maintenancerecords"
+          },
+          "historyEvents": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleHistoryEventRead"
+            },
+            "type": "array",
+            "title": "Historyevents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "configurationId",
+          "maskedIdentifier",
+          "modelYear",
+          "originMarketCode",
+          "currentOdometerKm",
+          "hasRollbackReviewFlag",
+          "previousOwnersCount",
+          "odometerRecords",
+          "maintenanceRecords",
+          "historyEvents"
+        ],
+        "title": "PassportRead"
       },
       "PhotoCaptureStepRead": {
         "properties": {
@@ -10402,6 +12082,329 @@
         ],
         "title": "SearchIntentResponse"
       },
+      "ServiceQuoteCreateRequest": {
+        "properties": {
+          "workshopId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Workshopid"
+          },
+          "partsCostMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Partscostminor"
+          },
+          "laborCostMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Laborcostminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "estimatedDays": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Estimateddays",
+            "default": 1
+          },
+          "warrantyDays": {
+            "type": "integer",
+            "maximum": 1095.0,
+            "minimum": 0.0,
+            "title": "Warrantydays",
+            "default": 90
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workshopId",
+          "partsCostMinor",
+          "laborCostMinor"
+        ],
+        "title": "ServiceQuoteCreateRequest"
+      },
+      "ServiceQuoteRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "serviceRequestId": {
+            "type": "string",
+            "title": "Servicerequestid"
+          },
+          "workshopId": {
+            "type": "string",
+            "title": "Workshopid"
+          },
+          "workshopName": {
+            "type": "string",
+            "title": "Workshopname"
+          },
+          "partsCostMinor": {
+            "type": "integer",
+            "title": "Partscostminor"
+          },
+          "laborCostMinor": {
+            "type": "integer",
+            "title": "Laborcostminor"
+          },
+          "totalCostMinor": {
+            "type": "integer",
+            "title": "Totalcostminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "estimatedDays": {
+            "type": "integer",
+            "title": "Estimateddays"
+          },
+          "warrantyDays": {
+            "type": "integer",
+            "title": "Warrantydays"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "paymentNotice": {
+            "type": "string",
+            "title": "Paymentnotice"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "serviceRequestId",
+          "workshopId",
+          "workshopName",
+          "partsCostMinor",
+          "laborCostMinor",
+          "totalCostMinor",
+          "currencyCode",
+          "estimatedDays",
+          "warrantyDays",
+          "notes",
+          "status",
+          "paymentNotice",
+          "createdAt"
+        ],
+        "title": "ServiceQuoteRead"
+      },
+      "ServiceRequestCreateRequest": {
+        "properties": {
+          "vehicleId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Vehicleid"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Category"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Description"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode",
+            "default": "BR"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "City"
+          },
+          "preferredDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferreddate"
+          },
+          "odometerKm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometerkm"
+          },
+          "authorizedShareVehicleHistory": {
+            "type": "boolean",
+            "title": "Authorizedsharevehiclehistory",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "category",
+          "title",
+          "description",
+          "city"
+        ],
+        "title": "ServiceRequestCreateRequest"
+      },
+      "ServiceRequestRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "maskedIdentifier": {
+            "type": "string",
+            "title": "Maskedidentifier"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "preferredDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferreddate"
+          },
+          "odometerKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odometerkm"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceQuoteRead"
+            },
+            "type": "array",
+            "title": "Quotes"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicleId",
+          "maskedIdentifier",
+          "category",
+          "title",
+          "description",
+          "countryCode",
+          "city",
+          "preferredDate",
+          "odometerKm",
+          "status",
+          "quotes",
+          "createdAt"
+        ],
+        "title": "ServiceRequestRead"
+      },
       "ShowroomBrandingRead": {
         "properties": {
           "id": {
@@ -11275,6 +13278,50 @@
         ],
         "title": "VehicleCreateRequest"
       },
+      "VehicleHistoryEventRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "eventType": {
+            "type": "string",
+            "title": "Eventtype"
+          },
+          "evidenceLevel": {
+            "type": "string",
+            "enum": [
+              "declared",
+              "documented",
+              "partner_verified",
+              "inspected"
+            ],
+            "title": "Evidencelevel"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "occurredAt": {
+            "type": "string",
+            "title": "Occurredat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "eventType",
+          "evidenceLevel",
+          "title",
+          "summary",
+          "occurredAt"
+        ],
+        "title": "VehicleHistoryEventRead"
+      },
       "VehicleRead": {
         "properties": {
           "id": {
@@ -11456,6 +13503,249 @@
           "logged"
         ],
         "title": "WhatsAppClickResponse"
+      },
+      "WorkshopCatalogItemCreate": {
+        "properties": {
+          "serviceCode": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Servicecode"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 140,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Category"
+          },
+          "estimatedDurationMinutes": {
+            "type": "integer",
+            "maximum": 2880.0,
+            "minimum": 15.0,
+            "title": "Estimateddurationminutes",
+            "default": 90
+          },
+          "referencePriceMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referencepriceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "warrantyDays": {
+            "type": "integer",
+            "maximum": 1095.0,
+            "minimum": 0.0,
+            "title": "Warrantydays",
+            "default": 90
+          }
+        },
+        "type": "object",
+        "required": [
+          "serviceCode",
+          "title",
+          "category"
+        ],
+        "title": "WorkshopCatalogItemCreate"
+      },
+      "WorkshopCreateRequest": {
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Organizationid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 140,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode",
+            "default": "BR"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "City"
+          },
+          "regionLabel": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Regionlabel"
+          },
+          "commercialAddress": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercialaddress"
+          },
+          "providerCategories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Providercategories"
+          },
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Certifications"
+          },
+          "specializedMakes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Specializedmakes"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/WorkshopCatalogItemCreate"
+            },
+            "type": "array",
+            "title": "Services"
+          }
+        },
+        "type": "object",
+        "required": [
+          "organizationId",
+          "name",
+          "city",
+          "regionLabel",
+          "providerCategories"
+        ],
+        "title": "WorkshopCreateRequest"
+      },
+      "WorkshopRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "type": "string",
+            "title": "Organizationid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "regionLabel": {
+            "type": "string",
+            "title": "Regionlabel"
+          },
+          "commercialAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercialaddress"
+          },
+          "providerCategories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Providercategories"
+          },
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Certifications"
+          },
+          "specializedMakes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Specializedmakes"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/WorkshopCatalogItemCreate"
+            },
+            "type": "array",
+            "title": "Services"
+          },
+          "monthlySubscriptionStatus": {
+            "type": "string",
+            "title": "Monthlysubscriptionstatus"
+          },
+          "externalPaymentNotice": {
+            "type": "string",
+            "title": "Externalpaymentnotice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "name",
+          "countryCode",
+          "city",
+          "regionLabel",
+          "commercialAddress",
+          "providerCategories",
+          "certifications",
+          "specializedMakes",
+          "services",
+          "monthlySubscriptionStatus",
+          "externalPaymentNotice"
+        ],
+        "title": "WorkshopRead"
       }
     },
     "securitySchemes": {

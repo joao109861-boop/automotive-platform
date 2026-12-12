@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
+## [0.8.0] — 2026-12-12 — Etapa 08: AutoGarage, AutoPassport e AutoService (Oficinas)
+
+### Adicionado
+- Schema Drizzle incremental (`0006_flawless_lester.sql`, total 87 tabelas): `ownership_links`, `odometer_records`, `vehicle_history_events`, `manual_editions`, `maintenance_rules`, `workshops`, `workshop_specializations`, `service_catalog`, `service_requests`, `service_quotes`, `maintenance_records`, `maintenance_items`, `appointments`.
+- Módulo FastAPI `app/modules/garage_service` com AutoPassport permanente (preservando histórico entre proprietários sem vazar PII anterior), detecção não-acusatória de queda de odômetro (`rollbackReviewFlagged`), manuais/intervalos autorizados vinculados ao Vehicle Master (sem inventar intervalos ausentes), projeção km/tempo + uso severo com status `unconfirmed_no_proof`/`confirmed`, portal de oficinas restrito a organizações `workshop`, orçamentos comparáveis (peças + mão de obra + prazo + garantia, pagamento fora da plataforma) e gravação automática `partner_verified` no passaporte após conclusão.
+- Frontend Web: `/app/garage`, `/app/workshops`, 11 rotas BFF (`/api/garage/*`, `/api/workshops`, `/api/service-requests/*`, `/api/appointments/*`), atalhos na Central da Conta e traduções `pt-BR`/`es-PY`.
+- Suítes `apps/api/tests/test_garage_service.py`, cobertura em `packages/database/tests/database.test.ts` e E2E `tests/e2e/garage-service.spec.ts` com 4 evidências visuais em `docs/evidence/etapa-08/`.
+
 ## [0.7.0] — 2026-12-12 — Etapa 07: Comercialização (Planos Sandbox, Mesa de Negócios, Permutas e Chat)
 
 ### Adicionado

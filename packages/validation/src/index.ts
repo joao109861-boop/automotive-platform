@@ -195,3 +195,61 @@ export const tcoCalculationRequestSchema = z.object({
   annualTaxRateBps: z.number().int().min(0).max(1000).default(300),
   annualDepreciationBps: z.number().int().min(0).max(3000).default(800)
 });
+
+export const evidenceLevelSchema = z.enum([
+  "declared",
+  "documented",
+  "partner_verified",
+  "inspected"
+]);
+
+export const odometerRecordCreateSchema = z.object({
+  readingKm: z.number().int().nonnegative().max(2_000_000),
+  sourceLabel: z.string().trim().min(2).max(120).default("Painel / Registro do proprietário"),
+  evidenceLevel: evidenceLevelSchema.default("declared")
+});
+
+export const maintenanceRecordCreateSchema = z.object({
+  serviceCode: z.string().trim().max(60).nullable().optional(),
+  title: z.string().trim().min(3).max(160),
+  category: z.string().trim().min(2).max(60),
+  performedAt: z.string().min(8).max(40),
+  odometerKm: z.number().int().nonnegative().max(2_000_000).nullable().optional(),
+  totalCostMinor: z.number().int().nonnegative().nullable().optional(),
+  currencyCode: currencyCodeSchema.default("BRL"),
+  evidenceLevel: evidenceLevelSchema.default("declared"),
+  proofDocumentRef: z.string().trim().max(240).nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional()
+});
+
+export const workshopCreateSchema = z.object({
+  organizationId: z.string().min(1),
+  name: z.string().trim().min(3).max(140),
+  countryCode: countryCodeSchema.default("BR"),
+  city: z.string().trim().min(2).max(100),
+  regionLabel: z.string().trim().min(2).max(120),
+  commercialAddress: z.string().trim().max(240).nullable().optional(),
+  providerCategories: z.array(z.string().min(2)).min(1),
+  certifications: z.array(z.string().min(2)).default([])
+});
+
+export const serviceRequestCreateSchema = z.object({
+  vehicleId: z.string().min(1),
+  category: z.string().trim().min(2).max(60),
+  title: z.string().trim().min(3).max(160),
+  description: z.string().trim().min(8).max(1000),
+  countryCode: countryCodeSchema.default("BR"),
+  city: z.string().trim().min(2).max(100),
+  odometerKm: z.number().int().nonnegative().max(2_000_000).nullable().optional(),
+  authorizedShareVehicleHistory: z.boolean().default(true)
+});
+
+export const serviceQuoteCreateSchema = z.object({
+  workshopId: z.string().min(1),
+  partsCostMinor: z.number().int().nonnegative(),
+  laborCostMinor: z.number().int().nonnegative(),
+  currencyCode: currencyCodeSchema.default("BRL"),
+  estimatedDays: z.number().int().min(1).max(90).default(1),
+  warrantyDays: z.number().int().min(0).max(1095).default(90),
+  notes: z.string().trim().max(500).nullable().optional()
+});

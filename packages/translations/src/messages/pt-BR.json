@@ -374,5 +374,21 @@
     "submitExchangeBtn": "Enviar proposta de permuta",
     "openChatBtn": "Abrir / enviar no chat interno",
     "whatsappBtn": "Contato WhatsApp (link rastreado)"
+  },
+  "garage": {
+    "badge": "Etapa 08 — AutoPassport & Minha Garagem",
+    "title": "AutoPassport · Garagem, Odômetro e Manutenção Preventiva",
+    "subtitle": "Acompanhe o passaporte permanente por veículo físico, projeção de manutenção por km/tempo com uso severo e comparação transparente de orçamentos.",
+    "rollbackNotice": "Quedas de quilometragem geram revisão técnica sem acusação automática de fraude; dados de proprietários anteriores são sempre protegidos.",
+    "noFleetNotice": "Uso individual por veículo físico (sem gestão de frotas; pagamentos sempre diretos à oficina).",
+    "unconfirmedProof": "Não confirmada (sem prova)",
+    "confirmedProof": "Confirmada com evidência",
+    "unavailableManual": "Manual autorizado indisponível (nenhum intervalo inventado)."
+  },
+  "workshops": {
+    "badge": "Etapa 08 — AutoService & Portal de Oficinas",
+    "title": "Oficinas Especializadas, Orçamentos e Agenda",
+    "subtitle": "Diretório pesquisável por especialidade, recebimento de solicitações autorizadas, envio de orçamento detalhado (peças + mão de obra + garantia) e registro comprovado no AutoPassport.",
+    "externalPaymentNotice": "Pagamento realizado diretamente à oficina fora da plataforma."
   }
 }

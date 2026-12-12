@@ -25,7 +25,9 @@ import {
   markets,
   memberships,
   modelYears,
+  odometerRecords,
   organizations,
+  ownershipLinks,
   paymentWebhookEvents,
   photoCaptureSteps,
   plans,
@@ -40,7 +42,8 @@ import {
   vehicleConfigurations,
   vehicleIdentifiers,
   vehicleModels,
-  vehicles
+  vehicles,
+  workshops
 } from "../src/index";
 
 const tempDirs: string[] = [];
@@ -603,6 +606,62 @@ describe("@automotive-platform/database", () => {
           userId: "studio-user-1",
           roleInConversation: "seller",
           joinedAt: nowIso
+        })
+      ).rejects.toThrow();
+
+      await db.insert(ownershipLinks).values({
+        id: "own-1",
+        vehicleId: "studio-veh-1",
+        ownerUserId: "studio-user-1",
+        startedAt: nowIso,
+        isCurrent: true,
+        createdAt: nowIso
+      });
+      await db.insert(odometerRecords).values({
+        id: "odo-1",
+        vehicleId: "studio-veh-1",
+        recordedByUserId: "studio-user-1",
+        readingKm: 25000,
+        recordedAt: nowIso,
+        evidenceLevel: "declared",
+        sourceLabel: "Painel",
+        rollbackReviewFlagged: false,
+        createdAt: nowIso
+      });
+      await db.insert(organizations).values({
+        id: "org-ws-1",
+        slug: "oficina-db-1",
+        orgType: "workshop",
+        name: "Oficina DB Test",
+        countryCode: "BR",
+        createdByUserId: "studio-user-1",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(workshops).values({
+        id: "ws-1",
+        organizationId: "org-ws-1",
+        ownerUserId: "studio-user-1",
+        name: "Oficina DB Test",
+        countryCode: "BR",
+        city: "Curitiba",
+        regionLabel: "Centro",
+        providerCategoriesJson: '["mechanics"]',
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await expect(
+        db.insert(workshops).values({
+          id: "ws-dup",
+          organizationId: "org-ws-1",
+          ownerUserId: "studio-user-1",
+          name: "Duplicate Workshop Org",
+          countryCode: "BR",
+          city: "Curitiba",
+          regionLabel: "Centro",
+          providerCategoriesJson: '["mechanics"]',
+          createdAt: nowIso,
+          updatedAt: nowIso
         })
       ).rejects.toThrow();
     } finally {

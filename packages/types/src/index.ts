@@ -84,6 +84,17 @@ export type PublicationOrderStatus =
   | "cancelled";
 export type SimpleOfferStatus = "received" | "viewed" | "archived";
 export type ConversationStatus = "open" | "archived" | "blocked";
+export type EvidenceLevel = "declared" | "documented" | "partner_verified" | "inspected";
+export type WorkshopProviderCategory =
+  | "mechanics"
+  | "detailing"
+  | "tires_wheels"
+  | "auto_electric"
+  | "bodywork"
+  | "window_tint"
+  | "inspection";
+export type ServiceRequestStatus = "open" | "quoted" | "scheduled" | "completed" | "cancelled";
+export type AppointmentStatus = "scheduled" | "in_service" | "completed" | "cancelled";
 
 /**
  * Monetary amounts are always stored in integer minor units of the original currency

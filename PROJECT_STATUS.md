@@ -2,8 +2,8 @@
 
 **Projeto:** Plataforma Automotiva Inteligente (`automotive-platform`)  
 **Última atualização:** 2026-12-12  
-**Branch ativa:** `feature/etapa-07-commercialization`  
-**Baseline:** `4f42639` (`main`, `develop` e Turso Cloud `dev` sincronizados com Etapas 01–06 no repositório privado `joao109861-boop/automotive-platform`)
+**Branch ativa:** `feature/etapa-08-garage-service`  
+**Baseline:** `a7db34b` (`main`, `develop` e Turso Cloud `dev` sincronizados com Etapas 01–07 no repositório privado `joao109861-boop/automotive-platform`)
 
 ---
 
@@ -17,9 +17,9 @@
 | **04** | **Vehicle Master (Catálogo e Base Técnica)** | **Aprovada e integrada em `develop` e `main`** | Concluída |
 | **05** | **AutoStudio (Fotos, Showroom, Moderação, Pré-venda)** | **Aprovada e integrada em `develop` e `main`** | Concluída (`74f754a`) |
 | **06** | **Marketplace (Busca, Voz, Anúncios, Comparador)** | **Aprovada e integrada em `develop` e `main`** | Concluída (`4f42639`) |
-| **07** | **Comercialização (Planos, Ofertas, Permutas, Chat, Créditos)** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
-| 08 | AutoGarage e AutoService (Passaporte e Oficinas) | Pendente | Bloqueada até aprovação da Etapa 07 |
-| 09 | AutoParts Connect | Pendente | Bloqueada |
+| **07** | **Comercialização (Planos, Ofertas, Permutas, Chat, Créditos)** | **Aprovada e integrada em `develop` e `main`** | Concluída (`a7db34b`) |
+| **08** | **AutoGarage e AutoService (Passaporte e Oficinas)** | **Concluída (local)** | **Aguardando aprovação expressa do proprietário** |
+| 09 | AutoParts Connect | Pendente | Bloqueada até aprovação da Etapa 08 |
 | 10 | AutoInsurance | Pendente | Bloqueada |
 | 11 | Inteligência Comercial (Dashboards, Reputação, Recalls, IA) | Pendente | Bloqueada |
 | 12 | Homologação (E2E, Segurança, Backup/Restore, PWA, Vercel Staging) | Pendente | Bloqueada |
@@ -52,3 +52,7 @@
 | `COM-02` | Vigência na publicação (`clockStarted`), assinatura ilimitada com créditos IA finitos (`25 -> 55`) e bloqueio pós-vencimento | 07 | `apps/api/app/modules/commercial/repository.py`, `marketplace/repository.py` | `test_commercial.py`, `tests/e2e/commercial.spec.ts` | Atendido | `simulate-expire` -> `422` em nova publicação |
 | `COM-03` | Mesa de Negócios (ofertas simples sem contraproposta/leilão/aceite automático) e privacidade estrita do limiar (`403` comprador) | 07 | `apps/api/app/modules/commercial/router.py`, `/marketplace/[listingId]`, `/app/commercial` | `test_commercial.py`, `tests/e2e/commercial.spec.ts` | Atendido | `offer_threshold_met` + `403` IDOR |
 | `COM-04` | Permutas com veículo próprio/IDOR, rede B2B restrita a `dealer`, chat por polling `?after=`, WhatsApp rastreado e vitrines `/dealers` & `/sellers` | 07 | `commercial-hub.tsx`, `dealers/[orgId]/page.tsx`, `sellers/[userId]/page.tsx` | `test_commercial.py`, `tests/e2e/commercial.spec.ts` | Atendido | Screenshots `1440x900` e `390x844` |
+| `GAR-01` | Schema Drizzle Garagem/Oficinas (13 tabelas, 87 totais), `ownership_links`, `odometer_records`, `manual_editions`, `maintenance_rules`, `workshops` e `appointments` | 08 | `packages/database/src/schema/garage-service.ts`, `migrations/0006_flawless_lester.sql` | `database.test.ts`, `test_garage_service.py` | Atendido | Migration `0006` (87 tabelas totais) |
+| `GAR-02` | AutoPassport permanente com transferência protegida sem vazar PII anterior + sinalização não-acusatória em queda de odômetro | 08 | `apps/api/app/modules/garage_service/repository.py`, `/app/garage` | `test_garage_service.py`, `garage-service.spec.ts` | Atendido | `previousOwnerIdentityProtected=true` + `rollbackReviewFlagged` |
+| `GAR-03` | Projeção de manutenção por km/tempo + uso severo com status `unconfirmed_no_proof`/`confirmed` e ausência transparente sem inventar intervalos | 08 | `apps/api/app/modules/garage_service/constants.py`, `garage-workspace.tsx` | `test_garage_service.py`, `garage-service.spec.ts` | Atendido | `unavailable_no_authorized_manual` + `confirmed` |
+| `GAR-04` | Portal de oficinas restrito a `workshop` (`403` não-oficina), orçamentos comparáveis sem custódia, agendamento e conclusão `partner_verified` no passaporte | 08 | `apps/web/src/app/app/workshops/page.tsx`, `workshops-workspace.tsx`, `/api/service-requests/*`, `/api/appointments/*` | `test_garage_service.py`, `garage-service.spec.ts` | Atendido | Screenshots `1440x900` e `390x844` |
