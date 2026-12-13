@@ -7267,6 +7267,1141 @@
         }
       }
     },
+    "/api/v1/inventory/periods": {
+      "get": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "List Inventory Periods",
+        "operationId": "list_inventory_periods_api_v1_inventory_periods_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Organizationid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Branchid"
+            }
+          },
+          {
+            "name": "stockStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stockstatus"
+            }
+          },
+          {
+            "name": "stockCategory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stockcategory"
+            }
+          },
+          {
+            "name": "entryFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entryfrom"
+            }
+          },
+          {
+            "name": "entryTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entryto"
+            }
+          },
+          {
+            "name": "exitFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exitfrom"
+            }
+          },
+          {
+            "name": "exitTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exitto"
+            }
+          },
+          {
+            "name": "referenceAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Referenceat"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InventoryPeriodRead"
+                  },
+                  "title": "Response List Inventory Periods Api V1 Inventory Periods Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Create Inventory Period",
+        "operationId": "create_inventory_period_api_v1_inventory_periods_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryPeriodCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryPeriodRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/periods/{period_id}/status": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Update Inventory Period Status",
+        "operationId": "update_inventory_period_status_api_v1_inventory_periods__period_id__status_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryStatusUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryPeriodRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/periods/{period_id}/transfer": {
+      "post": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Transfer Inventory Period",
+        "operationId": "transfer_inventory_period_api_v1_inventory_periods__period_id__transfer_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryTransferRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryTransferResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/periods/{period_id}/exit": {
+      "post": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Exit Inventory Period",
+        "operationId": "exit_inventory_period_api_v1_inventory_periods__period_id__exit_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventoryExitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryPeriodRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/periods/{period_id}/movements": {
+      "get": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "List Inventory Period Movements",
+        "operationId": "list_inventory_period_movements_api_v1_inventory_periods__period_id__movements_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Period Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InventoryMovementRead"
+                  },
+                  "title": "Response List Inventory Period Movements Api V1 Inventory Periods  Period Id  Movements Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/sales": {
+      "post": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Record Inventory Sale",
+        "operationId": "record_inventory_sale_api_v1_inventory_sales_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesRecordCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesRecordRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/inventory/dashboard": {
+      "get": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Get Inventory Dashboard",
+        "operationId": "get_inventory_dashboard_api_v1_inventory_dashboard_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Organizationid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Branchid"
+            }
+          },
+          {
+            "name": "stockCategory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stockcategory"
+            }
+          },
+          {
+            "name": "exitFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exitfrom"
+            }
+          },
+          {
+            "name": "exitTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exitto"
+            }
+          },
+          {
+            "name": "bucket1",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 5,
+              "default": 30,
+              "title": "Bucket1"
+            }
+          },
+          {
+            "name": "bucket2",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 180,
+              "minimum": 15,
+              "default": 60,
+              "title": "Bucket2"
+            }
+          },
+          {
+            "name": "bucket3",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 30,
+              "default": 90,
+              "title": "Bucket3"
+            }
+          },
+          {
+            "name": "referenceAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Referenceat"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryDashboardResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/crm/overview": {
+      "get": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Get Crm Overview",
+        "operationId": "get_crm_overview_api_v1_crm_overview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Organizationid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Branchid"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmOverviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/crm/contacts": {
+      "get": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "List Crm Contacts",
+        "operationId": "list_crm_contacts_api_v1_crm_contacts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Organizationid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CrmContactRead"
+                  },
+                  "title": "Response List Crm Contacts Api V1 Crm Contacts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Create Crm Contact",
+        "operationId": "create_crm_contact_api_v1_crm_contacts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmContactCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmContactRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/crm/leads": {
+      "post": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Create Crm Lead",
+        "operationId": "create_crm_lead_api_v1_crm_leads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmLeadCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmLeadRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/crm/leads/{lead_id}": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Update Crm Lead",
+        "operationId": "update_crm_lead_api_v1_crm_leads__lead_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lead_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Lead Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmLeadUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmLeadRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/crm/leads/{lead_id}/activities": {
+      "post": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Add Crm Lead Activity",
+        "operationId": "add_crm_lead_activity_api_v1_crm_leads__lead_id__activities_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lead_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Lead Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmActivityCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmActivityRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/crm/leads/{lead_id}/whatsapp-intent": {
+      "post": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Record Crm Lead Whatsapp Intent",
+        "operationId": "record_crm_lead_whatsapp_intent_api_v1_crm_leads__lead_id__whatsapp_intent_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lead_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Lead Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrmWhatsAppIntentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmWhatsAppIntentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/store-events": {
+      "post": {
+        "tags": [
+          "foundation",
+          "inventory-crm"
+        ],
+        "summary": "Record Store Event",
+        "operationId": "record_store_event_api_v1_analytics_store_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreEventCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreEventRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -7752,6 +8887,111 @@
           "decision"
         ],
         "title": "AdminVerificationReviewRequest"
+      },
+      "AgingBucketRead": {
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "title": "Bucket"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "ownedCount": {
+            "type": "integer",
+            "title": "Ownedcount"
+          },
+          "consignedCount": {
+            "type": "integer",
+            "title": "Consignedcount"
+          },
+          "ownedCapitalMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ownedcapitalminor"
+          },
+          "consignedCapitalMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consignedcapitalminor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bucket",
+          "count",
+          "ownedCount",
+          "consignedCount",
+          "ownedCapitalMinor",
+          "consignedCapitalMinor"
+        ],
+        "title": "AgingBucketRead"
+      },
+      "AnalyticsSummaryRead": {
+        "properties": {
+          "listingViews": {
+            "type": "integer",
+            "title": "Listingviews"
+          },
+          "listingWhatsappClicks": {
+            "type": "integer",
+            "title": "Listingwhatsappclicks"
+          },
+          "storeViews": {
+            "type": "integer",
+            "title": "Storeviews"
+          },
+          "storeWhatsappClicks": {
+            "type": "integer",
+            "title": "Storewhatsappclicks"
+          },
+          "ctrPct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ctrpct"
+          },
+          "zeroResultSearches": {
+            "type": "integer",
+            "title": "Zeroresultsearches"
+          },
+          "topSearchQueries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Topsearchqueries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listingViews",
+          "listingWhatsappClicks",
+          "storeViews",
+          "storeWhatsappClicks",
+          "ctrPct",
+          "zeroResultSearches",
+          "topSearchQueries"
+        ],
+        "title": "AnalyticsSummaryRead"
       },
       "AppointmentCompleteRequest": {
         "properties": {
@@ -9759,6 +10999,756 @@
         ],
         "title": "CreditLedgerEntryRead"
       },
+      "CrmActivityCreateRequest": {
+        "properties": {
+          "activityType": {
+            "type": "string",
+            "enum": [
+              "whatsapp_click",
+              "contact_confirmed",
+              "call",
+              "visit",
+              "test_drive",
+              "follow_up",
+              "proposal_sent",
+              "note",
+              "stage_change"
+            ],
+            "title": "Activitytype"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 3,
+            "title": "Summary"
+          },
+          "scheduledFor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduledfor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activityType",
+          "summary"
+        ],
+        "title": "CrmActivityCreateRequest"
+      },
+      "CrmActivityRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "leadId": {
+            "type": "string",
+            "title": "Leadid"
+          },
+          "activityType": {
+            "type": "string",
+            "enum": [
+              "whatsapp_click",
+              "contact_confirmed",
+              "call",
+              "visit",
+              "test_drive",
+              "follow_up",
+              "proposal_sent",
+              "note",
+              "stage_change"
+            ],
+            "title": "Activitytype"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "whatsappPayloadText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapppayloadtext"
+          },
+          "scheduledFor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduledfor"
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completedat"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "leadId",
+          "activityType",
+          "summary",
+          "whatsappPayloadText",
+          "scheduledFor",
+          "completedAt",
+          "createdAt"
+        ],
+        "title": "CrmActivityRead"
+      },
+      "CrmContactCreateRequest": {
+        "properties": {
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "phoneE164": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phonee164"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "countryCode": {
+            "type": "string",
+            "enum": [
+              "BR",
+              "PY"
+            ],
+            "title": "Countrycode",
+            "default": "BR"
+          },
+          "originChannel": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Originchannel",
+            "default": "whatsapp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CrmContactCreateRequest"
+      },
+      "CrmContactRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phoneE164": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phonee164"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "originChannel": {
+            "type": "string",
+            "title": "Originchannel"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "name",
+          "phoneE164",
+          "email",
+          "city",
+          "countryCode",
+          "originChannel",
+          "createdAt"
+        ],
+        "title": "CrmContactRead"
+      },
+      "CrmLeadCreateRequest": {
+        "properties": {
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          },
+          "contactId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contactid"
+          },
+          "vehicleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicleid"
+          },
+          "listingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listingid"
+          },
+          "assignedUserId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigneduserid"
+          },
+          "budgetMinMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budgetminminor"
+          },
+          "budgetMaxMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budgetmaxminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "hasTradeIn": {
+            "type": "boolean",
+            "title": "Hastradein",
+            "default": false
+          },
+          "tradeInNotes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tradeinnotes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contactId"
+        ],
+        "title": "CrmLeadCreateRequest"
+      },
+      "CrmLeadRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          },
+          "contactId": {
+            "type": "string",
+            "title": "Contactid"
+          },
+          "contactName": {
+            "type": "string",
+            "title": "Contactname"
+          },
+          "contactPhone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactphone"
+          },
+          "assignedUserId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigneduserid"
+          },
+          "vehicleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicleid"
+          },
+          "listingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listingid"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "interest",
+              "contact_confirmed",
+              "qualification",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "title": "Stage"
+          },
+          "budgetMinMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budgetminminor"
+          },
+          "budgetMaxMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budgetmaxminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "hasTradeIn": {
+            "type": "boolean",
+            "title": "Hastradein"
+          },
+          "tradeInNotes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tradeinnotes"
+          },
+          "lossReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lossreason"
+          },
+          "whatsappClickCount": {
+            "type": "integer",
+            "title": "Whatsappclickcount"
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "title": "Lastactivityat"
+          },
+          "recentActivities": {
+            "items": {
+              "$ref": "#/components/schemas/CrmActivityRead"
+            },
+            "type": "array",
+            "title": "Recentactivities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "branchId",
+          "contactId",
+          "contactName",
+          "contactPhone",
+          "assignedUserId",
+          "vehicleId",
+          "listingId",
+          "stage",
+          "budgetMinMinor",
+          "budgetMaxMinor",
+          "currencyCode",
+          "hasTradeIn",
+          "tradeInNotes",
+          "lossReason",
+          "whatsappClickCount",
+          "lastActivityAt",
+          "recentActivities"
+        ],
+        "title": "CrmLeadRead"
+      },
+      "CrmLeadUpdateRequest": {
+        "properties": {
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "interest",
+                  "contact_confirmed",
+                  "qualification",
+                  "proposal",
+                  "negotiation",
+                  "won",
+                  "lost"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "assignedUserId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigneduserid"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          },
+          "lossReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lossreason"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "CrmLeadUpdateRequest"
+      },
+      "CrmOverviewResponse": {
+        "properties": {
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/CrmContactRead"
+            },
+            "type": "array",
+            "title": "Contacts"
+          },
+          "leads": {
+            "items": {
+              "$ref": "#/components/schemas/CrmLeadRead"
+            },
+            "type": "array",
+            "title": "Leads"
+          },
+          "funnelCounts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Funnelcounts"
+          },
+          "internalChatEnabled": {
+            "type": "boolean",
+            "title": "Internalchatenabled",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "contacts",
+          "leads",
+          "funnelCounts"
+        ],
+        "title": "CrmOverviewResponse"
+      },
+      "CrmWhatsAppIntentRequest": {
+        "properties": {
+          "messageText": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messagetext"
+          }
+        },
+        "type": "object",
+        "title": "CrmWhatsAppIntentRequest"
+      },
+      "CrmWhatsAppIntentResponse": {
+        "properties": {
+          "leadId": {
+            "type": "string",
+            "title": "Leadid"
+          },
+          "whatsappUrl": {
+            "type": "string",
+            "title": "Whatsappurl"
+          },
+          "messageText": {
+            "type": "string",
+            "title": "Messagetext"
+          },
+          "whatsappClickCount": {
+            "type": "integer",
+            "title": "Whatsappclickcount"
+          },
+          "stageUnchangedNotice": {
+            "type": "string",
+            "title": "Stageunchangednotice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "leadId",
+          "whatsappUrl",
+          "messageText",
+          "whatsappClickCount",
+          "stageUnchangedNotice"
+        ],
+        "title": "CrmWhatsAppIntentResponse"
+      },
       "DatabaseHealthResponse": {
         "properties": {
           "status": {
@@ -11003,6 +12993,152 @@
         ],
         "title": "FavoriteRead"
       },
+      "FinancialBreakdownItemRead": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "salesCount": {
+            "type": "integer",
+            "title": "Salescount"
+          },
+          "revenueMinor": {
+            "type": "integer",
+            "title": "Revenueminor"
+          },
+          "grossProfitMinor": {
+            "type": "integer",
+            "title": "Grossprofitminor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "salesCount",
+          "revenueMinor",
+          "grossProfitMinor"
+        ],
+        "title": "FinancialBreakdownItemRead"
+      },
+      "FinancialSummaryRead": {
+        "properties": {
+          "accessRestricted": {
+            "type": "boolean",
+            "title": "Accessrestricted"
+          },
+          "salesCount": {
+            "type": "integer",
+            "title": "Salescount"
+          },
+          "declaredRevenueMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declaredrevenueminor"
+          },
+          "grossProfitMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grossprofitminor"
+          },
+          "averageMarginPct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Averagemarginpct"
+          },
+          "averageTicketMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Averageticketminor"
+          },
+          "totalDiscountsMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totaldiscountsminor"
+          },
+          "ownedImmobilizedCapitalMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ownedimmobilizedcapitalminor"
+          },
+          "consignedImmobilizedCapitalMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consignedimmobilizedcapitalminor"
+          },
+          "byBranch": {
+            "items": {
+              "$ref": "#/components/schemas/FinancialBreakdownItemRead"
+            },
+            "type": "array",
+            "title": "Bybranch"
+          },
+          "bySeller": {
+            "items": {
+              "$ref": "#/components/schemas/FinancialBreakdownItemRead"
+            },
+            "type": "array",
+            "title": "Byseller"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accessRestricted",
+          "salesCount",
+          "declaredRevenueMinor",
+          "grossProfitMinor",
+          "averageMarginPct",
+          "averageTicketMinor",
+          "totalDiscountsMinor",
+          "ownedImmobilizedCapitalMinor",
+          "consignedImmobilizedCapitalMinor",
+          "byBranch",
+          "bySeller"
+        ],
+        "title": "FinancialSummaryRead"
+      },
       "FinancingSimulationRequest": {
         "properties": {
           "listingId": {
@@ -11549,6 +13685,823 @@
           "consents"
         ],
         "title": "IdentityMeResponse"
+      },
+      "InventoryDashboardResponse": {
+        "properties": {
+          "referenceAt": {
+            "type": "string",
+            "title": "Referenceat"
+          },
+          "activeCount": {
+            "type": "integer",
+            "title": "Activecount"
+          },
+          "activeAverageDays": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activeaveragedays"
+          },
+          "activeMedianDays": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activemediandays"
+          },
+          "insufficientActiveData": {
+            "type": "boolean",
+            "title": "Insufficientactivedata"
+          },
+          "soldCount": {
+            "type": "integer",
+            "title": "Soldcount"
+          },
+          "soldAverageDays": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soldaveragedays"
+          },
+          "soldMedianDays": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soldmediandays"
+          },
+          "insufficientSoldData": {
+            "type": "boolean",
+            "title": "Insufficientsolddata"
+          },
+          "otherExitsCount": {
+            "type": "integer",
+            "title": "Otherexitscount"
+          },
+          "agingBuckets": {
+            "items": {
+              "$ref": "#/components/schemas/AgingBucketRead"
+            },
+            "type": "array",
+            "title": "Agingbuckets"
+          },
+          "oldestActiveAssets": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryPeriodRead"
+            },
+            "type": "array",
+            "title": "Oldestactiveassets"
+          },
+          "lowRotationAlerts": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryPeriodRead"
+            },
+            "type": "array",
+            "title": "Lowrotationalerts"
+          },
+          "financialSummary": {
+            "$ref": "#/components/schemas/FinancialSummaryRead"
+          },
+          "analyticsSummary": {
+            "$ref": "#/components/schemas/AnalyticsSummaryRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "referenceAt",
+          "activeCount",
+          "activeAverageDays",
+          "activeMedianDays",
+          "insufficientActiveData",
+          "soldCount",
+          "soldAverageDays",
+          "soldMedianDays",
+          "insufficientSoldData",
+          "otherExitsCount",
+          "agingBuckets",
+          "oldestActiveAssets",
+          "lowRotationAlerts",
+          "financialSummary",
+          "analyticsSummary"
+        ],
+        "title": "InventoryDashboardResponse"
+      },
+      "InventoryExitRequest": {
+        "properties": {
+          "stockExitAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stockexitat"
+          },
+          "exitReason": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "return",
+              "withdrawal",
+              "other"
+            ],
+            "title": "Exitreason"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exitReason"
+        ],
+        "title": "InventoryExitRequest"
+      },
+      "InventoryMovementRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "periodId": {
+            "type": "string",
+            "title": "Periodid"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "movementType": {
+            "type": "string",
+            "title": "Movementtype"
+          },
+          "occurredAt": {
+            "type": "string",
+            "title": "Occurredat"
+          },
+          "actorUserId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actoruserid"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "periodId",
+          "organizationId",
+          "branchId",
+          "vehicleId",
+          "movementType",
+          "occurredAt",
+          "actorUserId",
+          "reason",
+          "createdAt"
+        ],
+        "title": "InventoryMovementRead"
+      },
+      "InventoryPeriodCreateRequest": {
+        "properties": {
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Vehicleid"
+          },
+          "stockCategory": {
+            "type": "string",
+            "enum": [
+              "owned",
+              "consigned",
+              "intermediated",
+              "shared",
+              "virtual"
+            ],
+            "title": "Stockcategory",
+            "default": "owned"
+          },
+          "thirdPartyAuthorizationRef": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thirdpartyauthorizationref"
+          },
+          "thirdPartyAuthorizationExpiresAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thirdpartyauthorizationexpiresat"
+          },
+          "stockEntryAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stockentryat"
+          },
+          "retroactiveReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retroactivereason"
+          },
+          "listingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listingid"
+          },
+          "acquisitionCostMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquisitioncostminor"
+          },
+          "prepCostMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Prepcostminor",
+            "default": 0
+          },
+          "holdingDailyCostMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Holdingdailycostminor",
+            "default": 0
+          },
+          "askingPriceMinor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Askingpriceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicleId"
+        ],
+        "title": "InventoryPeriodCreateRequest"
+      },
+      "InventoryPeriodRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "title": "Owneruserid"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          },
+          "branchName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchname"
+          },
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "vehicleLabel": {
+            "type": "string",
+            "title": "Vehiclelabel"
+          },
+          "cycleNumber": {
+            "type": "integer",
+            "title": "Cyclenumber"
+          },
+          "originCycleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origincycleid"
+          },
+          "stockCategory": {
+            "type": "string",
+            "enum": [
+              "owned",
+              "consigned",
+              "intermediated",
+              "shared",
+              "virtual"
+            ],
+            "title": "Stockcategory"
+          },
+          "thirdPartyAuthorizationRef": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thirdpartyauthorizationref"
+          },
+          "thirdPartyAuthorizationExpiresAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thirdpartyauthorizationexpiresat"
+          },
+          "stockStatus": {
+            "type": "string",
+            "enum": [
+              "in_stock",
+              "reserved",
+              "sold",
+              "returned",
+              "withdrawn",
+              "transferred"
+            ],
+            "title": "Stockstatus"
+          },
+          "stockEntryAt": {
+            "type": "string",
+            "title": "Stockentryat"
+          },
+          "stockExitAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stockexitat"
+          },
+          "exitReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sale",
+                  "return",
+                  "withdrawal",
+                  "transfer",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exitreason"
+          },
+          "listingId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listingid"
+          },
+          "listingPublishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listingpublishedat"
+          },
+          "saleAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saleat"
+          },
+          "elapsedHours": {
+            "type": "number",
+            "title": "Elapsedhours"
+          },
+          "elapsedDays": {
+            "type": "number",
+            "title": "Elapseddays"
+          },
+          "consolidatedElapsedDays": {
+            "type": "number",
+            "title": "Consolidatedelapseddays"
+          },
+          "agingBucket": {
+            "type": "string",
+            "title": "Agingbucket"
+          },
+          "listingActiveDays": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listingactivedays"
+          },
+          "acquisitionCostMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquisitioncostminor"
+          },
+          "prepCostMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepcostminor"
+          },
+          "holdingDailyCostMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdingdailycostminor"
+          },
+          "holdingCostAccumulatedMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holdingcostaccumulatedminor"
+          },
+          "askingPriceMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Askingpriceminor"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "retroactiveReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retroactivereason"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "ownerUserId",
+          "branchId",
+          "branchName",
+          "vehicleId",
+          "vehicleLabel",
+          "cycleNumber",
+          "originCycleId",
+          "stockCategory",
+          "thirdPartyAuthorizationRef",
+          "thirdPartyAuthorizationExpiresAt",
+          "stockStatus",
+          "stockEntryAt",
+          "stockExitAt",
+          "exitReason",
+          "listingId",
+          "listingPublishedAt",
+          "saleAt",
+          "elapsedHours",
+          "elapsedDays",
+          "consolidatedElapsedDays",
+          "agingBucket",
+          "listingActiveDays",
+          "acquisitionCostMinor",
+          "prepCostMinor",
+          "holdingDailyCostMinor",
+          "holdingCostAccumulatedMinor",
+          "askingPriceMinor",
+          "currencyCode",
+          "retroactiveReason",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "InventoryPeriodRead"
+      },
+      "InventoryStatusUpdateRequest": {
+        "properties": {
+          "stockStatus": {
+            "type": "string",
+            "enum": [
+              "in_stock",
+              "reserved"
+            ],
+            "title": "Stockstatus"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stockStatus"
+        ],
+        "title": "InventoryStatusUpdateRequest"
+      },
+      "InventoryTransferRequest": {
+        "properties": {
+          "targetBranchId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Targetbranchid"
+          },
+          "transferAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transferat"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "targetBranchId"
+        ],
+        "title": "InventoryTransferRequest"
+      },
+      "InventoryTransferResponse": {
+        "properties": {
+          "closedOriginPeriod": {
+            "$ref": "#/components/schemas/InventoryPeriodRead"
+          },
+          "openedDestinationPeriod": {
+            "$ref": "#/components/schemas/InventoryPeriodRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "closedOriginPeriod",
+          "openedDestinationPeriod"
+        ],
+        "title": "InventoryTransferResponse"
       },
       "JobQuoteRead": {
         "properties": {
@@ -17467,6 +20420,268 @@
         ],
         "title": "RollbackProbeResult"
       },
+      "SalesRecordCreateRequest": {
+        "properties": {
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          },
+          "periodId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodid"
+          },
+          "leadId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leadid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Vehicleid"
+          },
+          "saleAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saleat"
+          },
+          "salePriceMinor": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Salepriceminor"
+          },
+          "discountMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Discountminor",
+            "default": 0
+          },
+          "acquisitionCostMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Acquisitioncostminor",
+            "default": 0
+          },
+          "prepCostMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Prepcostminor",
+            "default": 0
+          },
+          "holdingCostMinor": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Holdingcostminor",
+            "default": 0
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode",
+            "default": "BRL"
+          },
+          "confirmPhysicalExit": {
+            "type": "boolean",
+            "title": "Confirmphysicalexit",
+            "default": false
+          },
+          "stockExitAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stockexitat"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "salePriceMinor"
+        ],
+        "title": "SalesRecordCreateRequest"
+      },
+      "SalesRecordRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          },
+          "periodId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodid"
+          },
+          "leadId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leadid"
+          },
+          "vehicleId": {
+            "type": "string",
+            "title": "Vehicleid"
+          },
+          "saleAt": {
+            "type": "string",
+            "title": "Saleat"
+          },
+          "salePriceMinor": {
+            "type": "integer",
+            "title": "Salepriceminor"
+          },
+          "discountMinor": {
+            "type": "integer",
+            "title": "Discountminor"
+          },
+          "grossProfitMinor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grossprofitminor"
+          },
+          "marginPct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marginpct"
+          },
+          "currencyCode": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "PYG",
+              "USD"
+            ],
+            "title": "Currencycode"
+          },
+          "physicalExitConfirmed": {
+            "type": "boolean",
+            "title": "Physicalexitconfirmed"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "branchId",
+          "periodId",
+          "leadId",
+          "vehicleId",
+          "saleAt",
+          "salePriceMinor",
+          "discountMinor",
+          "grossProfitMinor",
+          "marginPct",
+          "currencyCode",
+          "physicalExitConfirmed",
+          "createdAt"
+        ],
+        "title": "SalesRecordRead"
+      },
       "SandboxCheckoutRequest": {
         "properties": {
           "targetType": {
@@ -18773,6 +21988,102 @@
           "isEditorialOverride"
         ],
         "title": "SpecificationProvenanceRead"
+      },
+      "StoreEventCreateRequest": {
+        "properties": {
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizationid"
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branchid"
+          },
+          "sellerUserId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selleruserid"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "store_view",
+              "branch_map_click",
+              "whatsapp_click",
+              "share"
+            ],
+            "title": "Eventtype"
+          },
+          "sourceChannel": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Sourcechannel",
+            "default": "web"
+          },
+          "countryCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "BR",
+                  "PY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Countrycode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eventType"
+        ],
+        "title": "StoreEventCreateRequest"
+      },
+      "StoreEventRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "eventType": {
+            "type": "string",
+            "title": "Eventtype"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "eventType",
+          "createdAt"
+        ],
+        "title": "StoreEventRead"
       },
       "SubscriptionRead": {
         "properties": {

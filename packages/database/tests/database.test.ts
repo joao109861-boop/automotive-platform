@@ -13,6 +13,9 @@ import {
   createDatabaseBundle,
   creditAccounts,
   creditReservations,
+  crmActivities,
+  crmContacts,
+  crmLeads,
   engines,
   entitlements,
   favorites,
@@ -21,6 +24,8 @@ import {
   foundationProbeRecords,
   generations,
   hierarchyLinks,
+  inventoryMovements,
+  inventoryPeriods,
   listingDrafts,
   listingEvents,
   listingPackages,
@@ -50,8 +55,10 @@ import {
   profiles,
   roles,
   runMigrations,
+  salesRecords,
   searchEvents,
   showroomTemplates,
+  storeEvents,
   subscriptionAddOns,
   subscriptions,
   transmissions,
@@ -1089,6 +1096,169 @@ describe("@automotive-platform/database", () => {
         .from(branchLocations)
         .where(eq(branchLocations.branchId, "m2-branch-1"));
       expect(savedLocations).toHaveLength(1);
+    } finally {
+      client.close();
+    }
+  });
+
+  it("enforces Marco 3 inventory periods, movements, sales records, store events, and CRM WhatsApp tables", async () => {
+    const dbUrl = makeTempDbUrl();
+    await runMigrations(dbUrl);
+
+    const { client, db } = await createDatabaseBundle({ url: dbUrl });
+    try {
+      const now = new Date();
+      const nowIso = "2026-12-01T10:00:00.000Z";
+
+      await db.insert(user).values({
+        id: "m3-owner",
+        name: "Luciana Dealer",
+        email: "luciana.m3@example.com",
+        emailVerified: true,
+        createdAt: now,
+        updatedAt: now
+      });
+
+      await db.insert(markets).values({
+        code: "BR",
+        name: "Brasil",
+        defaultSteering: "left",
+        unitSystem: "metric"
+      });
+
+      await db.insert(organizations).values({
+        id: "m3-org-1",
+        slug: "m3-motors",
+        orgType: "dealer",
+        name: "M3 Motors",
+        countryCode: "BR",
+        createdByUserId: "m3-owner",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(branches).values({
+        id: "m3-branch-1",
+        organizationId: "m3-org-1",
+        name: "Matriz M3",
+        countryCode: "BR",
+        city: "Curitiba",
+        isHeadquarters: true,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(vehicles).values({
+        id: "m3-veh-1",
+        ownerUserId: "m3-owner",
+        organizationId: "m3-org-1",
+        manufactureYear: 2022,
+        modelYear: 2023,
+        originMarketCode: "BR",
+        saleCountryCode: "BR",
+        steeringPosition: "left",
+        steeringConversionStatus: "original",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(inventoryPeriods).values({
+        id: "m3-per-1",
+        organizationId: "m3-org-1",
+        ownerUserId: "m3-owner",
+        branchId: "m3-branch-1",
+        vehicleId: "m3-veh-1",
+        cycleNumber: 1,
+        stockCategory: "owned",
+        stockStatus: "in_stock",
+        stockEntryAt: nowIso,
+        acquisitionCostMinor: 9000000,
+        askingPriceMinor: 11200000,
+        currencyCode: "BRL",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(inventoryMovements).values({
+        id: "m3-mov-1",
+        periodId: "m3-per-1",
+        organizationId: "m3-org-1",
+        branchId: "m3-branch-1",
+        vehicleId: "m3-veh-1",
+        movementType: "entry",
+        occurredAt: nowIso,
+        actorUserId: "m3-owner",
+        createdAt: nowIso
+      });
+
+      await db.insert(crmContacts).values({
+        id: "m3-contact-1",
+        organizationId: "m3-org-1",
+        ownerUserId: "m3-owner",
+        name: "Felipe Interessado",
+        phoneE164: "+5541999112233",
+        city: "Curitiba",
+        countryCode: "BR",
+        originChannel: "whatsapp",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(crmLeads).values({
+        id: "m3-lead-1",
+        organizationId: "m3-org-1",
+        branchId: "m3-branch-1",
+        ownerUserId: "m3-owner",
+        contactId: "m3-contact-1",
+        vehicleId: "m3-veh-1",
+        stage: "interest",
+        currencyCode: "BRL",
+        lastActivityAt: nowIso,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(crmActivities).values({
+        id: "m3-act-1",
+        leadId: "m3-lead-1",
+        organizationId: "m3-org-1",
+        actorUserId: "m3-owner",
+        activityType: "whatsapp_click",
+        summary: "Clique no botão WhatsApp registrado como intenção",
+        createdAt: nowIso
+      });
+
+      await db.insert(salesRecords).values({
+        id: "m3-sale-1",
+        organizationId: "m3-org-1",
+        branchId: "m3-branch-1",
+        ownerUserId: "m3-owner",
+        periodId: "m3-per-1",
+        leadId: "m3-lead-1",
+        vehicleId: "m3-veh-1",
+        saleAt: "2026-12-11T10:00:00.000Z",
+        salePriceMinor: 11000000,
+        acquisitionCostMinor: 9000000,
+        currencyCode: "BRL",
+        physicalExitConfirmed: false,
+        createdAt: "2026-12-11T10:00:00.000Z"
+      });
+
+      await db.insert(storeEvents).values({
+        id: "m3-se-1",
+        organizationId: "m3-org-1",
+        branchId: "m3-branch-1",
+        eventType: "store_view",
+        sourceChannel: "web",
+        countryCode: "BR",
+        createdAt: nowIso
+      });
+
+      const savedPeriods = await db
+        .select()
+        .from(inventoryPeriods)
+        .where(eq(inventoryPeriods.organizationId, "m3-org-1"));
+      expect(savedPeriods).toHaveLength(1);
     } finally {
       client.close();
     }

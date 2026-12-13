@@ -2083,6 +2083,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Inventory Periods */
+        get: operations["list_inventory_periods_api_v1_inventory_periods_get"];
+        put?: never;
+        /** Create Inventory Period */
+        post: operations["create_inventory_period_api_v1_inventory_periods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/periods/{period_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Inventory Period Status */
+        patch: operations["update_inventory_period_status_api_v1_inventory_periods__period_id__status_patch"];
+        trace?: never;
+    };
+    "/api/v1/inventory/periods/{period_id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transfer Inventory Period */
+        post: operations["transfer_inventory_period_api_v1_inventory_periods__period_id__transfer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/periods/{period_id}/exit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exit Inventory Period */
+        post: operations["exit_inventory_period_api_v1_inventory_periods__period_id__exit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/periods/{period_id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Inventory Period Movements */
+        get: operations["list_inventory_period_movements_api_v1_inventory_periods__period_id__movements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Inventory Sale */
+        post: operations["record_inventory_sale_api_v1_inventory_sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Inventory Dashboard */
+        get: operations["get_inventory_dashboard_api_v1_inventory_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Crm Overview */
+        get: operations["get_crm_overview_api_v1_crm_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Crm Contacts */
+        get: operations["list_crm_contacts_api_v1_crm_contacts_get"];
+        put?: never;
+        /** Create Crm Contact */
+        post: operations["create_crm_contact_api_v1_crm_contacts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Crm Lead */
+        post: operations["create_crm_lead_api_v1_crm_leads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/leads/{lead_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Crm Lead */
+        patch: operations["update_crm_lead_api_v1_crm_leads__lead_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/crm/leads/{lead_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Crm Lead Activity */
+        post: operations["add_crm_lead_activity_api_v1_crm_leads__lead_id__activities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/leads/{lead_id}/whatsapp-intent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Crm Lead Whatsapp Intent */
+        post: operations["record_crm_lead_whatsapp_intent_api_v1_crm_leads__lead_id__whatsapp_intent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/store-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Store Event */
+        post: operations["record_store_event_api_v1_analytics_store_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -2293,6 +2533,38 @@ export interface components {
             decision: "approved" | "rejected" | "revoked";
             /** Reason */
             reason?: string | null;
+        };
+        /** AgingBucketRead */
+        AgingBucketRead: {
+            /** Bucket */
+            bucket: string;
+            /** Count */
+            count: number;
+            /** Ownedcount */
+            ownedCount: number;
+            /** Consignedcount */
+            consignedCount: number;
+            /** Ownedcapitalminor */
+            ownedCapitalMinor: number | null;
+            /** Consignedcapitalminor */
+            consignedCapitalMinor: number | null;
+        };
+        /** AnalyticsSummaryRead */
+        AnalyticsSummaryRead: {
+            /** Listingviews */
+            listingViews: number;
+            /** Listingwhatsappclicks */
+            listingWhatsappClicks: number;
+            /** Storeviews */
+            storeViews: number;
+            /** Storewhatsappclicks */
+            storeWhatsappClicks: number;
+            /** Ctrpct */
+            ctrPct: number | null;
+            /** Zeroresultsearches */
+            zeroResultSearches: number;
+            /** Topsearchqueries */
+            topSearchQueries: string[];
         };
         /** AppointmentCompleteRequest */
         AppointmentCompleteRequest: {
@@ -2923,6 +3195,211 @@ export interface components {
             /** Createdat */
             createdAt: string;
         };
+        /** CrmActivityCreateRequest */
+        CrmActivityCreateRequest: {
+            /**
+             * Activitytype
+             * @enum {string}
+             */
+            activityType: "whatsapp_click" | "contact_confirmed" | "call" | "visit" | "test_drive" | "follow_up" | "proposal_sent" | "note" | "stage_change";
+            /** Summary */
+            summary: string;
+            /** Scheduledfor */
+            scheduledFor?: string | null;
+        };
+        /** CrmActivityRead */
+        CrmActivityRead: {
+            /** Id */
+            id: string;
+            /** Leadid */
+            leadId: string;
+            /**
+             * Activitytype
+             * @enum {string}
+             */
+            activityType: "whatsapp_click" | "contact_confirmed" | "call" | "visit" | "test_drive" | "follow_up" | "proposal_sent" | "note" | "stage_change";
+            /** Summary */
+            summary: string;
+            /** Whatsapppayloadtext */
+            whatsappPayloadText: string | null;
+            /** Scheduledfor */
+            scheduledFor: string | null;
+            /** Completedat */
+            completedAt: string | null;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** CrmContactCreateRequest */
+        CrmContactCreateRequest: {
+            /** Organizationid */
+            organizationId?: string | null;
+            /** Name */
+            name: string;
+            /** Phonee164 */
+            phoneE164?: string | null;
+            /** Email */
+            email?: string | null;
+            /** City */
+            city?: string | null;
+            /**
+             * Countrycode
+             * @default BR
+             * @enum {string}
+             */
+            countryCode: "BR" | "PY";
+            /**
+             * Originchannel
+             * @default whatsapp
+             */
+            originChannel: string;
+        };
+        /** CrmContactRead */
+        CrmContactRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string | null;
+            /** Name */
+            name: string;
+            /** Phonee164 */
+            phoneE164: string | null;
+            /** Email */
+            email: string | null;
+            /** City */
+            city: string | null;
+            /** Countrycode */
+            countryCode: string;
+            /** Originchannel */
+            originChannel: string;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** CrmLeadCreateRequest */
+        CrmLeadCreateRequest: {
+            /** Organizationid */
+            organizationId?: string | null;
+            /** Branchid */
+            branchId?: string | null;
+            /** Contactid */
+            contactId: string;
+            /** Vehicleid */
+            vehicleId?: string | null;
+            /** Listingid */
+            listingId?: string | null;
+            /** Assigneduserid */
+            assignedUserId?: string | null;
+            /** Budgetminminor */
+            budgetMinMinor?: number | null;
+            /** Budgetmaxminor */
+            budgetMaxMinor?: number | null;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Hastradein
+             * @default false
+             */
+            hasTradeIn: boolean;
+            /** Tradeinnotes */
+            tradeInNotes?: string | null;
+        };
+        /** CrmLeadRead */
+        CrmLeadRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string | null;
+            /** Branchid */
+            branchId: string | null;
+            /** Contactid */
+            contactId: string;
+            /** Contactname */
+            contactName: string;
+            /** Contactphone */
+            contactPhone: string | null;
+            /** Assigneduserid */
+            assignedUserId: string | null;
+            /** Vehicleid */
+            vehicleId: string | null;
+            /** Listingid */
+            listingId: string | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "interest" | "contact_confirmed" | "qualification" | "proposal" | "negotiation" | "won" | "lost";
+            /** Budgetminminor */
+            budgetMinMinor: number | null;
+            /** Budgetmaxminor */
+            budgetMaxMinor: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Hastradein */
+            hasTradeIn: boolean;
+            /** Tradeinnotes */
+            tradeInNotes: string | null;
+            /** Lossreason */
+            lossReason: string | null;
+            /** Whatsappclickcount */
+            whatsappClickCount: number;
+            /** Lastactivityat */
+            lastActivityAt: string;
+            /** Recentactivities */
+            recentActivities: components["schemas"]["CrmActivityRead"][];
+        };
+        /** CrmLeadUpdateRequest */
+        CrmLeadUpdateRequest: {
+            /** Stage */
+            stage?: ("interest" | "contact_confirmed" | "qualification" | "proposal" | "negotiation" | "won" | "lost") | null;
+            /** Assigneduserid */
+            assignedUserId?: string | null;
+            /** Branchid */
+            branchId?: string | null;
+            /** Lossreason */
+            lossReason?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** CrmOverviewResponse */
+        CrmOverviewResponse: {
+            /** Contacts */
+            contacts: components["schemas"]["CrmContactRead"][];
+            /** Leads */
+            leads: components["schemas"]["CrmLeadRead"][];
+            /** Funnelcounts */
+            funnelCounts: {
+                [key: string]: number;
+            };
+            /**
+             * Internalchatenabled
+             * @default false
+             */
+            internalChatEnabled: boolean;
+        };
+        /** CrmWhatsAppIntentRequest */
+        CrmWhatsAppIntentRequest: {
+            /** Messagetext */
+            messageText?: string | null;
+        };
+        /** CrmWhatsAppIntentResponse */
+        CrmWhatsAppIntentResponse: {
+            /** Leadid */
+            leadId: string;
+            /** Whatsappurl */
+            whatsappUrl: string;
+            /** Messagetext */
+            messageText: string;
+            /** Whatsappclickcount */
+            whatsappClickCount: number;
+            /** Stageunchangednotice */
+            stageUnchangedNotice: string;
+        };
         /** DatabaseHealthResponse */
         DatabaseHealthResponse: {
             /**
@@ -3322,6 +3799,42 @@ export interface components {
             /** Createdat */
             createdAt: string;
         };
+        /** FinancialBreakdownItemRead */
+        FinancialBreakdownItemRead: {
+            /** Label */
+            label: string;
+            /** Salescount */
+            salesCount: number;
+            /** Revenueminor */
+            revenueMinor: number;
+            /** Grossprofitminor */
+            grossProfitMinor: number;
+        };
+        /** FinancialSummaryRead */
+        FinancialSummaryRead: {
+            /** Accessrestricted */
+            accessRestricted: boolean;
+            /** Salescount */
+            salesCount: number;
+            /** Declaredrevenueminor */
+            declaredRevenueMinor: number | null;
+            /** Grossprofitminor */
+            grossProfitMinor: number | null;
+            /** Averagemarginpct */
+            averageMarginPct: number | null;
+            /** Averageticketminor */
+            averageTicketMinor: number | null;
+            /** Totaldiscountsminor */
+            totalDiscountsMinor: number | null;
+            /** Ownedimmobilizedcapitalminor */
+            ownedImmobilizedCapitalMinor: number | null;
+            /** Consignedimmobilizedcapitalminor */
+            consignedImmobilizedCapitalMinor: number | null;
+            /** Bybranch */
+            byBranch: components["schemas"]["FinancialBreakdownItemRead"][];
+            /** Byseller */
+            bySeller: components["schemas"]["FinancialBreakdownItemRead"][];
+        };
         /** FinancingSimulationRequest */
         FinancingSimulationRequest: {
             /** Listingid */
@@ -3530,6 +4043,223 @@ export interface components {
             entitlements: components["schemas"]["EntitlementRead"][];
             /** Consents */
             consents: components["schemas"]["ConsentRead"][];
+        };
+        /** InventoryDashboardResponse */
+        InventoryDashboardResponse: {
+            /** Referenceat */
+            referenceAt: string;
+            /** Activecount */
+            activeCount: number;
+            /** Activeaveragedays */
+            activeAverageDays: number | null;
+            /** Activemediandays */
+            activeMedianDays: number | null;
+            /** Insufficientactivedata */
+            insufficientActiveData: boolean;
+            /** Soldcount */
+            soldCount: number;
+            /** Soldaveragedays */
+            soldAverageDays: number | null;
+            /** Soldmediandays */
+            soldMedianDays: number | null;
+            /** Insufficientsolddata */
+            insufficientSoldData: boolean;
+            /** Otherexitscount */
+            otherExitsCount: number;
+            /** Agingbuckets */
+            agingBuckets: components["schemas"]["AgingBucketRead"][];
+            /** Oldestactiveassets */
+            oldestActiveAssets: components["schemas"]["InventoryPeriodRead"][];
+            /** Lowrotationalerts */
+            lowRotationAlerts: components["schemas"]["InventoryPeriodRead"][];
+            financialSummary: components["schemas"]["FinancialSummaryRead"];
+            analyticsSummary: components["schemas"]["AnalyticsSummaryRead"];
+        };
+        /** InventoryExitRequest */
+        InventoryExitRequest: {
+            /** Stockexitat */
+            stockExitAt?: string | null;
+            /**
+             * Exitreason
+             * @enum {string}
+             */
+            exitReason: "sale" | "return" | "withdrawal" | "other";
+            /** Notes */
+            notes?: string | null;
+        };
+        /** InventoryMovementRead */
+        InventoryMovementRead: {
+            /** Id */
+            id: string;
+            /** Periodid */
+            periodId: string;
+            /** Organizationid */
+            organizationId: string | null;
+            /** Branchid */
+            branchId: string | null;
+            /** Vehicleid */
+            vehicleId: string;
+            /** Movementtype */
+            movementType: string;
+            /** Occurredat */
+            occurredAt: string;
+            /** Actoruserid */
+            actorUserId: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            } | null;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** InventoryPeriodCreateRequest */
+        InventoryPeriodCreateRequest: {
+            /** Organizationid */
+            organizationId?: string | null;
+            /** Branchid */
+            branchId?: string | null;
+            /** Vehicleid */
+            vehicleId: string;
+            /**
+             * Stockcategory
+             * @default owned
+             * @enum {string}
+             */
+            stockCategory: "owned" | "consigned" | "intermediated" | "shared" | "virtual";
+            /** Thirdpartyauthorizationref */
+            thirdPartyAuthorizationRef?: string | null;
+            /** Thirdpartyauthorizationexpiresat */
+            thirdPartyAuthorizationExpiresAt?: string | null;
+            /** Stockentryat */
+            stockEntryAt?: string | null;
+            /** Retroactivereason */
+            retroactiveReason?: string | null;
+            /** Listingid */
+            listingId?: string | null;
+            /** Acquisitioncostminor */
+            acquisitionCostMinor?: number | null;
+            /**
+             * Prepcostminor
+             * @default 0
+             */
+            prepCostMinor: number;
+            /**
+             * Holdingdailycostminor
+             * @default 0
+             */
+            holdingDailyCostMinor: number;
+            /** Askingpriceminor */
+            askingPriceMinor?: number | null;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+        };
+        /** InventoryPeriodRead */
+        InventoryPeriodRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string | null;
+            /** Owneruserid */
+            ownerUserId: string;
+            /** Branchid */
+            branchId: string | null;
+            /** Branchname */
+            branchName: string | null;
+            /** Vehicleid */
+            vehicleId: string;
+            /** Vehiclelabel */
+            vehicleLabel: string;
+            /** Cyclenumber */
+            cycleNumber: number;
+            /** Origincycleid */
+            originCycleId: string | null;
+            /**
+             * Stockcategory
+             * @enum {string}
+             */
+            stockCategory: "owned" | "consigned" | "intermediated" | "shared" | "virtual";
+            /** Thirdpartyauthorizationref */
+            thirdPartyAuthorizationRef: string | null;
+            /** Thirdpartyauthorizationexpiresat */
+            thirdPartyAuthorizationExpiresAt: string | null;
+            /**
+             * Stockstatus
+             * @enum {string}
+             */
+            stockStatus: "in_stock" | "reserved" | "sold" | "returned" | "withdrawn" | "transferred";
+            /** Stockentryat */
+            stockEntryAt: string;
+            /** Stockexitat */
+            stockExitAt: string | null;
+            /** Exitreason */
+            exitReason: ("sale" | "return" | "withdrawal" | "transfer" | "other") | null;
+            /** Listingid */
+            listingId: string | null;
+            /** Listingpublishedat */
+            listingPublishedAt: string | null;
+            /** Saleat */
+            saleAt: string | null;
+            /** Elapsedhours */
+            elapsedHours: number;
+            /** Elapseddays */
+            elapsedDays: number;
+            /** Consolidatedelapseddays */
+            consolidatedElapsedDays: number;
+            /** Agingbucket */
+            agingBucket: string;
+            /** Listingactivedays */
+            listingActiveDays: number | null;
+            /** Acquisitioncostminor */
+            acquisitionCostMinor: number | null;
+            /** Prepcostminor */
+            prepCostMinor: number | null;
+            /** Holdingdailycostminor */
+            holdingDailyCostMinor: number | null;
+            /** Holdingcostaccumulatedminor */
+            holdingCostAccumulatedMinor: number | null;
+            /** Askingpriceminor */
+            askingPriceMinor: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Retroactivereason */
+            retroactiveReason: string | null;
+            /** Createdat */
+            createdAt: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** InventoryStatusUpdateRequest */
+        InventoryStatusUpdateRequest: {
+            /**
+             * Stockstatus
+             * @enum {string}
+             */
+            stockStatus: "in_stock" | "reserved";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** InventoryTransferRequest */
+        InventoryTransferRequest: {
+            /** Targetbranchid */
+            targetBranchId: string;
+            /** Transferat */
+            transferAt?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** InventoryTransferResponse */
+        InventoryTransferResponse: {
+            closedOriginPeriod: components["schemas"]["InventoryPeriodRead"];
+            openedDestinationPeriod: components["schemas"]["InventoryPeriodRead"];
         };
         /** JobQuoteRead */
         JobQuoteRead: {
@@ -5507,6 +6237,92 @@ export interface components {
             /** Persistedrowsafterrollback */
             persistedRowsAfterRollback: number;
         };
+        /** SalesRecordCreateRequest */
+        SalesRecordCreateRequest: {
+            /** Organizationid */
+            organizationId?: string | null;
+            /** Branchid */
+            branchId?: string | null;
+            /** Periodid */
+            periodId?: string | null;
+            /** Leadid */
+            leadId?: string | null;
+            /** Vehicleid */
+            vehicleId: string;
+            /** Saleat */
+            saleAt?: string | null;
+            /** Salepriceminor */
+            salePriceMinor: number;
+            /**
+             * Discountminor
+             * @default 0
+             */
+            discountMinor: number;
+            /**
+             * Acquisitioncostminor
+             * @default 0
+             */
+            acquisitionCostMinor: number;
+            /**
+             * Prepcostminor
+             * @default 0
+             */
+            prepCostMinor: number;
+            /**
+             * Holdingcostminor
+             * @default 0
+             */
+            holdingCostMinor: number;
+            /**
+             * Currencycode
+             * @default BRL
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /**
+             * Confirmphysicalexit
+             * @default false
+             */
+            confirmPhysicalExit: boolean;
+            /** Stockexitat */
+            stockExitAt?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** SalesRecordRead */
+        SalesRecordRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string | null;
+            /** Branchid */
+            branchId: string | null;
+            /** Periodid */
+            periodId: string | null;
+            /** Leadid */
+            leadId: string | null;
+            /** Vehicleid */
+            vehicleId: string;
+            /** Saleat */
+            saleAt: string;
+            /** Salepriceminor */
+            salePriceMinor: number;
+            /** Discountminor */
+            discountMinor: number;
+            /** Grossprofitminor */
+            grossProfitMinor: number | null;
+            /** Marginpct */
+            marginPct: number | null;
+            /**
+             * Currencycode
+             * @enum {string}
+             */
+            currencyCode: "BRL" | "PYG" | "USD";
+            /** Physicalexitconfirmed */
+            physicalExitConfirmed: boolean;
+            /** Createdat */
+            createdAt: string;
+        };
         /** SandboxCheckoutRequest */
         SandboxCheckoutRequest: {
             /**
@@ -5959,6 +6775,36 @@ export interface components {
             observedAt: string;
             /** Iseditorialoverride */
             isEditorialOverride: boolean;
+        };
+        /** StoreEventCreateRequest */
+        StoreEventCreateRequest: {
+            /** Organizationid */
+            organizationId?: string | null;
+            /** Branchid */
+            branchId?: string | null;
+            /** Selleruserid */
+            sellerUserId?: string | null;
+            /**
+             * Eventtype
+             * @enum {string}
+             */
+            eventType: "store_view" | "branch_map_click" | "whatsapp_click" | "share";
+            /**
+             * Sourcechannel
+             * @default web
+             */
+            sourceChannel: string;
+            /** Countrycode */
+            countryCode?: ("BR" | "PY") | null;
+        };
+        /** StoreEventRead */
+        StoreEventRead: {
+            /** Id */
+            id: string;
+            /** Eventtype */
+            eventType: string;
+            /** Createdat */
+            createdAt: string;
         };
         /** SubscriptionRead */
         SubscriptionRead: {
@@ -10909,6 +11755,554 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanFeatureVersionRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_inventory_periods_api_v1_inventory_periods_get: {
+        parameters: {
+            query?: {
+                organizationId?: string | null;
+                branchId?: string | null;
+                stockStatus?: string | null;
+                stockCategory?: string | null;
+                entryFrom?: string | null;
+                entryTo?: string | null;
+                exitFrom?: string | null;
+                exitTo?: string | null;
+                referenceAt?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryPeriodRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_inventory_period_api_v1_inventory_periods_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryPeriodCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryPeriodRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_inventory_period_status_api_v1_inventory_periods__period_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryStatusUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryPeriodRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transfer_inventory_period_api_v1_inventory_periods__period_id__transfer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryTransferResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exit_inventory_period_api_v1_inventory_periods__period_id__exit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryExitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryPeriodRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_inventory_period_movements_api_v1_inventory_periods__period_id__movements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryMovementRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_inventory_sale_api_v1_inventory_sales_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesRecordCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesRecordRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_inventory_dashboard_api_v1_inventory_dashboard_get: {
+        parameters: {
+            query?: {
+                organizationId?: string | null;
+                branchId?: string | null;
+                stockCategory?: string | null;
+                exitFrom?: string | null;
+                exitTo?: string | null;
+                bucket1?: number;
+                bucket2?: number;
+                bucket3?: number;
+                referenceAt?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryDashboardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_crm_overview_api_v1_crm_overview_get: {
+        parameters: {
+            query?: {
+                organizationId?: string | null;
+                branchId?: string | null;
+                stage?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrmOverviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_crm_contacts_api_v1_crm_contacts_get: {
+        parameters: {
+            query?: {
+                organizationId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrmContactRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_crm_contact_api_v1_crm_contacts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrmContactCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrmContactRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_crm_lead_api_v1_crm_leads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrmLeadCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrmLeadRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_crm_lead_api_v1_crm_leads__lead_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrmLeadUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrmLeadRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_crm_lead_activity_api_v1_crm_leads__lead_id__activities_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrmActivityCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrmActivityRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_crm_lead_whatsapp_intent_api_v1_crm_leads__lead_id__whatsapp_intent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrmWhatsAppIntentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrmWhatsAppIntentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_store_event_api_v1_analytics_store_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreEventCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreEventRead"];
                 };
             };
             /** @description Validation Error */

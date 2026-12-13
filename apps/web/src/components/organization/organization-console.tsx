@@ -481,6 +481,18 @@ export function OrganizationConsole({
               />
             ) : null}
             <Link
+              href={`/app/inventory?orgId=${encodeURIComponent(orgId)}`}
+              className="inline-flex h-9 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-3 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              Estoque & Aging
+            </Link>
+            <Link
+              href={`/app/crm?orgId=${encodeURIComponent(orgId)}`}
+              className="inline-flex h-9 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-3 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              CRM WhatsApp
+            </Link>
+            <Link
               href={`/dealers/${encodeURIComponent(orgId)}`}
               className="inline-flex h-9 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-3 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
             >

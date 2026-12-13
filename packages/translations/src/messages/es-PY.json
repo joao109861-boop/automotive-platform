@@ -463,5 +463,11 @@
     "plansPublicSubtitle": "Conozca las funcionalidades, cupos y adicionales disponibles para cuentas particulares, profesionales y tiendas físicas.",
     "physicalStoreVerified": "Tienda Física Verificada",
     "pinConfirmCta": "Confirmar posición exacta del marcador"
+  },
+  "marco3": {
+    "inventoryTitle": "Inventario Comercial, Ciclos y Permanencia (Aging)",
+    "inventorySubtitle": "Controle ingreso y salida efectivos separados del aviso y venta, realice transferencias atómicas entre sucursales preservando la antigüedad consolidada y siga indicadores reales.",
+    "crmTitle": "CRM Comercial · WhatsApp y Embudo (Sin Chat Interno)",
+    "crmSubtitle": "Gestione contactos, leads, visitas, test-drives y seguimientos manteniendo la comunicación exclusivamente vía WhatsApp."
   }
 }

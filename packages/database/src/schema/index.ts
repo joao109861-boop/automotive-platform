@@ -7,5 +7,6 @@ export * from "./foundation-probe";
 export * from "./garage-service";
 export * from "./identity";
 export * from "./marco2-org-plans";
+export * from "./marco3-inventory-crm";
 export * from "./marketplace";
 export * from "./vehicle-master";

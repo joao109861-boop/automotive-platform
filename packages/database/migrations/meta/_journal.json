@@ -71,6 +71,13 @@
       "when": 1797117875550,
       "tag": "0009_round_scream",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797120430680,
+      "tag": "0010_black_sentinel",
+      "breakpoints": true
     }
   ]
 }

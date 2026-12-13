@@ -1120,6 +1120,20 @@ export function AccountHub({
             >
               Hierarquia, RBAC & Filiais (/app/organization)
             </Link>
+            <Link
+              href="/app/inventory"
+              data-testid="hub-inventory-link"
+              className="text-[#FF9140] hover:underline"
+            >
+              Estoque & Aging (/app/inventory)
+            </Link>
+            <Link
+              href="/app/crm"
+              data-testid="hub-crm-link"
+              className="text-[#FF9140] hover:underline"
+            >
+              CRM WhatsApp (/app/crm)
+            </Link>
             <Link href="/plans" className="text-[#FF9140] hover:underline">
               Planos & Funcionalidades (/plans)
             </Link>

@@ -96,9 +96,17 @@ export function ExclusiveAreaShell({
           </nav>
           <div className="mt-4 space-y-2 border-t border-[#363B42] pt-3">
             {areaDef.requiresOrganization ? (
-              <Link href="/app/organization" className="block text-xs text-[#FF9140] hover:underline">
-                Gerenciar Hierarquia, RBAC & Mapa →
-              </Link>
+              <>
+                <Link href="/app/organization" className="block text-xs text-[#FF9140] hover:underline">
+                  Gerenciar Hierarquia, RBAC & Mapa →
+                </Link>
+                <Link href="/app/inventory" className="block text-xs text-[#FF9140] hover:underline">
+                  Estoque & Aging →
+                </Link>
+                <Link href="/app/crm" className="block text-xs text-[#FF9140] hover:underline">
+                  CRM WhatsApp →
+                </Link>
+              </>
             ) : null}
             <Link href="/app" className="block text-xs text-[#FF9140] hover:underline">
               ← {tPortal("backToHub")}
