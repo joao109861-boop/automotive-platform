@@ -7,7 +7,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 import { listingDrafts, mediaVersions } from "./autostudio";
-import { organizations } from "./identity";
+import { branches, organizations } from "./identity";
 import { vehicleConfigurations, vehicles } from "./vehicle-master";
 
 /**
@@ -48,6 +48,13 @@ export const listings = sqliteTable(
     organizationId: text("organization_id").references(() => organizations.id, {
       onDelete: "set null"
     }),
+    branchId: text("branch_id").references(() => branches.id, { onDelete: "set null" }),
+    publicId: text("public_id"),
+    responsibleSellerId: text("responsible_seller_id"),
+    backupSellerId: text("backup_seller_id"),
+    stockCode: text("stock_code"),
+    sheetGeneratedAt: text("sheet_generated_at"),
+    sheetGeneratedCount: integer("sheet_generated_count").notNull().default(0),
     sellerProfileType: text("seller_profile_type").notNull(),
     slug: text("slug").notNull().unique(),
     title: text("title").notNull(),
@@ -70,7 +77,9 @@ export const listings = sqliteTable(
     index("idx_listings_status").on(table.status),
     index("idx_listings_country").on(table.countryCode),
     index("idx_listings_owner").on(table.ownerUserId),
-    index("idx_listings_vehicle").on(table.vehicleId)
+    index("idx_listings_vehicle").on(table.vehicleId),
+    uniqueIndex("uq_listings_public_id").on(table.publicId),
+    index("idx_listings_responsible_seller").on(table.responsibleSellerId)
   ]
 );
 

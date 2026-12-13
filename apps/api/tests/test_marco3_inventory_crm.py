@@ -325,6 +325,7 @@ def test_inventory_cycles_10day_precision_transfers_reentry_and_rbac_finance(
             "stockCategory": "consigned",
             "thirdPartyAuthorizationRef": "AUT-CONSIG-99",
             "stockEntryAt": "2026-12-12T10:00:00Z",
+            "retroactiveReason": "Reentrada consignada registrada em 12/12",
             "askingPriceMinor": 9200000,
         },
     )
@@ -343,6 +344,7 @@ def test_inventory_cycles_10day_precision_transfers_reentry_and_rbac_finance(
                 "stockCategory": "owned",
                 "acquisitionCostMinor": 5000000,
                 "stockEntryAt": "2026-12-12T10:00:00Z",
+                "retroactiveReason": "Entrada de estoque proprio registrada em 12/12",
             },
         ).status_code
         == 201

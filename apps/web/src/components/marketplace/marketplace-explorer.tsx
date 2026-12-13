@@ -60,6 +60,33 @@ export interface MarketplaceListingSummary {
   coverIsVirtualEnvironment: boolean;
   matchScore: MarketplaceMatchScore | null;
   publishedAt: string;
+  publicId?: string | null;
+  publicPath?: string | null;
+  qrTargetPath?: string | null;
+  organizationId?: string | null;
+  organizationName?: string | null;
+  organizationLogoUrl?: string | null;
+  branchId?: string | null;
+  branchName?: string | null;
+  stockCode?: string | null;
+  sheetGeneratedAt?: string | null;
+  sheetGeneratedCount?: number;
+  responsibleSeller?: {
+    id: string;
+    displayName: string;
+    jobTitle: string;
+    profilePhotoUrl: string | null;
+    availabilityStatus: string;
+    status: string;
+  } | null;
+  backupSeller?: {
+    id: string;
+    displayName: string;
+    jobTitle: string;
+    profilePhotoUrl: string | null;
+    availabilityStatus: string;
+    status: string;
+  } | null;
 }
 
 interface ExtractedIntentInfo {

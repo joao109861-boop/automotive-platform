@@ -18,6 +18,7 @@ from app.modules.inventory_crm.router import router as inventory_crm_router
 from app.modules.marketplace.router import router as marketplace_router
 from app.modules.org_hierarchy.router import router as org_hierarchy_router
 from app.modules.plan_matrix.router import router as plan_matrix_router
+from app.modules.qr_sellers.router import router as qr_sellers_router
 from app.modules.vehicle_master.router import router as vehicle_master_router
 from app.modules.verifications.router import router as verifications_router
 from app.repositories.foundation_probe_repository import (
@@ -48,6 +49,7 @@ router.include_router(org_hierarchy_router)
 router.include_router(plan_matrix_router)
 router.include_router(inventory_crm_router)
 router.include_router(intelligence_radar_router)
+router.include_router(qr_sellers_router)
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 AuthSubjectDep = Annotated[AuthenticatedSubject, Depends(require_authenticated_subject)]
 

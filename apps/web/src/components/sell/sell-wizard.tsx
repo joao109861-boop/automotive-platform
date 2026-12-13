@@ -39,6 +39,8 @@ import type {
 } from "@/components/commercial/commercial-hub";
 import type { MarketplaceListingSummary } from "@/components/marketplace/marketplace-explorer";
 import type { IdentityMePayload } from "@/components/portal/account-hub";
+import { ListingSharePanel } from "@/components/qr-sellers/listing-share-panel";
+import type { StoreBranchSettingsItem, StoreSellerItem } from "@/components/qr-sellers/types";
 
 export interface MyListingsPayload {
   items: MarketplaceListingSummary[];
@@ -130,7 +132,9 @@ export function SellWizard({
     items: [],
     activePrivateCount: 0,
     freePrivateQuotaRemaining: 1
-  }
+  },
+  initialStoreSellers = [],
+  initialStoreBranches = []
 }: {
   initialIdentity: IdentityMePayload;
   initialVehicles: readonly PhysicalVehicleItem[];
@@ -144,6 +148,8 @@ export function SellWizard({
   catalog: CommercialCatalogPayload;
   initialCommercialSummary: CommercialSummaryPayload;
   initialMyListings?: MyListingsPayload;
+  initialStoreSellers?: readonly StoreSellerItem[];
+  initialStoreBranches?: readonly StoreBranchSettingsItem[];
 }) {
   const tSell = useTranslations("sell");
   const tStudio = useTranslations("autostudio");
@@ -169,6 +175,8 @@ export function SellWizard({
 
   // Passo 1 — Perfil, Veículo Inline & Rascunho
   const effectiveSeller = resolveEffectiveSellerProfile(identity.profiles);
+  const dealerOrgId =
+    identity.organizations.find((o) => o.orgType === "dealer")?.id ?? null;
   const defaultCountry: "BR" | "PY" =
     identity.profiles[0]?.countryCode === "PY" ? "PY" : "BR";
 
@@ -260,6 +268,15 @@ export function SellWizard({
     "Veículo preparado no AutoStudio com fotos públicas anonimizadas e histórico transparente."
   );
   const [publishAcceptsExchange, setPublishAcceptsExchange] = useState<boolean>(true);
+  const [publishBranchId, setPublishBranchId] = useState<string>(
+    initialStoreBranches[0]?.id ?? ""
+  );
+  const [publishSellerId, setPublishSellerId] = useState<string>(
+    initialStoreSellers.find((s) => s.status === "active")?.id ?? ""
+  );
+  const [publishBackupSellerId, setPublishBackupSellerId] = useState<string>("");
+  const [publishStockCode, setPublishStockCode] = useState<string>("");
+  const [activeShareListingId, setActiveShareListingId] = useState<string | null>(null);
   const [publishedListingId, setPublishedListingId] = useState<string | null>(null);
 
   // Mesa de Negócios pós-publicação
@@ -442,6 +459,7 @@ export function SellWizard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           configurationId: vehConfigId || null,
+          organizationId: effectiveSeller === "dealer" ? dealerOrgId : null,
           manufactureYear: Number(vehMfgYear),
           modelYear: Number(vehModelYear),
           originMarketCode: vehOriginMarket,
@@ -784,7 +802,11 @@ export function SellWizard({
           regionLabel: publishRegion.trim() || "Centro",
           city: publishCity.trim() || "São Paulo",
           description: publishDescription.trim(),
-          acceptsExchange: publishAcceptsExchange
+          acceptsExchange: publishAcceptsExchange,
+          branchId: publishBranchId || null,
+          responsibleSellerId: publishSellerId || null,
+          backupSellerId: publishBackupSellerId || null,
+          stockCode: publishStockCode.trim() || null
         })
       });
       const body = (await res.json().catch(() => null)) as {
@@ -1767,6 +1789,66 @@ export function SellWizard({
                       ))}
                     </div>
                   )}
+
+                  {myListings.items.length > 0 ? (
+                    <div
+                      data-testid="sell-my-listings-card"
+                      className="space-y-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-4 text-xs"
+                    >
+                      <p className="font-semibold text-[#F4F5F7]">
+                        Meus Anúncios & Kits QR ({myListings.items.length})
+                      </p>
+                      {myListings.items.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#363B42] bg-[#282C31] p-2.5"
+                        >
+                          <div>
+                            <p className="font-semibold text-[#F4F5F7]">
+                              {item.title} {item.publicId ? `(${item.publicId})` : ""}
+                            </p>
+                            <p className="text-[11px] text-[#969DA6]">
+                              Status: <strong>{item.status}</strong> ·{" "}
+                              {formatMinorCurrency(item.amountMinor, item.currencyCode, locale)}
+                              {item.responsibleSeller
+                                ? ` · Vendedor: ${item.responsibleSeller.displayName}`
+                                : ""}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setActiveShareListingId((prev) =>
+                                  prev === item.id ? null : item.id
+                                )
+                              }
+                            >
+                              QR & Ficha
+                            </Button>
+                            {item.status === "published" ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                loading={busyAction === `close-${item.id}`}
+                                onClick={() => void handleCloseListing(item.id, "sold")}
+                              >
+                                Marcar vendido
+                              </Button>
+                            ) : null}
+                          </div>
+                        </div>
+                      ))}
+                      {activeShareListingId ? (
+                        <div className="pt-2">
+                          <ListingSharePanel listingId={activeShareListingId} />
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -1936,7 +2018,9 @@ export function SellWizard({
       {currentStep === 4 ? (
         <div className="space-y-6">
           {publishedListingId ? (
-            <Card className="border-emerald-500/40 bg-emerald-950/15">
+            <div className="space-y-6">
+              <ListingSharePanel listingId={publishedListingId} showPublishConfirmation />
+              <Card className="border-emerald-500/40 bg-emerald-950/15">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
@@ -2014,7 +2098,8 @@ export function SellWizard({
                   </Button>
                 </div>
               </CardContent>
-            </Card>
+              </Card>
+            </div>
           ) : (
             <Card>
               <CardHeader>
@@ -2115,6 +2200,65 @@ export function SellWizard({
                         </strong>
                       </p>
                     ) : null}
+
+                    {effectiveSeller === "dealer" ? (
+                      <div className="grid grid-cols-1 gap-3 rounded-lg border border-[#363B42] bg-[#282C31] p-3 sm:grid-cols-2">
+                        <Select
+                          label="Vendedor responsável pelo anúncio"
+                          value={publishSellerId}
+                          onChange={(e) => setPublishSellerId(e.target.value)}
+                          data-testid="sell-responsible-seller-select"
+                          options={[
+                            { value: "", label: "Usar padrão da loja / WhatsApp comercial" },
+                            ...initialStoreSellers
+                              .filter((s) => s.status === "active")
+                              .map((s) => ({
+                                value: s.id,
+                                label: `${s.displayName} (${s.jobTitle})`
+                              }))
+                          ]}
+                        />
+                        <Select
+                          label="Vendedor substituto (opcional)"
+                          value={publishBackupSellerId}
+                          onChange={(e) => setPublishBackupSellerId(e.target.value)}
+                          data-testid="sell-backup-seller-select"
+                          options={[
+                            { value: "", label: "Nenhum substituto" },
+                            ...initialStoreSellers
+                              .filter((s) => s.status === "active" && s.id !== publishSellerId)
+                              .map((s) => ({
+                                value: s.id,
+                                label: `${s.displayName}`
+                              }))
+                          ]}
+                        />
+                        <Select
+                          label="Filial do anúncio"
+                          value={publishBranchId}
+                          onChange={(e) => setPublishBranchId(e.target.value)}
+                          options={[
+                            { value: "", label: "Matriz / Padrão" },
+                            ...initialStoreBranches.map((b) => ({
+                              value: b.id,
+                              label: `${b.name} (${b.city})`
+                            }))
+                          ]}
+                        />
+                        <Input
+                          label="Código interno em estoque (opcional)"
+                          value={publishStockCode}
+                          onChange={(e) => setPublishStockCode(e.target.value)}
+                          placeholder="Ex: EST-2026-01"
+                          data-testid="sell-stock-code-input"
+                        />
+                      </div>
+                    ) : (
+                      <p className="rounded-lg border border-[#363B42] bg-[#282C31] px-3 py-2 text-xs text-[#969DA6]">
+                        Anúncio particular: você mesmo será o responsável comercial direto, com
+                        QR Code e link permanente gerados automaticamente na publicação.
+                      </p>
+                    )}
 
                     <Input
                       label="Descrição comercial transparente"

@@ -1389,6 +1389,50 @@ class IntelligenceRadarRepository:
         except DomainApiError:
             pass
 
+        # Insights QR Code & Estoque da loja do usuário (somente consultivos)
+        if org_id:
+            org_listings = self.conn.execute(
+                """
+                SELECT l.id, l.vehicle_id, l.title, p.amount_minor, p.currency_code,
+                       (SELECT COUNT(*) FROM listing_events le
+                        WHERE le.listing_id = l.id AND le.event_type = 'view'
+                          AND le.source_channel = 'qr_vehicle' AND le.is_bot_filtered = 0),
+                       (SELECT COUNT(*) FROM listing_events le
+                        WHERE le.listing_id = l.id AND le.event_type = 'whatsapp_click'
+                          AND le.is_bot_filtered = 0)
+                FROM listings l
+                JOIN listing_prices p ON p.listing_id = l.id AND p.is_current = 1
+                WHERE l.organization_id = ? AND l.status = 'published'
+                LIMIT 10
+                """,
+                (org_id,),
+            ).fetchall()
+            for lr in org_listings:
+                qr_v = int(lr[5] or 0)
+                wa_c = int(lr[6] or 0)
+                if qr_v >= 20 and wa_c <= 2:
+                    price_val = int(lr[3])
+                    clean_title = sanitize_untrusted_text(str(lr[2]), max_len=100)
+                    results.append(
+                        {
+                            "vehicle_id": str(lr[1]),
+                            "listing_id": str(lr[0]),
+                            "b2b_offer_id": None,
+                            "title": f"[QR Loja] {clean_title}",
+                            "summary": (
+                                f"Recebeu {qr_v} acessos via QR Code e {wa_c} clique(s) de "
+                                "contato. Sugere revisão consultiva de preço e condições."
+                            ),
+                            "market_avg_minor": price_val,
+                            "offer_price_minor": price_val,
+                            "profit_minor": 0,
+                            "margin_pct": 1.0,
+                            "currency_code": str(lr[4]),
+                            "ipd_score": None,
+                            "confidence": 0.85,
+                        }
+                    )
+
         results.sort(key=lambda item: float(item["margin_pct"]), reverse=True)
         return results[:10]
 

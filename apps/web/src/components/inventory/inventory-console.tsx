@@ -12,11 +12,16 @@ import {
   LogOut,
   PackageCheck,
   PlusCircle,
+  Printer,
+  QrCode,
   ShieldAlert,
   TrendingUp
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CurrencyCode, SupportedLocale } from "@automotive-platform/types";
+import { CommercialSheetStudio } from "@/components/qr-sellers/commercial-sheet-studio";
+import { QrMetricsDashboard } from "@/components/qr-sellers/qr-metrics-dashboard";
+import type { SheetDataItem } from "@/components/qr-sellers/types";
 import { formatMinorCurrency, parseMajorToMinorCurrency } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -150,7 +155,9 @@ export function InventoryConsole({
   const [selectedBranchFilter, setSelectedBranchFilter] = useState<string>("");
   const [periods, setPeriods] = useState<InventoryPeriodItem[]>(initialPeriods);
   const [dashboard, setDashboard] = useState<InventoryDashboardPayload>(initialDashboard);
-  const [tab, setTab] = useState<"stock" | "dashboard">("stock");
+  const [tab, setTab] = useState<"stock" | "dashboard" | "qr_metrics">("stock");
+  const [selectedSheetListingIds, setSelectedSheetListingIds] = useState<string[]>([]);
+  const [batchSheetItems, setBatchSheetItems] = useState<SheetDataItem[]>([]);
 
   const orgBranches = branches.filter((b) => !selectedOrgId || b.organizationId === selectedOrgId);
 
@@ -376,6 +383,38 @@ export function InventoryConsole({
     }
   }
 
+  async function handleOpenBatchSheets(listingIds: string[]) {
+    if (listingIds.length === 0) return;
+    setBusyKey("batch-sheets");
+    setErrorMsg(null);
+    try {
+      if (selectedOrgId && listingIds.length > 1) {
+        const res = await fetch(
+          `/api/organizations/${encodeURIComponent(selectedOrgId)}/listings/sheets-batch`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ listingIds, formatCode: "sheet_a4" })
+          }
+        );
+        if (res.ok) {
+          const data = (await res.json()) as { items: SheetDataItem[] };
+          setBatchSheetItems(data.items);
+          return;
+        }
+      }
+      const kitRes = await fetch(`/api/listings/${encodeURIComponent(listingIds[0]!)}/share-kit`);
+      if (kitRes.ok) {
+        const kit = (await kitRes.json()) as { sheetData: SheetDataItem };
+        setBatchSheetItems([kit.sheetData]);
+      } else {
+        setErrorMsg("Não foi possível carregar dados da ficha para impressão.");
+      }
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
   return (
     <div
       className="mx-auto max-w-7xl space-y-6 overflow-x-hidden px-4 py-8 sm:px-6"
@@ -451,6 +490,18 @@ export function InventoryConsole({
             >
               Dashboard Aging, Financeiro & Eventos
             </Button>
+            {selectedOrgId ? (
+              <Button
+                type="button"
+                size="sm"
+                variant={tab === "qr_metrics" ? "primary" : "secondary"}
+                onClick={() => setTab("qr_metrics")}
+                iconLeft={<QrCode className="h-3.5 w-3.5" aria-hidden="true" />}
+                data-testid="inventory-tab-qr-metrics"
+              >
+                Métricas QR & Vendedores
+              </Button>
+            ) : null}
           </div>
         </div>
       </section>
@@ -475,8 +526,51 @@ export function InventoryConsole({
         </div>
       ) : null}
 
+      {tab === "qr_metrics" && selectedOrgId ? (
+        <QrMetricsDashboard organizationId={selectedOrgId} />
+      ) : null}
+
       {tab === "stock" ? (
         <div className="space-y-6">
+          {selectedSheetListingIds.length > 0 || batchSheetItems.length > 0 ? (
+            <div className="space-y-4 rounded-xl border border-[#FF6B00]/40 bg-[#1C1F23] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[#F4F5F7]">
+                  {selectedSheetListingIds.length} veículo(s) selecionado(s) para ficha comercial
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => void handleOpenBatchSheets(selectedSheetListingIds)}
+                    disabled={selectedSheetListingIds.length === 0 || busyKey === "batch-sheets"}
+                    data-testid="inventory-batch-print-btn"
+                  >
+                    <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                    Imprimir Fichas em Lote ({selectedSheetListingIds.length})
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setSelectedSheetListingIds([]);
+                      setBatchSheetItems([]);
+                    }}
+                  >
+                    Limpar seleção
+                  </Button>
+                </div>
+              </div>
+              {batchSheetItems.length > 0 ? (
+                <CommercialSheetStudio
+                  items={batchSheetItems}
+                  organizationId={selectedOrgId || null}
+                  onClose={() => setBatchSheetItems([])}
+                />
+              ) : null}
+            </div>
+          ) : null}
           <Card>
             <CardHeader>
               <CardTitle>Registrar Entrada de Ativo em Estoque (Novo Ciclo)</CardTitle>
@@ -625,7 +719,39 @@ export function InventoryConsole({
               periods.map((p) => {
                 const otherBranches = orgBranches.filter((b) => b.id !== p.branchId);
                 const isOpen = p.stockExitAt === null;
-                return (
+                async function handleOpenBatchSheets(listingIds: string[]) {
+    if (listingIds.length === 0) return;
+    setBusyKey("batch-sheets");
+    setErrorMsg(null);
+    try {
+      if (selectedOrgId && listingIds.length > 1) {
+        const res = await fetch(
+          `/api/organizations/${encodeURIComponent(selectedOrgId)}/listings/sheets-batch`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ listingIds, formatCode: "sheet_a4" })
+          }
+        );
+        if (res.ok) {
+          const data = (await res.json()) as { items: SheetDataItem[] };
+          setBatchSheetItems(data.items);
+          return;
+        }
+      }
+      const kitRes = await fetch(`/api/listings/${encodeURIComponent(listingIds[0]!)}/share-kit`);
+      if (kitRes.ok) {
+        const kit = (await kitRes.json()) as { sheetData: SheetDataItem };
+        setBatchSheetItems([kit.sheetData]);
+      } else {
+        setErrorMsg("Não foi possível carregar dados da ficha para impressão.");
+      }
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  return (
                   <Card key={p.id} data-testid={`inventory-period-card-${p.id}`}>
                     <CardHeader>
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -638,7 +764,37 @@ export function InventoryConsole({
                             {p.stockCategory} · Entrada: {p.stockEntryAt}
                           </CardDescription>
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {p.listingId ? (
+                            <>
+                              <label className="flex cursor-pointer items-center gap-1 rounded border border-[#363B42] bg-[#282C31] px-2 py-1 text-[11px] text-[#F4F5F7]">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedSheetListingIds.includes(p.listingId)}
+                                  onChange={(e) => {
+                                    const lid = p.listingId!;
+                                    setSelectedSheetListingIds((prev) =>
+                                      e.target.checked
+                                        ? [...prev, lid]
+                                        : prev.filter((id) => id !== lid)
+                                    );
+                                  }}
+                                  data-testid={`select-sheet-${p.listingId}`}
+                                />
+                                Selecionar ficha
+                              </label>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void handleOpenBatchSheets([p.listingId!])}
+                                data-testid={`reprint-sheet-${p.listingId}`}
+                              >
+                                <Printer className="h-3 w-3" aria-hidden="true" />
+                                Ficha
+                              </Button>
+                            </>
+                          ) : null}
                           <Badge variant={isOpen ? "ok" : "default"}>{p.stockStatus}</Badge>
                           <Badge variant="accent">
                             {p.consolidatedElapsedDays.toFixed(1)} dias ({p.agingBucket})
@@ -778,7 +934,7 @@ export function InventoryConsole({
             )}
           </div>
         </div>
-      ) : (
+      ) : tab === "dashboard" ? (
         <div className="space-y-6" data-testid="inventory-dashboard-panel">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
@@ -946,7 +1102,7 @@ export function InventoryConsole({
             </Card>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

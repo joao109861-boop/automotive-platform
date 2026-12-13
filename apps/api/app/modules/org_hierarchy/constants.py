@@ -90,6 +90,16 @@ ORG_PERMISSION_CATALOG: tuple[dict[str, str], ...] = (
         "labelPt": "Enviar verificação física de filial",
         "labelEs": "Enviar verificación física de sucursal",
     },
+    {
+        "key": "sellers.view",
+        "labelPt": "Visualizar equipe comercial e indicadores de vendedores",
+        "labelEs": "Ver equipo comercial e indicadores de vendedores",
+    },
+    {
+        "key": "sellers.manage",
+        "labelPt": "Cadastrar, editar, inativar vendedores e transferir veículos",
+        "labelEs": "Registrar, editar, inactivar vendedores y transferir vehículos",
+    },
 )
 
 ALL_ORG_PERMISSION_KEYS: tuple[str, ...] = tuple(item["key"] for item in ORG_PERMISSION_CATALOG)
@@ -133,6 +143,8 @@ DEFAULT_ORG_ROLES: tuple[DefaultOrgRoleSpec, ...] = (
             "leads.manage",
             "offers.respond",
             "verification.submit_branch",
+            "sellers.view",
+            "sellers.manage",
         ),
     },
     {
@@ -150,6 +162,8 @@ DEFAULT_ORG_ROLES: tuple[DefaultOrgRoleSpec, ...] = (
             "leads.manage",
             "offers.respond",
             "verification.submit_branch",
+            "sellers.view",
+            "sellers.manage",
         ),
     },
     {
@@ -170,6 +184,7 @@ DEFAULT_ORG_ROLES: tuple[DefaultOrgRoleSpec, ...] = (
             "listings.publish",
             "leads.view",
             "offers.respond",
+            "sellers.view",
         ),
     },
 )

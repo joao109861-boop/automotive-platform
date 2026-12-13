@@ -311,7 +311,23 @@ class OrgHierarchyRepository:
         ).fetchall()
 
         missing_system = [r for r in DEFAULT_ORG_ROLES if r["code"] not in role_code_to_id]
-        if not missing_system and not unlinked_members and not unscoped_members:
+        existing_seller_perms = self.conn.execute(
+            """
+            SELECT COUNT(*) FROM org_role_permissions op
+            JOIN org_custom_roles r ON r.id = op.role_id
+            WHERE r.organization_id = ? AND op.permission_key IN ('sellers.view', 'sellers.manage')
+            """,
+            (organization_id,),
+        ).fetchone()
+        needs_seller_perm_backfill = bool(role_code_to_id) and (
+            existing_seller_perms is None or int(existing_seller_perms[0]) == 0
+        )
+        if (
+            not missing_system
+            and not unlinked_members
+            and not unscoped_members
+            and not needs_seller_perm_backfill
+        ):
             return
 
         now = _utc_now()
@@ -351,6 +367,20 @@ class OrgHierarchyRepository:
                         """,
                         (resolved_id, perm_key),
                     )
+            if needs_seller_perm_backfill:
+                for spec in DEFAULT_ORG_ROLES:
+                    existing_role_id = role_code_to_id.get(spec["code"])
+                    if not existing_role_id:
+                        continue
+                    for perm_key in spec["permissions"]:
+                        if perm_key in ("sellers.view", "sellers.manage"):
+                            self.conn.execute(
+                                """
+                                INSERT OR IGNORE INTO org_role_permissions (role_id, permission_key)
+                                VALUES (?, ?)
+                                """,
+                                (existing_role_id, perm_key),
+                            )
 
             legacy_to_code = {
                 "owner": "owner",

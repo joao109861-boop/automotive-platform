@@ -22,3 +22,7 @@
 - **Visão Pública Comercial (`/plans` e `GET /api/v1/plans/matrix/public`):**
   - Exibe apenas células marcadas com `is_public_visible = 1`.
   - Nunca expõe `updated_by_user_id`, justificativas internas, `effective_policy` administrativa ou trilhas de auditoria.
+
+## 4. Parametrização de Equipe Comercial e Fichas QR na Matriz
+- **`commercial_sellers` (Equipe Comercial por Loja):** quota parametrizada pela matriz de planos, sem teto fixo hardcoded no cadastro de vendedores (`prof_basic`: quota `3`; `prof_plus`: quota `15`; `prof_full_premium` e `enterprise`: ilimitado).
+- **`qr_commercial_sheets` (Fichas Comerciais & Impressão em Lote):** incluído nos planos profissionais para geração de modelos A4, A5, etiqueta 100×100 mm, QR individual PNG/SVG e PDF consolidado.

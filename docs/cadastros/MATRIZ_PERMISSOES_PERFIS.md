@@ -33,3 +33,6 @@ Legenda: `S` = disponível | `N` = indisponível | `L` = limitado | `V` = verifi
 | Chat interno na plataforma | **N** | **N** | **N** | **N** | Removido da UI; comunicação via WhatsApp |
 | Loja Física Verificada (existência física) | N | N | V (Marco 2) | N | Sem selo documental empresarial |
 | Hierarquia & RBAC / Estoque Entrada-Saída / Radar IA | N | P (Radar Marco 4) | S / P (Marcos 2–4) | S / P (Marcos 2–4) | Planejado para Marcos 2–4 |
+| URL pública permanente (`/v/{publicId}`) e QR Code | **S** (somente dados públicos) | **S** | **S** | **S** | Acesso direto sem login; telefone/WhatsApp do vendedor nunca expostos em APIs públicas não autenticadas |
+| Geração de fichas comerciais (PDF A4/A5/Etiqueta/lote) e PNG/SVG | **N** | **S** (anúncio próprio) | **S** | **S** (via RBAC da loja) | Registra indicador administrativo de geração (`sheet_generated_at`), sem presumir instalação física |
+| Gestão da Equipe Comercial (`/app/team`, vendedores e transferências) | **N** | **N** | **S** (`sellers.manage`) | **S/V** (conforme RBAC) | Cadastro comercial separado da conta Better Auth; limite guiado pelo plano (`commercial_sellers`) |

@@ -49,6 +49,9 @@ export const organizations = sqliteTable(
     verificationStatus: text("verification_status").notNull().default("unverified"),
     commercialAddress: text("commercial_address"),
     responsibleName: text("responsible_name"),
+    commercialWhatsapp: text("commercial_whatsapp"),
+    defaultSellerId: text("default_seller_id"),
+    logoUrl: text("logo_url"),
     createdByUserId: text("created_by_user_id")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
@@ -72,6 +75,8 @@ export const branches = sqliteTable(
     countryCode: text("country_code").notNull(),
     city: text("city").notNull(),
     commercialAddress: text("commercial_address"),
+    commercialWhatsapp: text("commercial_whatsapp"),
+    status: text("status").notNull().default("active"),
     isHeadquarters: integer("is_headquarters", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull()

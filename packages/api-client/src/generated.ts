@@ -2528,6 +2528,364 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/sellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Organization Sellers */
+        get: operations["get_organization_sellers_api_v1_organizations__org_id__sellers_get"];
+        put?: never;
+        /** Create Organization Seller */
+        post: operations["create_organization_seller_api_v1_organizations__org_id__sellers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/sellers/{seller_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Organization Seller */
+        patch: operations["update_organization_seller_api_v1_organizations__org_id__sellers__seller_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/sellers/{seller_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite Organization Seller */
+        post: operations["invite_organization_seller_api_v1_organizations__org_id__sellers__seller_id__invite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/sellers/{seller_id}/transfer-vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transfer Seller Vehicles */
+        post: operations["transfer_seller_vehicles_api_v1_organizations__org_id__sellers__seller_id__transfer_vehicles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/sellers/{seller_id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Organization Seller Activity */
+        get: operations["get_organization_seller_activity_api_v1_organizations__org_id__sellers__seller_id__activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/commercial-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Organization Commercial Settings */
+        patch: operations["update_organization_commercial_settings_api_v1_organizations__org_id__commercial_settings_patch"];
+        trace?: never;
+    };
+    "/api/v1/listings/public/{identifier}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve Public Listing By Identifier */
+        get: operations["resolve_public_listing_by_identifier_api_v1_listings_public__identifier__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/{listing_id}/share-kit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Listing Share Kit */
+        get: operations["get_listing_share_kit_api_v1_listings__listing_id__share_kit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/{listing_id}/share-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Listing Share Link */
+        post: operations["create_listing_share_link_api_v1_listings__listing_id__share_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/{listing_id}/commercial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Listing Commercial Fields */
+        patch: operations["update_listing_commercial_fields_api_v1_listings__listing_id__commercial_patch"];
+        trace?: never;
+    };
+    "/api/v1/listings/{listing_id}/sheet-generated": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Listing Sheet Generated */
+        post: operations["mark_listing_sheet_generated_api_v1_listings__listing_id__sheet_generated_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{org_id}/listings/sheets-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate Organization Sheets Batch */
+        post: operations["generate_organization_sheets_batch_api_v1_organizations__org_id__listings_sheets_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/{listing_id}/whatsapp-contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Listing Whatsapp Contact */
+        post: operations["resolve_listing_whatsapp_contact_api_v1_listings__listing_id__whatsapp_contact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/whatsapp-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Admin Whatsapp Templates */
+        get: operations["list_admin_whatsapp_templates_api_v1_admin_whatsapp_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/whatsapp-templates/{template_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upsert Admin Whatsapp Template */
+        put: operations["upsert_admin_whatsapp_template_api_v1_admin_whatsapp_templates__template_key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qr-events/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Track Qr Listing Event */
+        post: operations["track_qr_listing_event_api_v1_qr_events_track_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qr-leads/qualify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Qualify Qr Commercial Lead */
+        post: operations["qualify_qr_commercial_lead_api_v1_qr_leads_qualify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qr-metrics/listings/{listing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Qr Listing Metrics */
+        get: operations["get_qr_listing_metrics_api_v1_qr_metrics_listings__listing_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qr-metrics/organizations/{org_id}/sellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Qr Sellers Metrics */
+        get: operations["get_qr_sellers_metrics_api_v1_qr_metrics_organizations__org_id__sellers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qr-metrics/organizations/{org_id}/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Qr Store Metrics Dashboard */
+        get: operations["get_qr_store_metrics_dashboard_api_v1_qr_metrics_organizations__org_id__store_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qr-metrics/organizations/{org_id}/ai-opportunities/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Qr Ai Commercial Opportunities Scan */
+        post: operations["run_qr_ai_commercial_opportunities_scan_api_v1_qr_metrics_organizations__org_id__ai_opportunities_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -2885,6 +3243,45 @@ export interface components {
             /** Dailyquotaused */
             dailyQuotaUsed: number;
         };
+        /** AiCommercialOpportunityRead */
+        AiCommercialOpportunityRead: {
+            /** Id */
+            id: string;
+            /** Listingid */
+            listingId: string | null;
+            /** Category */
+            category: string;
+            /** Title */
+            title: string;
+            /** Recommendationbody */
+            recommendationBody: string;
+            /** Evidencemetrics */
+            evidenceMetrics: {
+                [key: string]: string | number | null;
+            };
+            /**
+             * Requireshumanapproval
+             * @default true
+             */
+            requiresHumanApproval: boolean;
+            /** Status */
+            status: string;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** AiCommercialOpportunityScanResponse */
+        AiCommercialOpportunityScanResponse: {
+            /** Organizationid */
+            organizationId: string;
+            /** Idempotentreplay */
+            idempotentReplay: boolean;
+            /** Datekey */
+            dateKey: string;
+            /** Recommendations */
+            recommendations: components["schemas"]["AiCommercialOpportunityRead"][];
+            /** Disclaimer */
+            disclaimer: string;
+        };
         /** AiExecutionLogRead */
         AiExecutionLogRead: {
             /** Id */
@@ -3092,6 +3489,24 @@ export interface components {
             createdAt: string;
             /** Updatedat */
             updatedAt: string;
+        };
+        /** BatchSheetsRequest */
+        BatchSheetsRequest: {
+            /** Listingids */
+            listingIds: string[];
+            /**
+             * Formatcode
+             * @default sheet_a4
+             * @enum {string}
+             */
+            formatCode: "vehicle_windshield" | "sheet_a4" | "sheet_a5" | "label_100x100" | "standalone";
+        };
+        /** BatchSheetsResponse */
+        BatchSheetsResponse: {
+            /** Items */
+            items: components["schemas"]["SheetDataRead"][];
+            /** Administrativenotice */
+            administrativeNotice: string;
         };
         /** Body_upload_media_binary_api_v1_media_uploads__asset_id__post */
         Body_upload_media_binary_api_v1_media_uploads__asset_id__post: {
@@ -4789,6 +5204,27 @@ export interface components {
             /** Totalevents */
             totalEvents: number;
         };
+        /** ListingCommercialUpdateRequest */
+        ListingCommercialUpdateRequest: {
+            /** Amountminor */
+            amountMinor?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Odometerkm */
+            odometerKm?: number | null;
+            /** Branchid */
+            branchId?: string | null;
+            /** Responsiblesellerid */
+            responsibleSellerId?: string | null;
+            /** Backupsellerid */
+            backupSellerId?: string | null;
+            /** Stockcode */
+            stockCode?: string | null;
+            /** Status */
+            status?: ("published" | "reserved" | "sold" | "paused" | "expired" | "removed") | null;
+            /** Changereason */
+            changeReason?: string | null;
+        };
         /** ListingDetailRead */
         ListingDetailRead: {
             summary: components["schemas"]["ListingSummaryRead"];
@@ -4925,6 +5361,90 @@ export interface components {
             hasServiceRecords: boolean;
             /** Declaredannualinsuranceminor */
             declaredAnnualInsuranceMinor?: number | null;
+            /** Branchid */
+            branchId?: string | null;
+            /** Responsiblesellerid */
+            responsibleSellerId?: string | null;
+            /** Backupsellerid */
+            backupSellerId?: string | null;
+            /** Stockcode */
+            stockCode?: string | null;
+        };
+        /** ListingQrMetricsRead */
+        ListingQrMetricsRead: {
+            /** Listingid */
+            listingId: string;
+            /** Publicid */
+            publicId: string | null;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Totalviews */
+            totalViews: number;
+            /** Qrviews */
+            qrViews: number;
+            /** Distinctqrsessions */
+            distinctQrSessions: number;
+            /** Sharedlinkviews */
+            sharedLinkViews: number;
+            /** Sharescount */
+            sharesCount: number;
+            /** Whatsappclicks */
+            whatsappClicks: number;
+            /** Viewtocontactratepct */
+            viewToContactRatePct: number;
+            /** Qualifiedleadscount */
+            qualifiedLeadsCount: number;
+            /** Favoritescount */
+            favoritesCount: number;
+            /** Comparisonscount */
+            comparisonsCount: number;
+            /** Financingsimulationscount */
+            financingSimulationsCount: number;
+            /** Daysinstock */
+            daysInStock: number | null;
+            /** Dayspublishtosale */
+            daysPublishToSale: number | null;
+            /** Hoursfirstinteresttosale */
+            hoursFirstInterestToSale: number | null;
+            /** Breakdownbysource */
+            breakdownBySource: {
+                [key: string]: number;
+            };
+        };
+        /** ListingSellerBadgeRead */
+        ListingSellerBadgeRead: {
+            /** Id */
+            id: string;
+            /** Displayname */
+            displayName: string;
+            /** Jobtitle */
+            jobTitle: string;
+            /** Profilephotourl */
+            profilePhotoUrl: string | null;
+            /** Availabilitystatus */
+            availabilityStatus: string;
+            /** Status */
+            status: string;
+        };
+        /** ListingShareKitResponse */
+        ListingShareKitResponse: {
+            /** Listingid */
+            listingId: string;
+            /** Publicid */
+            publicId: string;
+            /** Publicpath */
+            publicPath: string;
+            /** Qrtargetpath */
+            qrTargetPath: string;
+            /** Qrcodeid */
+            qrCodeId: string;
+            /** Sharelinks */
+            shareLinks: components["schemas"]["ShareLinkRead"][];
+            responsibleSeller: components["schemas"]["StoreSellerPublicRead"] | null;
+            backupSeller: components["schemas"]["StoreSellerPublicRead"] | null;
+            sheetData: components["schemas"]["SheetDataRead"];
         };
         /** ListingStatusUpdateRequest */
         ListingStatusUpdateRequest: {
@@ -5006,6 +5526,33 @@ export interface components {
             matchScore?: components["schemas"]["MatchScoreRead"] | null;
             /** Publishedat */
             publishedAt: string;
+            /** Publicid */
+            publicId?: string | null;
+            /** Publicpath */
+            publicPath?: string | null;
+            /** Qrtargetpath */
+            qrTargetPath?: string | null;
+            /** Organizationid */
+            organizationId?: string | null;
+            /** Organizationname */
+            organizationName?: string | null;
+            /** Organizationlogourl */
+            organizationLogoUrl?: string | null;
+            /** Branchid */
+            branchId?: string | null;
+            /** Branchname */
+            branchName?: string | null;
+            /** Stockcode */
+            stockCode?: string | null;
+            /** Sheetgeneratedat */
+            sheetGeneratedAt?: string | null;
+            /**
+             * Sheetgeneratedcount
+             * @default 0
+             */
+            sheetGeneratedCount: number;
+            responsibleSeller?: components["schemas"]["ListingSellerBadgeRead"] | null;
+            backupSeller?: components["schemas"]["ListingSellerBadgeRead"] | null;
         };
         /** MaintenancePlanRead */
         MaintenancePlanRead: {
@@ -5822,6 +6369,40 @@ export interface components {
             physicalStoreVerified: boolean;
             latestPhysicalVerification?: components["schemas"]["BranchPhysicalVerificationRead"] | null;
         };
+        /** OrgCommercialSettingsRead */
+        OrgCommercialSettingsRead: {
+            /** Organizationid */
+            organizationId: string;
+            /** Organizationname */
+            organizationName: string;
+            /** Commercialwhatsapp */
+            commercialWhatsapp: string | null;
+            /** Defaultsellerid */
+            defaultSellerId: string | null;
+            /** Logourl */
+            logoUrl: string | null;
+            /** Sellerquotalimit */
+            sellerQuotaLimit: number | null;
+            /** Sellerquotamode */
+            sellerQuotaMode: string;
+            /** Activesellerscount */
+            activeSellersCount: number;
+            /** Branches */
+            branches: components["schemas"]["StoreBranchSettingsRead"][];
+        };
+        /** OrgCommercialSettingsUpdateRequest */
+        OrgCommercialSettingsUpdateRequest: {
+            /** Commercialwhatsapp */
+            commercialWhatsapp?: string | null;
+            /** Defaultsellerid */
+            defaultSellerId?: string | null;
+            /** Logourl */
+            logoUrl?: string | null;
+            /** Branchwhatsapps */
+            branchWhatsapps?: {
+                [key: string]: string | null;
+            } | null;
+        };
         /** OrgCustomRoleCreateRequest */
         OrgCustomRoleCreateRequest: {
             /** Code */
@@ -5991,6 +6572,12 @@ export interface components {
             labelPt: string;
             /** Labeles */
             labelEs: string;
+        };
+        /** OrgSellersOverviewResponse */
+        OrgSellersOverviewResponse: {
+            settings: components["schemas"]["OrgCommercialSettingsRead"];
+            /** Sellers */
+            sellers: components["schemas"]["StoreSellerRead"][];
         };
         /** OrganizationCreateRequest */
         OrganizationCreateRequest: {
@@ -6832,6 +7419,32 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** PublicListingResolveResponse */
+        PublicListingResolveResponse: {
+            /** Available */
+            available: boolean;
+            /** Availabilitystate */
+            availabilityState: string;
+            /** Unavailablemessage */
+            unavailableMessage: string | null;
+            /** Publicid */
+            publicId: string;
+            /** Listingid */
+            listingId: string;
+            /** Title */
+            title: string;
+            /** Modelyear */
+            modelYear: number;
+            /** Coverimageurl */
+            coverImageUrl: string | null;
+            /** Media */
+            media?: components["schemas"]["PublicListingMediaRead"][];
+            detail?: components["schemas"]["ListingDetailRead"] | null;
+            storeInfo: components["schemas"]["PublicStoreCardRead"];
+            responsibleSeller?: components["schemas"]["StoreSellerPublicRead"] | null;
+            /** Similarstorelistings */
+            similarStoreListings?: components["schemas"]["ListingSummaryRead"][];
+        };
         /** PublicMatrixCellRead */
         PublicMatrixCellRead: {
             /** Plancode */
@@ -6856,6 +7469,25 @@ export interface components {
             cells: components["schemas"]["PublicMatrixCellRead"][];
             /** Addons */
             addOns: components["schemas"]["AddOnProductRead"][];
+        };
+        /** PublicStoreCardRead */
+        PublicStoreCardRead: {
+            /** Organizationid */
+            organizationId: string | null;
+            /** Name */
+            name: string | null;
+            /** Logourl */
+            logoUrl: string | null;
+            /** Branchname */
+            branchName: string | null;
+            /** City */
+            city: string;
+            /** Regionlabel */
+            regionLabel: string;
+            /** Countrycode */
+            countryCode: string;
+            /** Physicalstoreverified */
+            physicalStoreVerified: boolean;
         };
         /** PublicationOrderRead */
         PublicationOrderRead: {
@@ -6882,6 +7514,88 @@ export interface components {
             expiresAt: string | null;
             /** Clockstarted */
             clockStarted: boolean;
+        };
+        /** QrEventTrackRequest */
+        QrEventTrackRequest: {
+            /** Listingid */
+            listingId?: string | null;
+            /** Publicid */
+            publicId?: string | null;
+            /**
+             * Eventtype
+             * @enum {string}
+             */
+            eventType: "view" | "share" | "whatsapp_click" | "favorite" | "compare" | "financing_simulation";
+            /**
+             * Source
+             * @default direct
+             * @enum {string}
+             */
+            source: "qr_vehicle" | "dealer_share" | "seller_share" | "whatsapp" | "social" | "internal_search" | "direct" | "campaign";
+            /** Sharetoken */
+            shareToken?: string | null;
+            /** Anonymoussessionid */
+            anonymousSessionId?: string | null;
+            /** Countrycode */
+            countryCode?: string | null;
+            /** Metadata */
+            metadata?: {
+                [key: string]: string | number | boolean | null;
+            };
+        };
+        /** QrEventTrackResponse */
+        QrEventTrackResponse: {
+            /** Recorded */
+            recorded: boolean;
+            /** Deduplicated */
+            deduplicated: boolean;
+            /** Botfiltered */
+            botFiltered: boolean;
+            /** Ratelimited */
+            rateLimited: boolean;
+            /** Eventid */
+            eventId: string | null;
+            /** Selleridattributed */
+            sellerIdAttributed: string | null;
+        };
+        /** QrLeadQualifyRequest */
+        QrLeadQualifyRequest: {
+            /** Listingid */
+            listingId: string;
+            /**
+             * Qualificationrule
+             * @enum {string}
+             */
+            qualificationRule: "whatsapp_intent_confirmed" | "formal_offer_submitted" | "manual_seller_qualification" | "test_drive_scheduled";
+            /**
+             * Source
+             * @default direct
+             * @enum {string}
+             */
+            source: "qr_vehicle" | "dealer_share" | "seller_share" | "whatsapp" | "social" | "internal_search" | "direct" | "campaign";
+            /** Contactname */
+            contactName: string;
+            /** Phonee164 */
+            phoneE164?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** QrLeadQualifyResponse */
+        QrLeadQualifyResponse: {
+            /** Leadid */
+            leadId: string;
+            /** Listingid */
+            listingId: string;
+            /** Sellerid */
+            sellerId: string | null;
+            /** Source */
+            source: string;
+            /** Qualificationrule */
+            qualificationRule: string;
+            /** Status */
+            status: string;
+            /** Createdat */
+            createdAt: string;
         };
         /** RadarEntitlementRead */
         RadarEntitlementRead: {
@@ -7267,6 +7981,85 @@ export interface components {
             /** Listings */
             listings: components["schemas"]["ListingSummaryRead"][];
         };
+        /** SellerActivityResponse */
+        SellerActivityResponse: {
+            seller: components["schemas"]["StoreSellerRead"];
+            /** Assignedlistings */
+            assignedListings: components["schemas"]["ListingSummaryRead"][];
+            /** Assignmenthistory */
+            assignmentHistory: components["schemas"]["SellerAssignmentHistoryRead"][];
+        };
+        /** SellerAssignmentHistoryRead */
+        SellerAssignmentHistoryRead: {
+            /** Id */
+            id: string;
+            /** Listingid */
+            listingId: string;
+            /** Listingtitle */
+            listingTitle: string;
+            /** Publicid */
+            publicId: string | null;
+            /** Previoussellerid */
+            previousSellerId: string | null;
+            /** Previoussellername */
+            previousSellerName: string | null;
+            /** Newsellerid */
+            newSellerId: string | null;
+            /** Newsellername */
+            newSellerName: string | null;
+            /** Changereason */
+            changeReason: string | null;
+            /** Assignedat */
+            assignedAt: string;
+        };
+        /** SellerInviteResponse */
+        SellerInviteResponse: {
+            seller: components["schemas"]["StoreSellerRead"];
+            /** Linkedimmediately */
+            linkedImmediately: boolean;
+            /** Sandboxnotice */
+            sandboxNotice: string;
+        };
+        /** SellerPerformanceMetricsRead */
+        SellerPerformanceMetricsRead: {
+            /** Sellerid */
+            sellerId: string;
+            /** Displayname */
+            displayName: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "inactive";
+            /** Branchname */
+            branchName: string | null;
+            /** Activelistingscount */
+            activeListingsCount: number;
+            /** Soldcount */
+            soldCount: number;
+            /** Totalsalesamountminor */
+            totalSalesAmountMinor: number;
+            /** Averageticketminor */
+            averageTicketMinor: number | null;
+            /** Currencycode */
+            currencyCode: string;
+            /** Totalviews */
+            totalViews: number;
+            /** Qrviews */
+            qrViews: number;
+            /** Contactintentscount */
+            contactIntentsCount: number;
+            /** Assignedleadscount */
+            assignedLeadsCount: number;
+            /** Convertedleadscount */
+            convertedLeadsCount: number;
+            /** Commercialconversionratepct */
+            commercialConversionRatePct: number;
+            /** Avgdaysinstock */
+            avgDaysInStock: number | null;
+            /** Avgfirstresponseminutes */
+            avgFirstResponseMinutes: number | null;
+        };
         /** SellerReviewCreateRequest */
         SellerReviewCreateRequest: {
             /**
@@ -7325,6 +8118,34 @@ export interface components {
             moderatedAt: string | null;
             /** Createdat */
             createdAt: string;
+        };
+        /** SellerTransferVehiclesRequest */
+        SellerTransferVehiclesRequest: {
+            /** Targetsellerid */
+            targetSellerId: string;
+            /** Listingids */
+            listingIds?: string[] | null;
+            /**
+             * Reason
+             * @default Redistribuição de carteira comercial
+             */
+            reason: string;
+        };
+        /** SellerTransferVehiclesResponse */
+        SellerTransferVehiclesResponse: {
+            /** Transferredcount */
+            transferredCount: number;
+            /** Transferredlistingids */
+            transferredListingIds: string[];
+            /** Fromsellerid */
+            fromSellerId: string;
+            /** Tosellerid */
+            toSellerId: string;
+            /**
+             * Publicurlspreserved
+             * @default true
+             */
+            publicUrlsPreserved: boolean;
         };
         /** ServiceQuoteCreateRequest */
         ServiceQuoteCreateRequest: {
@@ -7444,6 +8265,105 @@ export interface components {
             /** Createdat */
             createdAt: string;
         };
+        /** ShareLinkCreateRequest */
+        ShareLinkCreateRequest: {
+            /**
+             * Source
+             * @default dealer_share
+             * @enum {string}
+             */
+            source: "qr_vehicle" | "dealer_share" | "seller_share" | "whatsapp" | "social" | "internal_search" | "direct" | "campaign";
+            /** Sellerid */
+            sellerId?: string | null;
+        };
+        /** ShareLinkRead */
+        ShareLinkRead: {
+            /** Id */
+            id: string;
+            /** Listingid */
+            listingId: string;
+            /** Publictoken */
+            publicToken: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "qr_vehicle" | "dealer_share" | "seller_share" | "whatsapp" | "social" | "internal_search" | "direct" | "campaign";
+            /** Sellerid */
+            sellerId: string | null;
+            /** Relativeurl */
+            relativeUrl: string;
+            /** Status */
+            status: string;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** SheetDataRead */
+        SheetDataRead: {
+            /** Listingid */
+            listingId: string;
+            /** Publicid */
+            publicId: string;
+            /** Publicpath */
+            publicPath: string;
+            /** Qrtargetpath */
+            qrTargetPath: string;
+            /** Title */
+            title: string;
+            /** Makename */
+            makeName: string | null;
+            /** Modelname */
+            modelName: string | null;
+            /** Trimname */
+            trimName: string | null;
+            /** Manufactureyear */
+            manufactureYear: number | null;
+            /** Modelyear */
+            modelYear: number;
+            /** Odometerkm */
+            odometerKm: number | null;
+            /** Fueltype */
+            fuelType: string | null;
+            /** Transmissiontype */
+            transmissionType: string | null;
+            /** Powerhp */
+            powerHp: number | null;
+            /** Amountminor */
+            amountMinor: number;
+            /** Currencycode */
+            currencyCode: string;
+            /** Stockcode */
+            stockCode: string | null;
+            /** Organizationname */
+            organizationName: string | null;
+            /** Organizationlogourl */
+            organizationLogoUrl: string | null;
+            /** Branchname */
+            branchName: string | null;
+            /** Responsiblesellername */
+            responsibleSellerName: string | null;
+            /** Responsiblesellerphone */
+            responsibleSellerPhone: string | null;
+            /** Coverimageurl */
+            coverImageUrl: string | null;
+            /** Sheetgeneratedat */
+            sheetGeneratedAt: string | null;
+            /** Sheetgeneratedcount */
+            sheetGeneratedCount: number;
+            /** Calltoactionpt */
+            callToActionPt: string;
+            /** Calltoactiones */
+            callToActionEs: string;
+        };
+        /** SheetGeneratedMarkRequest */
+        SheetGeneratedMarkRequest: {
+            /**
+             * Formatcode
+             * @default sheet_a4
+             * @enum {string}
+             */
+            formatCode: "vehicle_windshield" | "sheet_a4" | "sheet_a5" | "label_100x100" | "standalone";
+        };
         /** ShowroomBrandingRead */
         ShowroomBrandingRead: {
             /** Id */
@@ -7561,6 +8481,38 @@ export interface components {
             /** Iseditorialoverride */
             isEditorialOverride: boolean;
         };
+        /** StoreBranchMetricsRead */
+        StoreBranchMetricsRead: {
+            /** Branchid */
+            branchId: string | null;
+            /** Branchname */
+            branchName: string;
+            /** Activelistings */
+            activeListings: number;
+            /** Qrviews */
+            qrViews: number;
+            /** Whatsappclicks */
+            whatsappClicks: number;
+            /** Soldcount */
+            soldCount: number;
+        };
+        /** StoreBranchSettingsRead */
+        StoreBranchSettingsRead: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Countrycode */
+            countryCode: string;
+            /** Commercialwhatsapp */
+            commercialWhatsapp: string | null;
+            /** Status */
+            status: string;
+            /** Isheadquarters */
+            isHeadquarters: boolean;
+        };
         /** StoreEventCreateRequest */
         StoreEventCreateRequest: {
             /** Organizationid */
@@ -7590,6 +8542,246 @@ export interface components {
             eventType: string;
             /** Createdat */
             createdAt: string;
+        };
+        /** StoreHourlyBucketRead */
+        StoreHourlyBucketRead: {
+            /** Hourutc */
+            hourUtc: number;
+            /** Qrviews */
+            qrViews: number;
+            /** Digitalviews */
+            digitalViews: number;
+        };
+        /** StoreListingMetricRow */
+        StoreListingMetricRow: {
+            /** Listingid */
+            listingId: string;
+            /** Publicid */
+            publicId: string | null;
+            /** Title */
+            title: string;
+            /** Responsiblesellername */
+            responsibleSellerName: string | null;
+            /** Branchname */
+            branchName: string | null;
+            /** Qrviews */
+            qrViews: number;
+            /** Digitalviews */
+            digitalViews: number;
+            /** Whatsappclicks */
+            whatsappClicks: number;
+            /** Conversionratepct */
+            conversionRatePct: number;
+            /** Daysinstock */
+            daysInStock: number | null;
+        };
+        /** StoreQrMetricsDashboardResponse */
+        StoreQrMetricsDashboardResponse: {
+            /** Organizationid */
+            organizationId: string;
+            /** Totalqrviews */
+            totalQrViews: number;
+            /** Estimateddistinctqrsessions */
+            estimatedDistinctQrSessions: number;
+            /** Totaldigitalviews */
+            totalDigitalViews: number;
+            /** Qrphysicaldisclaimer */
+            qrPhysicalDisclaimer: string;
+            /** Mostconsultedqr */
+            mostConsultedQr: components["schemas"]["StoreListingMetricRow"][];
+            /** Leastconsultedqr */
+            leastConsultedQr: components["schemas"]["StoreListingMetricRow"][];
+            /** Highinterestlowconversion */
+            highInterestLowConversion: components["schemas"]["StoreListingMetricRow"][];
+            /** Lowinterestinstock */
+            lowInterestInStock: components["schemas"]["StoreListingMetricRow"][];
+            /** Sellerperformance */
+            sellerPerformance: components["schemas"]["SellerPerformanceMetricsRead"][];
+            /** Branchperformance */
+            branchPerformance: components["schemas"]["StoreBranchMetricsRead"][];
+            /** Hourlyqrdistribution */
+            hourlyQrDistribution: components["schemas"]["StoreHourlyBucketRead"][];
+            /** Conversionbysource */
+            conversionBySource: components["schemas"]["StoreSourceConversionRead"][];
+            /** Interestvsagingsummary */
+            interestVsAgingSummary: components["schemas"]["StoreListingMetricRow"][];
+        };
+        /** StoreSellerCreateRequest */
+        StoreSellerCreateRequest: {
+            /** Fullname */
+            fullName: string;
+            /** Displayname */
+            displayName?: string | null;
+            /** Email */
+            email?: string | null;
+            /**
+             * Phonecountrycode
+             * @default +55
+             */
+            phoneCountryCode: string;
+            /** Phone */
+            phone?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
+            /** Profilephotourl */
+            profilePhotoUrl?: string | null;
+            /** Branchid */
+            branchId?: string | null;
+            /**
+             * Jobtitle
+             * @default Consultor Comercial
+             */
+            jobTitle: string;
+            /** Managersellerid */
+            managerSellerId?: string | null;
+            /** Orgroleid */
+            orgRoleId?: string | null;
+            /** Permissions */
+            permissions?: string[];
+            /** Hiredat */
+            hiredAt?: string | null;
+            /**
+             * Availabilitystatus
+             * @default available
+             * @enum {string}
+             */
+            availabilityStatus: "available" | "busy" | "unavailable";
+        };
+        /** StoreSellerPublicRead */
+        StoreSellerPublicRead: {
+            /** Id */
+            id: string;
+            /** Displayname */
+            displayName: string;
+            /** Jobtitle */
+            jobTitle: string;
+            /** Profilephotourl */
+            profilePhotoUrl: string | null;
+            /**
+             * Availabilitystatus
+             * @enum {string}
+             */
+            availabilityStatus: "available" | "busy" | "unavailable";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "inactive";
+        };
+        /** StoreSellerRead */
+        StoreSellerRead: {
+            /** Id */
+            id: string;
+            /** Organizationid */
+            organizationId: string;
+            /** Branchid */
+            branchId: string | null;
+            /** Branchname */
+            branchName: string | null;
+            /** Userid */
+            userId: string | null;
+            /** Fullname */
+            fullName: string;
+            /** Displayname */
+            displayName: string;
+            /** Email */
+            email: string | null;
+            /** Phonecountrycode */
+            phoneCountryCode: string;
+            /** Phonee164 */
+            phoneE164: string | null;
+            /** Whatsappe164 */
+            whatsappE164: string | null;
+            /** Profilephotourl */
+            profilePhotoUrl: string | null;
+            /** Jobtitle */
+            jobTitle: string;
+            /** Managersellerid */
+            managerSellerId: string | null;
+            /** Orgroleid */
+            orgRoleId: string | null;
+            /** Orgrolename */
+            orgRoleName: string | null;
+            /** Permissions */
+            permissions: string[];
+            /**
+             * Invitationstatus
+             * @enum {string}
+             */
+            invitationStatus: "not_invited" | "invited" | "linked";
+            /** Invitationtoken */
+            invitationToken?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "inactive";
+            /**
+             * Availabilitystatus
+             * @enum {string}
+             */
+            availabilityStatus: "available" | "busy" | "unavailable";
+            /** Hiredat */
+            hiredAt: string | null;
+            /** Terminatedat */
+            terminatedAt: string | null;
+            /**
+             * Assignedlistingscount
+             * @default 0
+             */
+            assignedListingsCount: number;
+            /** Createdat */
+            createdAt: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** StoreSellerUpdateRequest */
+        StoreSellerUpdateRequest: {
+            /** Fullname */
+            fullName?: string | null;
+            /** Displayname */
+            displayName?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phonecountrycode */
+            phoneCountryCode?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Whatsapp */
+            whatsapp?: string | null;
+            /** Profilephotourl */
+            profilePhotoUrl?: string | null;
+            /** Branchid */
+            branchId?: string | null;
+            /** Jobtitle */
+            jobTitle?: string | null;
+            /** Managersellerid */
+            managerSellerId?: string | null;
+            /** Orgroleid */
+            orgRoleId?: string | null;
+            /** Permissions */
+            permissions?: string[] | null;
+            /** Hiredat */
+            hiredAt?: string | null;
+            /** Terminatedat */
+            terminatedAt?: string | null;
+            /** Status */
+            status?: ("active" | "inactive") | null;
+            /** Availabilitystatus */
+            availabilityStatus?: ("available" | "busy" | "unavailable") | null;
+        };
+        /** StoreSourceConversionRead */
+        StoreSourceConversionRead: {
+            /** Source */
+            source: string;
+            /** Views */
+            views: number;
+            /** Whatsappclicks */
+            whatsappClicks: number;
+            /** Qualifiedleads */
+            qualifiedLeads: number;
+            /** Conversionratepct */
+            conversionRatePct: number;
         };
         /** SubscriptionRead */
         SubscriptionRead: {
@@ -8091,6 +9283,88 @@ export interface components {
             whatsappUrl: string;
             /** Logged */
             logged: boolean;
+        };
+        /** WhatsAppContactRequest */
+        WhatsAppContactRequest: {
+            /**
+             * Source
+             * @default direct
+             * @enum {string}
+             */
+            source: "qr_vehicle" | "dealer_share" | "seller_share" | "whatsapp" | "social" | "internal_search" | "direct" | "campaign";
+            /** Sharetoken */
+            shareToken?: string | null;
+            /** Anonymoussessionid */
+            anonymousSessionId?: string | null;
+            /**
+             * Locale
+             * @default pt-BR
+             * @enum {string}
+             */
+            locale: "pt-BR" | "es-PY";
+            /** Publicbaseurl */
+            publicBaseUrl?: string | null;
+        };
+        /** WhatsAppContactResponse */
+        WhatsAppContactResponse: {
+            /** Available */
+            available: boolean;
+            /** Listingid */
+            listingId: string;
+            /** Publicid */
+            publicId: string | null;
+            /**
+             * Fallbacklevel
+             * @enum {string}
+             */
+            fallbackLevel: "responsible_seller" | "backup_seller" | "store_default_seller" | "branch_whatsapp" | "store_whatsapp" | "private_owner" | "unavailable";
+            /** Recipientdisplayname */
+            recipientDisplayName: string | null;
+            /** Recipientrolelabel */
+            recipientRoleLabel: string | null;
+            /** Selleridattributed */
+            sellerIdAttributed: string | null;
+            /** Prefilledmessage */
+            prefilledMessage: string;
+            /** Whatsappurl */
+            whatsappUrl: string | null;
+            /** Unavailablereason */
+            unavailableReason?: string | null;
+            /**
+             * Adminalertcreated
+             * @default false
+             */
+            adminAlertCreated: boolean;
+            /**
+             * Contactintentonly
+             * @default true
+             */
+            contactIntentOnly: boolean;
+        };
+        /** WhatsAppTemplateRead */
+        WhatsAppTemplateRead: {
+            /** Templatekey */
+            templateKey: string;
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "pt-BR" | "es-PY";
+            /** Bodytemplate */
+            bodyTemplate: string;
+            /** Updatedat */
+            updatedAt: string;
+        };
+        /** WhatsAppTemplateUpsertRequest */
+        WhatsAppTemplateUpsertRequest: {
+            /**
+             * Locale
+             * @default pt-BR
+             * @enum {string}
+             */
+            locale: "pt-BR" | "es-PY";
+            /** Bodytemplate */
+            bodyTemplate: string;
         };
         /** WorkshopCatalogItemCreate */
         WorkshopCatalogItemCreate: {
@@ -13521,6 +14795,731 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiAgentRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_organization_sellers_api_v1_organizations__org_id__sellers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgSellersOverviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_organization_seller_api_v1_organizations__org_id__sellers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreSellerCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSellerRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_organization_seller_api_v1_organizations__org_id__sellers__seller_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                seller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreSellerUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSellerRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_organization_seller_api_v1_organizations__org_id__sellers__seller_id__invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                seller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerInviteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transfer_seller_vehicles_api_v1_organizations__org_id__sellers__seller_id__transfer_vehicles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                seller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SellerTransferVehiclesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerTransferVehiclesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_organization_seller_activity_api_v1_organizations__org_id__sellers__seller_id__activity_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                seller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerActivityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_organization_commercial_settings_api_v1_organizations__org_id__commercial_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgCommercialSettingsUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgCommercialSettingsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_public_listing_by_identifier_api_v1_listings_public__identifier__get: {
+        parameters: {
+            query?: {
+                locale?: "pt-BR" | "es-PY";
+            };
+            header?: never;
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicListingResolveResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_listing_share_kit_api_v1_listings__listing_id__share_kit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingShareKitResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_listing_share_link_api_v1_listings__listing_id__share_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareLinkCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_listing_commercial_fields_api_v1_listings__listing_id__commercial_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingCommercialUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingSummaryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_listing_sheet_generated_api_v1_listings__listing_id__sheet_generated_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SheetGeneratedMarkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetDataRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_organization_sheets_batch_api_v1_organizations__org_id__listings_sheets_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchSheetsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchSheetsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_listing_whatsapp_contact_api_v1_listings__listing_id__whatsapp_contact_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppContactResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_admin_whatsapp_templates_api_v1_admin_whatsapp_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppTemplateRead"][];
+                };
+            };
+        };
+    };
+    upsert_admin_whatsapp_template_api_v1_admin_whatsapp_templates__template_key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppTemplateUpsertRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppTemplateRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    track_qr_listing_event_api_v1_qr_events_track_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "User-Agent"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QrEventTrackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QrEventTrackResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    qualify_qr_commercial_lead_api_v1_qr_leads_qualify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QrLeadQualifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QrLeadQualifyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_qr_listing_metrics_api_v1_qr_metrics_listings__listing_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingQrMetricsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_qr_sellers_metrics_api_v1_qr_metrics_organizations__org_id__sellers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerPerformanceMetricsRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_qr_store_metrics_dashboard_api_v1_qr_metrics_organizations__org_id__store_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreQrMetricsDashboardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_qr_ai_commercial_opportunities_scan_api_v1_qr_metrics_organizations__org_id__ai_opportunities_scan_post: {
+        parameters: {
+            query?: {
+                localDateKey?: string | null;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiCommercialOpportunityScanResponse"];
                 };
             };
             /** @description Validation Error */

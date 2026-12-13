@@ -617,6 +617,22 @@ export function RadarConsole({ initialOverview }: Props) {
                 </div>
               </div>
             ) : null}
+
+            <div className="mt-4 rounded-lg border border-[#FF6B00]/30 bg-[#1C1F23] p-3 text-xs">
+              <p className="font-semibold text-[#F4F5F7]">
+                Oportunidades de Conversão QR Code & Estoque da Loja
+              </p>
+              <p className="mt-1 text-[#969DA6]">
+                Consulte recomendações fundamentadas em acessos por QR Code, contatos WhatsApp e
+                permanência no pátio na central de Estoque & Métricas QR.
+              </p>
+              <Link
+                href="/app/inventory"
+                className="mt-2 inline-flex text-xs font-semibold text-[#FF9140] hover:underline"
+              >
+                Abrir Métricas QR & Radar de Estoque →
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </div>

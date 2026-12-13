@@ -168,6 +168,36 @@ FEATURE_CATALOG: tuple[dict[str, object], ...] = (
         "isPremiumFlag": False,
     },
     {
+        "key": "commercial_sellers",
+        "category": "equipe_organizacao",
+        "namePt": "Vendedores na Equipe Comercial",
+        "nameEs": "Vendedores en Equipo Comercial",
+        "descriptionPt": (
+            "Limite parametrizável de vendedores ativos vinculados à loja e aos anúncios."
+        ),
+        "descriptionEs": (
+            "Límite parametrizable de vendedores activos vinculados a la tienda y avisos."
+        ),
+        "valueType": "quota",
+        "requiresVerification": False,
+        "isPremiumFlag": False,
+    },
+    {
+        "key": "qr_commercial_sheets",
+        "category": "anuncios",
+        "namePt": "QR Code permanente e fichas comerciais para impressão",
+        "nameEs": "Código QR permanente y fichas comerciales para impresión",
+        "descriptionPt": (
+            "Geração automática de QR Code por anúncio, compartilhamento e fichas PDF em lote."
+        ),
+        "descriptionEs": (
+            "Generación automática de QR por aviso, compartido y fichas PDF en lote."
+        ),
+        "valueType": "boolean",
+        "requiresVerification": False,
+        "isPremiumFlag": False,
+    },
+    {
         "key": "inventory_aging",
         "category": "crm_operacao",
         "namePt": "Gestão de estoque e aging (dias em pátio)",
@@ -224,6 +254,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "formal_offers": ("verification_required", None),
         "team_hierarchy": ("excluded", None),
         "physical_branches": ("excluded", None),
+        "commercial_sellers": ("excluded", None),
+        "qr_commercial_sheets": ("included", None),
         "inventory_aging": ("excluded", None),
         "crm_full": ("excluded", None),
         "b2b_market": ("excluded", None),
@@ -239,6 +271,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "formal_offers": ("verification_required", None),
         "team_hierarchy": ("excluded", None),
         "physical_branches": ("excluded", None),
+        "commercial_sellers": ("excluded", None),
+        "qr_commercial_sheets": ("included", None),
         "inventory_aging": ("excluded", None),
         "crm_full": ("excluded", None),
         "b2b_market": ("excluded", None),
@@ -254,6 +288,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "formal_offers": ("verification_required", None),
         "team_hierarchy": ("excluded", None),
         "physical_branches": ("excluded", None),
+        "commercial_sellers": ("quota", 3),
+        "qr_commercial_sheets": ("included", None),
         "inventory_aging": ("included", None),
         "crm_full": ("included", None),
         "b2b_market": ("excluded", None),
@@ -269,6 +305,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "formal_offers": ("verification_required", None),
         "team_hierarchy": ("included", None),
         "physical_branches": ("quota", 3),
+        "commercial_sellers": ("quota", 15),
+        "qr_commercial_sheets": ("included", None),
         "inventory_aging": ("included", None),
         "crm_full": ("included", None),
         "b2b_market": ("verification_required", None),
@@ -284,6 +322,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "formal_offers": ("verification_required", None),
         "team_hierarchy": ("included", None),
         "physical_branches": ("quota", 10),
+        "commercial_sellers": ("unlimited", None),
+        "qr_commercial_sheets": ("included", None),
         "inventory_aging": ("included", None),
         "crm_full": ("included", None),
         "b2b_market": ("verification_required", None),
@@ -299,6 +339,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "formal_offers": ("verification_required", None),
         "team_hierarchy": ("included", None),
         "physical_branches": ("unlimited", None),
+        "commercial_sellers": ("unlimited", None),
+        "qr_commercial_sheets": ("included", None),
         "inventory_aging": ("included", None),
         "crm_full": ("included", None),
         "b2b_market": ("included", None),

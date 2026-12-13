@@ -22,3 +22,20 @@
     outline-offset: 2px;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-commercial-sheet,
+  #printable-commercial-sheet * {
+    visibility: visible;
+  }
+  #printable-commercial-sheet {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    box-shadow: none !important;
+  }
+}

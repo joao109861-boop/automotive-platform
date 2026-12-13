@@ -1,8 +1,8 @@
 # PROJECT_STATUS.md — Estado do Projeto e Matriz de Rastreabilidade
 
 **Projeto:** Plataforma Automotiva Inteligente (`automotive-platform`)  
-**Última atualização:** 2026-12-12  
-**Branch ativa:** `feature/etapa-09-autoparts`  
+**Última atualização:** 2026-12-13  
+**Branch ativa:** `feature/qr-code-sharing-sellers`  
 **Baseline:** `f1f59c3` (`main`, `develop` e Turso Cloud `dev` sincronizados com Etapas 01–08 no repositório privado `joao109861-boop/automotive-platform`)
 
 ---
@@ -60,3 +60,9 @@
 | `PAR-02` | Busca por texto/OEM/voz/foto sandbox (`AI_PAID_CALLS_ENABLED=false`) sem gerar leads (`leadGenerated=false`) e com aviso de compatibilidade | 09 | `apps/api/app/modules/autoparts/repository.py`, `router.py`, `/app/parts` | `test_autoparts.py`, `tests/e2e/autoparts.spec.ts` | Atendido | `leadGenerated=false` + `paidCallBlocked=true` |
 | `PAR-03` | Distribuição única e igualitária para fornecedores compatíveis da cidade com e sem catálogo (`hasOptionalCatalog=false`) e `0` leads fora da região | 09 | `apps/api/app/modules/autoparts/repository.py`, `constants.py` | `test_autoparts.py`, `tests/e2e/autoparts.spec.ts` | Atendido | Fornecedor sem catálogo recebe e cota |
 | `PAR-04` | Portal do fornecedor `/app/parts/supplier`, catálogo opcional sem estoque, cotações sem estrelas/avaliações públicas e KPIs de vendas declaradas | 09 | `apps/web/src/app/app/parts/supplier/page.tsx`, `parts-supplier-workspace.tsx`, `/api/parts/*` | `test_autoparts.py`, `tests/e2e/autoparts.spec.ts` | Atendido | Screenshots `1440x900` e `390x844` |
+| `QR-01` | Schema aditivo QR Code, links permanentes, `store_sellers`, histórico de atribuições e templates (`migration 0012`) | QR & Vendedores | `packages/database/src/schema/qr-sellers.ts`, `migrations/0012_curious_susan_delgado.sql` | `database.test.ts` | Atendido | Migration aditiva aplicada em `.local/dev.db` |
+| `QR-02` | URL pública permanente `/v/{publicId}`, geração local de QR (`qrcode` MIT), painel de compartilhamento e tratamento de anúncios indisponíveis sem PII para visitantes | QR & Vendedores | `apps/api/app/modules/qr_sellers/`, `apps/web/src/app/v/[publicId]/page.tsx`, `listing-share-panel.tsx` | `test_qr_sellers.py`, `tests/e2e/qr-sellers.spec.ts` | Atendido | QR preservado após alterações de preço e vendedor |
+| `QR-03` | Studio de fichas comerciais A4/A5/Etiqueta 100×100 mm/QR PNG+SVG e impressão consolidada em lote (`jspdf` MIT + `@media print`) | QR & Vendedores | `commercial-sheet-studio.tsx`, `qr-code-utils.ts`, `inventory-console.tsx` | `qr-sheets.test.ts`, `tests/e2e/qr-sellers.spec.ts` | Atendido | Registra `sheetGeneratedAt` e `sheetGeneratedCount` sem presumir instalação física |
+| `QR-04` | Gestão de Equipe Comercial (`/app/team`), RBAC (`sellers.view`, `sellers.manage`), quota por plano (`commercial_sellers`), convite e transferência em lote | QR & Vendedores | `commercial-team-console.tsx`, `apps/web/src/app/app/team/page.tsx`, `org_hierarchy/`, `plan_matrix/` | `test_qr_sellers.py`, `tests/e2e/qr-sellers.spec.ts` | Atendido | Cadastro comercial separado da conta Better Auth |
+| `QR-05` | Direcionamento WhatsApp Click-to-Chat com cadeia de substituição (substituto -> padrão -> filial -> loja -> alerta admin), templates `pt-BR`/`es-PY` e contexto `qr_vehicle` | QR & Vendedores | `apps/api/app/modules/qr_sellers/repository.py`, `commercial/repository.py`, `/api/admin/whatsapp-templates` | `test_qr_sellers.py`, `test_commercial.py` | Atendido | Nunca direciona para vendedor desligado/inativo |
+| `QR-06` | Rastreamento por origem (anti-bot/dedup/preservação `seller_id`), dashboards veículo (14), vendedor (11), loja (12) e agente IA `commercial_qr_opportunities` | QR & Vendedores | `qr-metrics-dashboard.tsx`, `intelligence_radar/`, `radar-console.tsx` | `test_qr_sellers.py`, `tests/e2e/qr-sellers.spec.ts` | Atendido | `requiresHumanApproval=true` e aviso de sessão física estimada |

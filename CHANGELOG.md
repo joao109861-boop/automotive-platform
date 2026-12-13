@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
+## [0.10.0] — 2026-12-12 — Módulo QR Code, Compartilhamento de Anúncios e Gestão de Vendedores
+
+### Adicionado
+- Schema Drizzle incremental (`0012_curious_susan_delgado.sql`, total 144 tabelas): `store_sellers`, `listing_share_links`, `listing_qr_codes`, `seller_assignment_history`, `platform_message_templates`, além de colunas aditivas em `organizations` (`commercial_whatsapp`, `default_seller_id`, `logo_url`), `branches` (`commercial_whatsapp`, `status`), `listings` (`public_id`, `branch_id`, `responsible_seller_id`, `backup_seller_id`, `stock_code`, `sheet_generated_at`, `sheet_generated_count`), `listing_events`, `crm_leads` e `sales_records`.
+- Módulo FastAPI `app/modules/qr_sellers` com CRUD de vendedores comerciais separado da autenticação, convite/vinculação, transferência em lote preservando QR/URL pública, permissões RBAC (`sellers.view`, `sellers.manage`), cota parametrizada na matriz de planos (`commercial_sellers`), URL pública permanente `/v/{publicId}` com tratamento de anúncios indisponíveis (`sold`, `reserved`, `paused`, `expired`, `removed`) e sugestão de semelhantes da loja, resolução dinâmica de WhatsApp com cadeia de fallback e templates configuráveis (`pt-BR`/`es-PY`), rastreamento anti-bot/deduplicado por origem preservando atribuição histórica do vendedor, métricas por veículo/vendedor/loja e agente IA consultivo Premium (`commercial_qr_opportunities`).
+- Frontend Web: bibliotecas gratuitas `qrcode` (MIT) e `jspdf` (MIT) para geração local de QR Code (PNG/SVG) e fichas comerciais PDF Modelos A (A4), B (A5), C (100×100mm) e D (QR individual) + impressão em lote; páginas `/v/[publicId]` e `/app/team`; painéis `ListingSharePanel`, `CommercialSheetStudio`, `CommercialTeamConsole` e `QrMetricsDashboard` integrados em `/app/sell`, `/marketplace/[listingId]`, `/app/organization`, `/app/inventory`, `/app` e `/app/radar`, com 14 novas rotas BFF `/api/*` e traduções `pt-BR`/`es-PY`.
+- Suítes automatizadas `apps/api/tests/test_qr_sellers.py`, `apps/web/tests/qr-sheets.test.ts`, expansão em `packages/database/tests/database.test.ts` e E2E `tests/e2e/qr-sellers.spec.ts`, além do manual `docs/guides/MANUAL_LOJISTA_QR_VENDEDORES.md`.
+
 ## [0.9.0] — 2026-12-12 — Etapa 09: AutoParts Connect
 
 ### Adicionado

@@ -49,6 +49,21 @@ class ListingPublishRequest(BaseModel):
     declared_annual_insurance_minor: int | None = Field(
         default=None, alias="declaredAnnualInsuranceMinor", ge=0
     )
+    branch_id: str | None = Field(default=None, alias="branchId")
+    responsible_seller_id: str | None = Field(default=None, alias="responsibleSellerId")
+    backup_seller_id: str | None = Field(default=None, alias="backupSellerId")
+    stock_code: str | None = Field(default=None, alias="stockCode", max_length=60)
+
+    model_config = {"populate_by_name": True}
+
+
+class ListingSellerBadgeRead(BaseModel):
+    id: str
+    display_name: str = Field(alias="displayName")
+    job_title: str = Field(alias="jobTitle")
+    profile_photo_url: str | None = Field(alias="profilePhotoUrl")
+    availability_status: str = Field(alias="availabilityStatus")
+    status: str
 
     model_config = {"populate_by_name": True}
 
@@ -111,6 +126,23 @@ class ListingSummaryRead(BaseModel):
     cover_is_virtual_environment: bool = Field(alias="coverIsVirtualEnvironment")
     match_score: MatchScoreRead | None = Field(default=None, alias="matchScore")
     published_at: str = Field(alias="publishedAt")
+    public_id: str | None = Field(default=None, alias="publicId")
+    public_path: str | None = Field(default=None, alias="publicPath")
+    qr_target_path: str | None = Field(default=None, alias="qrTargetPath")
+    organization_id: str | None = Field(default=None, alias="organizationId")
+    organization_name: str | None = Field(default=None, alias="organizationName")
+    organization_logo_url: str | None = Field(default=None, alias="organizationLogoUrl")
+    branch_id: str | None = Field(default=None, alias="branchId")
+    branch_name: str | None = Field(default=None, alias="branchName")
+    stock_code: str | None = Field(default=None, alias="stockCode")
+    sheet_generated_at: str | None = Field(default=None, alias="sheetGeneratedAt")
+    sheet_generated_count: int = Field(default=0, alias="sheetGeneratedCount")
+    responsible_seller: ListingSellerBadgeRead | None = Field(
+        default=None, alias="responsibleSeller"
+    )
+    backup_seller: ListingSellerBadgeRead | None = Field(
+        default=None, alias="backupSeller"
+    )
 
     model_config = {"populate_by_name": True}
 

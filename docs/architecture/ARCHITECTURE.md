@@ -33,3 +33,9 @@ flowchart TD
 ## 3. Isolamento do Diretório Pai
 
 Como `d:\ANTIGRAVITY-PROJETOS` contém `package.json` e `node_modules` externos, `apps/web/next.config.ts` fixa `outputFileTracingRoot` e `turbopack.root` na raiz `AutoFacil` para impedir resolução acidental fora do monorepo.
+
+## 4. Bibliotecas Adicionadas — QR Code, Impressão e PDF (Licenças Gratuitas)
+
+- `qrcode@1.5.4` (`@types/qrcode@1.5.6`) — **Licença MIT**: geração 100% local de QR Codes em PNG DataURL e SVG vetorial sem serviços externos pagos.
+- `jspdf@4.2.1` — **Licença MIT**: geração client-side (import dinâmico) de fichas comerciais imprimíveis em PDF (Modelos A4, A5, etiqueta 100×100 mm, QR individual e documentos consolidados em lote).
+- Impressão via navegador (`window.print()` com regra `@media print` dedicada em `apps/web/src/app/globals.css`) e compartilhamento nativo (`navigator.share` com fallback de cópia).

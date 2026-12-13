@@ -1854,6 +1854,23 @@ class CommercialRepository:
     def track_whatsapp_click(
         self, listing_id: str, user_id: str | None
     ) -> WhatsAppClickResponse:
+        from app.modules.qr_sellers.repository import QrSellersRepository
+        from app.modules.qr_sellers.schemas import WhatsAppContactRequest
+
+        if user_id:
+            try:
+                contact = QrSellersRepository(self.conn).resolve_whatsapp_contact(
+                    listing_id, user_id, WhatsAppContactRequest(source="direct")
+                )
+                if contact.available and contact.whatsapp_url:
+                    return WhatsAppClickResponse(
+                        listingId=contact.listing_id,
+                        whatsappUrl=contact.whatsapp_url,
+                        logged=True,
+                    )
+            except BusinessRuleError:
+                pass
+
         row = self.conn.execute(
             """
             SELECT title, city, organization_id
@@ -1894,13 +1911,15 @@ class CommercialRepository:
             self.conn.execute(
                 """
                 INSERT INTO listing_events (
-                    id, listing_id, actor_user_id, visitor_fingerprint_hash,
-                    event_type, source_channel, country_code, metadata_json, created_at
-                ) VALUES (?, ?, ?, NULL, 'whatsapp_click', 'whatsapp', NULL, ?, ?)
+                    id, listing_id, organization_id, actor_user_id, visitor_fingerprint_hash,
+                    event_type, source_channel, country_code, is_bot_filtered,
+                    metadata_json, created_at
+                ) VALUES (?, ?, ?, ?, NULL, 'whatsapp_click', 'whatsapp', NULL, 0, ?, ?)
                 """,
                 (
                     str(uuid4()),
                     listing_id,
+                    org_id,
                     user_id,
                     json.dumps({"origin": "listing_detail"}),
                     now,

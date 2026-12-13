@@ -3,7 +3,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Calculator, Handshake, Lock, MapPin, PhoneCall, Repeat, ShieldCheck } from "lucide-react";
+import {
+  Calculator,
+  Handshake,
+  Lock,
+  MapPin,
+  PhoneCall,
+  Repeat,
+  Share2,
+  ShieldCheck,
+  Store,
+  UserCheck
+} from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { CurrencyCode, SupportedLocale } from "@automotive-platform/types";
 import type { MarketplaceListingSummary } from "@/components/marketplace/marketplace-explorer";
@@ -85,25 +96,46 @@ export function ListingDetailView({
   isAuthenticated = false,
   userVehicles = [],
   userTradeIns = [],
-  canSubmitFormalOffer = false
+  canSubmitFormalOffer = false,
+  entrySource = "direct",
+  shareToken = null,
+  otherStoreListings = []
 }: {
   detail: MarketplaceListingDetailPayload;
   isAuthenticated?: boolean;
   userVehicles?: readonly PhysicalVehicleItem[];
   userTradeIns?: readonly TradeInItem[];
   canSubmitFormalOffer?: boolean;
+  entrySource?: string;
+  shareToken?: string | null;
+  otherStoreListings?: readonly MarketplaceListingSummary[];
 }) {
   const tCad = useTranslations("cadastros");
   const locale = useLocale() as SupportedLocale;
   const s = detail.summary;
+  const [anonSessionId] = useState<string>(() => {
+    if (typeof window === "undefined") return "ssr-session";
+    const key = "autofacil_qr_sess";
+    const existing = window.localStorage.getItem(key);
+    if (existing) return existing;
+    const generated = `sess_${Math.random().toString(36).slice(2, 12)}`;
+    window.localStorage.setItem(key, generated);
+    return generated;
+  });
 
   useEffect(() => {
-    void fetch("/api/analytics/listing-events", {
+    void fetch("/api/qr-events/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ listingId: s.id, eventType: "view", sourceChannel: "web" })
+      body: JSON.stringify({
+        listingId: s.id,
+        eventType: "view",
+        source: entrySource || "direct",
+        shareToken,
+        anonymousSessionId: anonSessionId
+      })
     }).catch(() => undefined);
-  }, [s.id]);
+  }, [s.id, entrySource, shareToken, anonSessionId]);
 
   const [tco, setTco] = useState<MarketplaceTcoResult>(detail.initialTco);
   const [monthlyKm, setMonthlyKm] = useState("1500");
@@ -125,6 +157,10 @@ export function ListingDetailView({
   const [exchangeDiff, setExchangeDiff] = useState("");
   const [exchangeBanner, setExchangeBanner] = useState<string | null>(null);
   const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
+  const [whatsappDraftMessage, setWhatsappDraftMessage] = useState<string>("");
+  const [whatsappPhoneDigits, setWhatsappPhoneDigits] = useState<string>("");
+  const [whatsappRecipientInfo, setWhatsappRecipientInfo] = useState<string | null>(null);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [commError, setCommError] = useState<string | null>(null);
   const [commBusy, setCommBusy] = useState<string | null>(null);
 
@@ -243,18 +279,82 @@ export function ListingDetailView({
     setCommBusy("wa");
     setCommError(null);
     try {
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://autofacil.local";
       const res = await fetch(
-        `/api/commercial/listings/${encodeURIComponent(s.id)}/whatsapp-click`,
-        { method: "POST" }
+        `/api/listings/${encodeURIComponent(s.id)}/whatsapp-contact`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source: entrySource || "direct",
+            shareToken,
+            anonymousSessionId: anonSessionId,
+            locale: locale === "es-PY" ? "es-PY" : "pt-BR",
+            publicBaseUrl: origin
+          })
+        }
       );
       if (res.ok) {
-        const data = (await res.json()) as { whatsappUrl: string };
+        const data = (await res.json()) as {
+          available: boolean;
+          whatsappUrl: string | null;
+          prefilledMessage: string;
+          recipientDisplayName: string | null;
+          recipientRoleLabel: string | null;
+          unavailableReason: string | null;
+        };
+        if (!data.available || !data.whatsappUrl) {
+          setWhatsappUrl(null);
+          setCommError(
+            data.unavailableReason ??
+              "Atendimento via WhatsApp temporariamente indisponível para este anúncio."
+          );
+          return;
+        }
+        const digitsMatch = data.whatsappUrl.match(/wa\.me\/(\d+)/);
+        setWhatsappPhoneDigits(digitsMatch?.[1] ?? "");
+        setWhatsappDraftMessage(data.prefilledMessage);
+        setWhatsappRecipientInfo(
+          data.recipientDisplayName
+            ? `${data.recipientDisplayName}${data.recipientRoleLabel ? ` (${data.recipientRoleLabel})` : ""}`
+            : null
+        );
         setWhatsappUrl(data.whatsappUrl);
       } else {
         setCommError("Entre na sua conta para liberar o contato via WhatsApp.");
       }
     } finally {
       setCommBusy(null);
+    }
+  }
+
+  async function handlePublicShare() {
+    const target =
+      typeof window !== "undefined"
+        ? `${window.location.origin}${s.publicPath ?? `/marketplace/${s.id}`}`
+        : (s.publicPath ?? `/marketplace/${s.id}`);
+    void fetch("/api/qr-events/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        listingId: s.id,
+        eventType: "share",
+        source: "dealer_share",
+        anonymousSessionId: anonSessionId
+      })
+    }).catch(() => undefined);
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: s.title, url: target });
+        return;
+      } catch {
+        // Fallback para copiar link
+      }
+    }
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      await navigator.clipboard.writeText(target);
+      setShareFeedback("Link copiado!");
+      setTimeout(() => setShareFeedback(null), 2500);
     }
   }
 
@@ -288,13 +388,30 @@ export function ListingDetailView({
         <Link href="/marketplace" className="text-xs text-[#FF9140] hover:underline">
           ← Voltar para o Marketplace
         </Link>
-        <Link
-          href={`/compare?listing=${encodeURIComponent(s.id)}&config=cfg-gwm-haval-h6-br-2024-phev34`}
-          data-testid="detail-compare-btn"
-          className="rounded-lg border border-[#363B42] bg-[#282C31] px-3 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF6B00]"
-        >
-          Comparar com Catálogo
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {s.publicId ? (
+            <Badge variant="default" data-testid="detail-public-id-badge">
+              Código: {s.publicId}
+            </Badge>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handlePublicShare()}
+            data-testid="detail-share-btn"
+          >
+            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+            {shareFeedback ?? "Compartilhar"}
+          </Button>
+          <Link
+            href={`/compare?listing=${encodeURIComponent(s.id)}&config=cfg-gwm-haval-h6-br-2024-phev34`}
+            data-testid="detail-compare-btn"
+            className="rounded-lg border border-[#363B42] bg-[#282C31] px-3 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF6B00]"
+          >
+            Comparar com Catálogo
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -571,11 +688,18 @@ export function ListingDetailView({
                   <div className="space-y-2.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3">
                     <p className="flex items-center gap-1.5 font-semibold text-[#F4F5F7]">
                       <PhoneCall className="h-3.5 w-3.5 text-[#FF9140]" aria-hidden="true" />
-                      Contato Direto via WhatsApp
+                      Falar com Vendedor via WhatsApp
                     </p>
+                    {s.responsibleSeller ? (
+                      <p className="flex items-center gap-1.5 text-[11px] text-[#F4F5F7]">
+                        <UserCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                        Responsável: <strong>{s.responsibleSeller.displayName}</strong> (
+                        {s.responsibleSeller.jobTitle})
+                      </p>
+                    ) : null}
                     <p className="text-[11px] text-[#969DA6]">
                       Comunicação externa exclusivamente via WhatsApp (sem chat interno). O clique
-                      registra intenção de contato.
+                      registra apenas intenção de contato.
                     </p>
                     <Button
                       type="button"
@@ -587,18 +711,35 @@ export function ListingDetailView({
                       data-testid="whatsapp-click-btn"
                     >
                       <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-                      Gerar link WhatsApp (rastreado)
+                      Falar com vendedor (WhatsApp)
                     </Button>
                     {whatsappUrl ? (
-                      <a
-                        href={whatsappUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        data-testid="whatsapp-tracked-link"
-                        className="block truncate text-[11px] text-[#FF9140] underline"
-                      >
-                        {whatsappUrl}
-                      </a>
+                      <div className="space-y-2 border-t border-[#363B42] pt-2">
+                        {whatsappRecipientInfo ? (
+                          <p className="text-[11px] text-emerald-300">
+                            Atendimento direcionado para: <strong>{whatsappRecipientInfo}</strong>
+                          </p>
+                        ) : null}
+                        <label className="block text-[11px] text-[#969DA6]">
+                          Mensagem editável antes do envio:
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={whatsappDraftMessage}
+                          onChange={(e) => setWhatsappDraftMessage(e.target.value)}
+                          data-testid="whatsapp-editable-message"
+                          className="w-full rounded-md border border-[#363B42] bg-[#282C31] p-2 text-[11px] text-[#F4F5F7]"
+                        />
+                        <a
+                          href={`https://wa.me/${whatsappPhoneDigits}?text=${encodeURIComponent(whatsappDraftMessage)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          data-testid="whatsapp-tracked-link"
+                          className="inline-flex w-full items-center justify-center rounded-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+                        >
+                          Abrir WhatsApp Agora
+                        </a>
+                      </div>
                     ) : null}
                   </div>
 
@@ -813,6 +954,37 @@ export function ListingDetailView({
           </Card>
         </div>
       </div>
+
+      {otherStoreListings.length > 0 ? (
+        <section className="space-y-3 border-t border-[#363B42] pt-6" data-testid="other-store-listings">
+          <div className="flex items-center gap-2">
+            <Store className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-[#F4F5F7]">
+              Outros veículos disponíveis nesta loja
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {otherStoreListings.map((item) => (
+              <Link
+                key={item.id}
+                href={item.publicPath ?? `/marketplace/${encodeURIComponent(item.id)}`}
+                className="rounded-xl border border-[#363B42] bg-[#1C1F23] p-4 transition hover:border-[#FF9140]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-semibold text-[#F4F5F7]">{item.title}</p>
+                  {item.publicId ? <Badge variant="default">{item.publicId}</Badge> : null}
+                </div>
+                <p className="mt-1 text-sm font-bold text-[#FF9140] tabular-nums">
+                  {formatMinorCurrency(item.amountMinor, item.currencyCode, locale)}
+                </p>
+                <p className="mt-1 text-xs text-[#969DA6]">
+                  {item.city} • {item.modelYear}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
