@@ -1134,6 +1134,27 @@ export function AccountHub({
             >
               CRM WhatsApp (/app/crm)
             </Link>
+            <Link
+              href="/app/intelligence"
+              data-testid="hub-intelligence-link"
+              className="text-[#FF9140] hover:underline"
+            >
+              Inteligência IPD (/app/intelligence)
+            </Link>
+            <Link
+              href="/app/radar"
+              data-testid="hub-radar-link"
+              className="text-[#FF9140] hover:underline"
+            >
+              Radar IA (/app/radar)
+            </Link>
+            <Link
+              href="/app/b2b"
+              data-testid="hub-b2b-link"
+              className="text-[#FF9140] hover:underline"
+            >
+              Rede B2B (/app/b2b)
+            </Link>
             <Link href="/plans" className="text-[#FF9140] hover:underline">
               Planos & Funcionalidades (/plans)
             </Link>

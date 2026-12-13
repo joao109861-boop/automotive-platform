@@ -13,6 +13,7 @@ from app.modules.autostudio.router import router as autostudio_router
 from app.modules.commercial.router import router as commercial_router
 from app.modules.garage_service.router import router as garage_service_router
 from app.modules.identity.router import router as identity_router
+from app.modules.intelligence_radar.router import router as intelligence_radar_router
 from app.modules.inventory_crm.router import router as inventory_crm_router
 from app.modules.marketplace.router import router as marketplace_router
 from app.modules.org_hierarchy.router import router as org_hierarchy_router
@@ -46,6 +47,7 @@ router.include_router(verifications_router)
 router.include_router(org_hierarchy_router)
 router.include_router(plan_matrix_router)
 router.include_router(inventory_crm_router)
+router.include_router(intelligence_radar_router)
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 AuthSubjectDep = Annotated[AuthenticatedSubject, Depends(require_authenticated_subject)]
 

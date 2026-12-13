@@ -493,6 +493,24 @@ export function OrganizationConsole({
               CRM WhatsApp
             </Link>
             <Link
+              href="/app/b2b"
+              className="inline-flex h-9 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-3 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              Rede B2B
+            </Link>
+            <Link
+              href="/app/radar"
+              className="inline-flex h-9 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-3 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              Radar IA
+            </Link>
+            <Link
+              href="/app/intelligence"
+              className="inline-flex h-9 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-3 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              Inteligência IPD
+            </Link>
+            <Link
               href={`/dealers/${encodeURIComponent(orgId)}`}
               className="inline-flex h-9 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-3 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
             >

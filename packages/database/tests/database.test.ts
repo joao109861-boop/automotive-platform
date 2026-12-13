@@ -5,6 +5,11 @@ import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   addOnProducts,
+  aiAgentAssignments,
+  aiAgents,
+  aiExecutionLogs,
+  aiRecommendations,
+  b2bOffers,
   branchLocations,
   branchPhysicalVerifications,
   branches,
@@ -26,6 +31,7 @@ import {
   hierarchyLinks,
   inventoryMovements,
   inventoryPeriods,
+  jobRuns,
   listingDrafts,
   listingEvents,
   listingPackages,
@@ -38,6 +44,8 @@ import {
   memberships,
   modelYears,
   odometerRecords,
+  opportunityPreferences,
+  opportunityResults,
   orgCustomRoles,
   orgMemberRoles,
   orgRolePermissions,
@@ -56,13 +64,16 @@ import {
   roles,
   runMigrations,
   salesRecords,
+  scheduledJobs,
   searchEvents,
+  sellerReviews,
   showroomTemplates,
   storeEvents,
   subscriptionAddOns,
   subscriptions,
   transmissions,
   trims,
+  trustScores,
   usageCounters,
   user,
   userContactProfiles,
@@ -1259,6 +1270,222 @@ describe("@automotive-platform/database", () => {
         .from(inventoryPeriods)
         .where(eq(inventoryPeriods.organizationId, "m3-org-1"));
       expect(savedPeriods).toHaveLength(1);
+    } finally {
+      client.close();
+    }
+  });
+
+  it("persists Marco 4 B2B, Radar IA, reputation, trust score and AI agent tables", async () => {
+    const dbUrl = makeTempDbUrl();
+    await runMigrations(dbUrl);
+    const { client, db } = await createDatabaseBundle({ url: dbUrl });
+    const nowIso = "2026-12-12T10:00:00.000Z";
+
+    try {
+      await db.insert(user).values({
+        id: "m4-owner",
+        name: "Owner M4",
+        email: "m4@example.com",
+        emailVerified: true,
+        createdAt: new Date(nowIso),
+        updatedAt: new Date(nowIso)
+      });
+
+      await db.insert(markets).values({
+        code: "BR",
+        name: "Brasil",
+        defaultSteering: "left",
+        unitSystem: "metric"
+      });
+
+      await db.insert(organizations).values({
+        id: "m4-org-1",
+        name: "AutoM4",
+        slug: "autom4",
+        orgType: "dealer",
+        createdByUserId: "m4-owner",
+        countryCode: "BR",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(vehicles).values({
+        id: "m4-veh-1",
+        ownerUserId: "m4-owner",
+        organizationId: "m4-org-1",
+        manufactureYear: 2021,
+        modelYear: 2022,
+        originMarketCode: "BR",
+        saleCountryCode: "BR",
+        steeringPosition: "left",
+        steeringConversionStatus: "original",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(b2bOffers).values({
+        id: "m4-b2b-1",
+        organizationId: "m4-org-1",
+        ownerUserId: "m4-owner",
+        vehicleId: "m4-veh-1",
+        visibility: "network_verified",
+        b2bPriceMinor: 8400000,
+        currencyCode: "BRL",
+        status: "active",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(opportunityPreferences).values({
+        id: "m4-pref-1",
+        userId: "m4-owner",
+        organizationId: "m4-org-1",
+        isEnabled: true,
+        targetCountriesJson: '["BR","PY"]',
+        targetMakesJson: '["Toyota"]',
+        targetModelsJson: '["Corolla"]',
+        currencyCode: "BRL",
+        minEstimatedMarginPct: 12.0,
+        timezone: "America/Sao_Paulo",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(scheduledJobs).values({
+        id: "m4-job-1",
+        jobType: "DAILY_AI_OPPORTUNITY_SCAN",
+        beneficiaryUserId: "m4-owner",
+        organizationId: "m4-org-1",
+        status: "active",
+        cronExpression: "0 7 * * *",
+        timezone: "America/Sao_Paulo",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(jobRuns).values({
+        id: "m4-run-1",
+        scheduledJobId: "m4-job-1",
+        jobType: "DAILY_AI_OPPORTUNITY_SCAN",
+        beneficiaryUserId: "m4-owner",
+        localDateKey: "2026-12-12",
+        status: "completed",
+        attempts: 1,
+        maxAttempts: 3,
+        createdAt: nowIso
+      });
+
+      await db.insert(opportunityResults).values({
+        id: "m4-res-1",
+        jobRunId: "m4-run-1",
+        beneficiaryUserId: "m4-owner",
+        organizationId: "m4-org-1",
+        localDateKey: "2026-12-12",
+        vehicleId: "m4-veh-1",
+        b2bOfferId: "m4-b2b-1",
+        title: "Toyota Corolla B2B",
+        sanitizedSummary: "Margem estimada acima de 12%",
+        marketAvgPriceMinor: 9800000,
+        offerPriceMinor: 8400000,
+        estimatedProfitMinor: 1400000,
+        estimatedMarginPct: 16.67,
+        currencyCode: "BRL",
+        ipdScore: 1.5,
+        confidenceScore: 0.88,
+        status: "new",
+        requiresHumanApproval: true,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(sellerReviews).values({
+        id: "m4-rev-1",
+        subjectType: "organization",
+        subjectId: "m4-org-1",
+        reviewerUserId: "m4-owner",
+        rating: 5,
+        comment: "Excelente atendimento.",
+        status: "published",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(trustScores).values({
+        id: "m4-ts-1",
+        subjectType: "organization",
+        subjectId: "m4-org-1",
+        score: 82.5,
+        identityVerifiedComponent: 30,
+        physicalBranchComponent: 20,
+        reviewAverageComponent: 25,
+        reviewCount: 1,
+        responseHistoryComponent: 7.5,
+        breakdownJson: '{"formula":"independent_of_plans_no_corp_docs"}',
+        computedAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(aiAgents).values({
+        id: "m4-agent-1",
+        code: "acquisition_analyst",
+        name: "Analista de Aquisição",
+        description: "Avalia margem de compra B2B",
+        category: "acquisition",
+        minTier: "pro",
+        isEnabled: true,
+        defaultPromptTemplate: "Analise compra B2B",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(aiAgentAssignments).values({
+        id: "m4-assign-1",
+        agentId: "m4-agent-1",
+        userId: "m4-owner",
+        organizationId: "m4-org-1",
+        isActive: true,
+        assignedAt: nowIso
+      });
+
+      await db.insert(aiRecommendations).values({
+        id: "m4-rec-1",
+        agentId: "m4-agent-1",
+        userId: "m4-owner",
+        organizationId: "m4-org-1",
+        subjectType: "b2b_offer",
+        subjectId: "m4-b2b-1",
+        recommendationTitle: "Revisar compra B2B",
+        recommendationBody: "Recomendação consultiva pendente de aprovação.",
+        requiresHumanApproval: true,
+        status: "pending_review",
+        createdAt: nowIso
+      });
+
+      await db.insert(aiExecutionLogs).values({
+        id: "m4-log-1",
+        agentId: "m4-agent-1",
+        userId: "m4-owner",
+        organizationId: "m4-org-1",
+        dateKey: "2026-12-12",
+        inputSanitized: "avaliar corolla",
+        outputSummary: "Compra atrativa mediante inspeção presencial",
+        quotaUsedAfter: 1,
+        quotaLimit: 5,
+        requiresHumanApproval: true,
+        status: "completed",
+        createdAt: nowIso
+      });
+
+      const savedOffers = await db
+        .select()
+        .from(b2bOffers)
+        .where(eq(b2bOffers.organizationId, "m4-org-1"));
+      const savedResults = await db
+        .select()
+        .from(opportunityResults)
+        .where(eq(opportunityResults.beneficiaryUserId, "m4-owner"));
+      expect(savedOffers).toHaveLength(1);
+      expect(savedResults).toHaveLength(1);
     } finally {
       client.close();
     }

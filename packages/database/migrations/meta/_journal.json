@@ -78,6 +78,13 @@
       "when": 1797120430680,
       "tag": "0010_black_sentinel",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797121779898,
+      "tag": "0011_loose_moonstone",
+      "breakpoints": true
     }
   ]
 }

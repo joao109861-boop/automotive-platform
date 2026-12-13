@@ -469,5 +469,13 @@
     "inventorySubtitle": "Controle ingreso y salida efectivos separados del aviso y venta, realice transferencias atómicas entre sucursales preservando la antigüedad consolidada y siga indicadores reales.",
     "crmTitle": "CRM Comercial · WhatsApp y Embudo (Sin Chat Interno)",
     "crmSubtitle": "Gestione contactos, leads, visitas, test-drives y seguimientos manteniendo la comunicación exclusivamente vía WhatsApp."
+  },
+  "marco4": {
+    "radarTitle": "Radar Diario IA de Oportunidades",
+    "radarSubtitle": "Monitoreo automático diario idempotente con aprobación humana obligatoria y respeto a la suscripción activa.",
+    "b2bTitle": "Red B2B Verificada y Protección de Precio",
+    "b2bSubtitle": "Traspasos entre profesionales con identidad verificada, aislamiento por organización y precios B2B protegidos.",
+    "intelligenceTitle": "Inteligencia de Mercado (IPD), Adquisición y Agentes IA",
+    "intelligenceSubtitle": "Consulte demanda vs oferta (IPD), calcule margen real de adquisición, accione agentes consultivos con cuota server-side y consulte Trust Score."
   }
 }
