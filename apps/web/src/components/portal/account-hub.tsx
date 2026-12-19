@@ -673,6 +673,15 @@ export function AccountHub({
                         >
                           Gerenciar RBAC & Mapa
                         </Link>
+                        {org.orgType === "dealer" ? (
+                          <Link
+                            href={`/app/team?orgId=${encodeURIComponent(org.id)}`}
+                            data-testid={`open-team-console-${org.id}`}
+                            className="inline-flex h-7 items-center rounded-md border border-[#FF6B00]/50 px-2.5 text-[11px] font-semibold text-[#FF9140] hover:bg-[#FF6B00]/10"
+                          >
+                            Equipe Comercial & WhatsApp
+                          </Link>
+                        ) : null}
                       </div>
                     </div>
 

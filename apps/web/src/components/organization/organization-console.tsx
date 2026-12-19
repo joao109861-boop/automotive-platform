@@ -18,6 +18,7 @@ import {
   Users
 } from "lucide-react";
 import { BranchLocationPicker, type BranchLocationValue } from "@/components/maps/branch-location-picker";
+import { CommercialTeamConsole } from "@/components/qr-sellers/commercial-team-console";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -120,7 +121,7 @@ export function OrganizationConsole({
   const router = useRouter();
   const tM2 = useTranslations("marco2");
   const [overview, setOverview] = useState<OrgHierarchyOverviewPayload>(initialOverview);
-  const [tab, setTab] = useState<"hierarchy" | "branches">("hierarchy");
+  const [tab, setTab] = useState<"hierarchy" | "branches" | "team">("hierarchy");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -546,6 +547,16 @@ export function OrganizationConsole({
           >
             {tM2("tabBranchesMap")}
           </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={tab === "team" ? "primary" : "secondary"}
+            onClick={() => setTab("team")}
+            iconLeft={<Users className="h-3.5 w-3.5" aria-hidden="true" />}
+            data-testid="org-tab-team"
+          >
+            Equipe Comercial
+          </Button>
         </div>
       </section>
 
@@ -567,6 +578,13 @@ export function OrganizationConsole({
         >
           {feedback}
         </div>
+      ) : null}
+
+      {tab === "team" ? (
+        <CommercialTeamConsole
+          organizationId={orgId}
+          roles={overview.roles.map((r) => ({ id: r.id, name: r.name }))}
+        />
       ) : null}
 
       {tab === "hierarchy" ? (
@@ -972,7 +990,7 @@ export function OrganizationConsole({
             </CardContent>
           </Card>
         </div>
-      ) : (
+      ) : tab === "branches" ? (
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -1115,7 +1133,7 @@ export function OrganizationConsole({
             );
           })}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
