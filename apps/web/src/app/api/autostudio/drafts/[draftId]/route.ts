@@ -30,3 +30,15 @@ export async function PATCH(
     { method: "PATCH", body }
   );
 }
+
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ draftId: string }> }
+): Promise<NextResponse> {
+  const { draftId } = await context.params;
+  return proxyFastApiJson(
+    request.headers,
+    `/api/v1/autostudio/drafts/${encodeURIComponent(draftId)}`,
+    { method: "DELETE" }
+  );
+}
