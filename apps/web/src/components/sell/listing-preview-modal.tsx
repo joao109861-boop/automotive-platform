@@ -32,6 +32,7 @@ export interface ListingPreviewModalProps {
   vehicle: PhysicalVehicleItem | null;
   approvedMediaVersions: readonly PreviewMediaVersion[];
   expiresAt?: string;
+  interiorColor?: string;
 }
 
 export function ListingPreviewModal({
@@ -49,7 +50,8 @@ export function ListingPreviewModal({
   sellerType,
   vehicle,
   approvedMediaVersions,
-  expiresAt
+  expiresAt,
+  interiorColor
 }: ListingPreviewModalProps) {
   const [activeTab, setActiveTab] = useState<"card" | "page">("card");
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
@@ -276,6 +278,15 @@ export function ListingPreviewModal({
                       </span>
                       <strong className="text-[#F4F5F7]">{vehicle.exteriorColor || "—"}</strong>
                     </div>
+                    {interiorColor ? (
+                      <div className="rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5">
+                        <span className="flex items-center gap-1 text-[11px] text-[#969DA6]">
+                          <Palette className="h-3 w-3" aria-hidden="true" />
+                          Interior
+                        </span>
+                        <strong className="text-[#F4F5F7]">{interiorColor}</strong>
+                      </div>
+                    ) : null}
                     <div className="rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5">
                       <span className="text-[11px] text-[#969DA6]">Identificador</span>
                       <div className="mt-0.5">

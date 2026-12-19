@@ -21,8 +21,10 @@ import {
   ShieldCheck,
   Sparkles,
   Tag,
+  Trash2,
   UploadCloud,
-  UserCheck
+  UserCheck,
+  X
 } from "lucide-react";
 import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ProfileType, SupportedLocale } from "@automotive-platform/types";
@@ -52,6 +54,7 @@ export interface MyListingsPayload {
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
 import { ListingPreviewModal } from "@/components/sell/listing-preview-modal";
 import { ExteriorColorSelector } from "@/components/vehicles/exterior-color-selector";
+import { InteriorColorSelector } from "@/components/vehicles/interior-color-selector";
 import {
   formatMinorCurrency,
   formatMinorToMajorInput,
@@ -61,6 +64,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 
@@ -122,6 +126,7 @@ function resolveEffectiveSellerProfile(profiles: IdentityMePayload["profiles"]):
 
 interface WizardPersistedState {
   lastStep?: WizardStep;
+  interiorColor?: string;
   publishCountry?: "BR" | "PY";
   publishCity?: string;
   publishRegion?: string;
@@ -338,6 +343,10 @@ export function SellWizard({
   const [publishedListingId, setPublishedListingId] = useState<string | null>(null);
   const [step4IdType, setStep4IdType] = useState<string>("vin_iso17");
   const [step4IdValue, setStep4IdValue] = useState<string>("");
+  const [interiorColor, setInteriorColor] = useState<string>(
+    initialSavedState?.interiorColor ?? ""
+  );
+  const [draftToDelete, setDraftToDelete] = useState<{ id: string; title: string } | null>(null);
   const [previewOpen, setPreviewOpen] = useState<boolean>(false);
   const [autoSaveNote, setAutoSaveNote] = useState<string | null>(null);
 
@@ -525,8 +534,20 @@ export function SellWizard({
       const detail = (await detailRes.json()) as AutoStudioDraftDetail;
       setActiveDetail(detail);
       setDraftTitle(detail.draft.title);
+      const cur = detail.draft.currencyCode as "BRL" | "PYG" | "USD";
+      setDraftCurrency(cur);
+      setDraftMajorPrice(
+        detail.draft.askingPriceMinor && detail.draft.askingPriceMinor > 0
+          ? formatMinorToMajorInput(detail.draft.askingPriceMinor, cur)
+          : ""
+      );
+      if (detail.draft.selectedTemplateId) {
+        setSelectedTemplateId(detail.draft.selectedTemplateId);
+      }
+      if (detail.draft.vehicleId) {
+        setSelectedVehicleId(detail.draft.vehicleId);
+      }
       if (detail.draft.askingPriceMinor && detail.draft.askingPriceMinor > 0) {
-        const cur = detail.draft.currencyCode as "BRL" | "PYG" | "USD";
         setPublishCurrency(cur);
         setPublishMajorPrice(formatMinorToMajorInput(detail.draft.askingPriceMinor, cur));
       }
@@ -631,6 +652,62 @@ export function SellWizard({
       }
 
       const askingMinor = parsedDraftMinor;
+      const notesJson = serializeWizardState({
+        lastStep: 2,
+        interiorColor,
+        publishCountry,
+        publishCity,
+        publishRegion,
+        publishDescription,
+        publishAcceptsExchange,
+        publishPackageCode,
+        publishOrderId,
+        publishBranchId,
+        publishSellerId,
+        publishBackupSellerId,
+        publishStockCode,
+        publishMajorPrice:
+          askingMinor && askingMinor > 0
+            ? formatMinorToMajorInput(askingMinor, draftCurrency)
+            : publishMajorPrice,
+        publishCurrency: askingMinor && askingMinor > 0 ? draftCurrency : publishCurrency
+      });
+
+      // Se já existe um rascunho em aberto selecionado, atualiza em vez de duplicar
+      if (activeDetail && activeDetail.draft.status !== "published") {
+        const patchRes = await fetch(
+          `/api/autostudio/drafts/${encodeURIComponent(activeDetail.draft.id)}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: draftTitle.trim(),
+              askingPriceMinor: askingMinor,
+              currencyCode: draftCurrency,
+              selectedTemplateId,
+              notes: notesJson
+            })
+          }
+        );
+        const patchBody = (await patchRes.json().catch(() => null)) as {
+          detail?: { message?: string };
+        } | null;
+        if (!patchRes.ok) {
+          setErrorMessage(
+            patchBody?.detail?.message ?? "Erro ao atualizar rascunho no AutoStudio."
+          );
+          return;
+        }
+        if (askingMinor && askingMinor > 0) {
+          setPublishCurrency(draftCurrency);
+          setPublishMajorPrice(formatMinorToMajorInput(askingMinor, draftCurrency));
+        }
+        await refreshDraftState(activeDetail.draft.id);
+        setCurrentStep(2);
+        setStatusMessage("Alterações salvas no rascunho! Siga com as fotos do veículo.");
+        return;
+      }
+
       const res = await fetch("/api/autostudio/drafts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -639,7 +716,8 @@ export function SellWizard({
           title: draftTitle.trim(),
           askingPriceMinor: askingMinor,
           currencyCode: draftCurrency,
-          selectedTemplateId
+          selectedTemplateId,
+          notes: notesJson
         })
       });
       const body = (await res.json().catch(() => null)) as {
@@ -707,6 +785,7 @@ export function SellWizard({
     try {
       const notesJson = serializeWizardState({
         lastStep: nextStep,
+        interiorColor,
         publishCountry,
         publishCity,
         publishRegion,
@@ -761,8 +840,24 @@ export function SellWizard({
       await refreshDraftState(draftId);
       if (detailRes.ok) {
         const detail = (await detailRes.json()) as AutoStudioDraftDetail;
+        const cur = detail.draft.currencyCode as "BRL" | "PYG" | "USD";
+        setDraftTitle(detail.draft.title);
+        setDraftCurrency(cur);
+        setDraftMajorPrice(
+          detail.draft.askingPriceMinor && detail.draft.askingPriceMinor > 0
+            ? formatMinorToMajorInput(detail.draft.askingPriceMinor, cur)
+            : ""
+        );
+        if (detail.draft.selectedTemplateId) {
+          setSelectedTemplateId(detail.draft.selectedTemplateId);
+        }
+        if (detail.draft.vehicleId) {
+          setSelectedVehicleId(detail.draft.vehicleId);
+          setShowNewVehicleForm(false);
+        }
         const saved = parseWizardState(detail.draft.notes);
         if (saved) {
+          if (saved.interiorColor !== undefined) setInteriorColor(saved.interiorColor);
           if (saved.publishCountry) setPublishCountry(saved.publishCountry);
           if (saved.publishCity !== undefined) setPublishCity(saved.publishCity);
           if (saved.publishRegion !== undefined) setPublishRegion(saved.publishRegion);
@@ -784,9 +879,17 @@ export function SellWizard({
             setPublishMajorPrice(saved.publishMajorPrice);
           }
           if (saved.publishCurrency) setPublishCurrency(saved.publishCurrency);
-          if (saved.lastStep && [1, 2, 3, 4].includes(saved.lastStep)) {
-            setCurrentStep(saved.lastStep);
-          }
+        } else {
+          setInteriorColor("");
+        }
+
+        // Vai direto à etapa onde o rascunho parou (mantendo navegação livre pelo stepper)
+        if (saved?.lastStep && [1, 2, 3, 4].includes(saved.lastStep)) {
+          setCurrentStep(saved.lastStep);
+        } else if (detail.draft.status === "ready") {
+          setCurrentStep(3);
+        } else {
+          setCurrentStep(2);
         }
       }
       const selected = drafts.find((d) => d.id === draftId);
@@ -1121,36 +1224,71 @@ export function SellWizard({
     setQuote(null);
     setDraftTitle("Anúncio AutoPlatform");
     setDraftMajorPrice("");
+    setInteriorColor("");
     setCurrentStep(1);
     setStatusMessage(null);
     setErrorMessage(null);
   }
+
+  async function handleConfirmDeleteDraft() {
+    if (!draftToDelete) return;
+    setBusyAction("delete-draft");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch(
+        `/api/autostudio/drafts/${encodeURIComponent(draftToDelete.id)}`,
+        { method: "DELETE" }
+      );
+      const body = (await res.json().catch(() => null)) as {
+        deletedVehicle?: boolean;
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(body?.detail?.message ?? "Não foi possível apagar o rascunho.");
+        return;
+      }
+      const deletedId = draftToDelete.id;
+      setDraftToDelete(null);
+
+      const draftsRes = await fetch("/api/autostudio/drafts", { cache: "no-store" });
+      const nextDrafts = draftsRes.ok
+        ? ((await draftsRes.json()) as AutoStudioDraftSummary[])
+        : drafts.filter((d) => d.id !== deletedId);
+      setDrafts(nextDrafts);
+      await refreshVehicles();
+
+      if (activeDetail?.draft.id === deletedId) {
+        handleResetForNewListing();
+      }
+      setStatusMessage(
+        body?.deletedVehicle
+          ? "Rascunho, fotos e veículo sem outro anúncio foram apagados."
+          : "Rascunho e fotos apagados (o veículo foi mantido pois possui outro vínculo)."
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  const step1Done = Boolean(effectiveSeller && activeDetail);
+  const step2Done =
+    step1Done &&
+    (activeDetail?.draft.status === "ready" || activeDetail?.draft.status === "published");
+  const step3Done =
+    step2Done && (hasCommercialCoverage || activeDetail?.draft.status === "published");
+  const step4Done =
+    step3Done && (Boolean(publishedListingId) || activeDetail?.draft.status === "published");
 
   const stepsMeta: Array<{
     step: WizardStep;
     label: string;
     completed: boolean;
   }> = [
-    {
-      step: 1,
-      label: tSell("step1Title"),
-      completed: Boolean(effectiveSeller && activeDetail)
-    },
-    {
-      step: 2,
-      label: tSell("step2Title"),
-      completed: activeDetail?.draft.status === "ready" || activeDetail?.draft.status === "published"
-    },
-    {
-      step: 3,
-      label: tSell("step3Title"),
-      completed: hasCommercialCoverage || activeDetail?.draft.status === "published"
-    },
-    {
-      step: 4,
-      label: tSell("step4Title"),
-      completed: Boolean(publishedListingId) || activeDetail?.draft.status === "published"
-    }
+    { step: 1, label: tSell("step1Title"), completed: step1Done },
+    { step: 2, label: tSell("step2Title"), completed: step2Done },
+    { step: 3, label: tSell("step3Title"), completed: step3Done },
+    { step: 4, label: tSell("step4Title"), completed: step4Done }
   ];
 
   const compatiblePlans = useMemo(() => {
@@ -1200,6 +1338,24 @@ export function SellWizard({
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {tSell("newListingBtn")}
               </Button>
+              {activeDetail && activeDetail.draft.status !== "published" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setDraftToDelete({
+                      id: activeDetail.draft.id,
+                      title: activeDetail.draft.title
+                    })
+                  }
+                  data-testid="sell-delete-active-draft-btn"
+                  className="border-rose-500/40 text-rose-300 hover:border-rose-400 hover:text-rose-200"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Apagar rascunho
+                </Button>
+              ) : null}
             </div>
           </div>
         </div>
@@ -1211,20 +1367,36 @@ export function SellWizard({
             {drafts.slice(0, 5).map((d) => {
               const isActive = activeDetail?.draft.id === d.id;
               return (
-                <button
+                <div
                   key={d.id}
-                  type="button"
-                  onClick={() => void handleSelectExistingDraft(d.id)}
-                  data-testid={`sell-draft-chip-${d.id}`}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition ${
+                  className={`inline-flex items-center gap-1 rounded-full border pl-3 pr-1.5 py-1 transition ${
                     isActive
                       ? "border-[#FF6B00] bg-[#FF6B00]/15 text-[#FF9140]"
                       : "border-[#363B42] bg-[#282C31] text-[#F4F5F7] hover:border-[#969DA6]"
                   }`}
                 >
-                  <span className="max-w-[160px] truncate">{d.title}</span>
-                  <span className="text-[10px] opacity-80">({d.status})</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSelectExistingDraft(d.id)}
+                    data-testid={`sell-draft-chip-${d.id}`}
+                    className="inline-flex items-center gap-1.5 pr-1 focus-visible:outline-none"
+                  >
+                    <span className="max-w-[160px] truncate">{d.title}</span>
+                    <span className="text-[10px] opacity-80">({d.status})</span>
+                  </button>
+                  {d.status !== "published" ? (
+                    <button
+                      type="button"
+                      onClick={() => setDraftToDelete({ id: d.id, title: d.title })}
+                      aria-label={`Apagar rascunho ${d.title}`}
+                      title={`Apagar rascunho ${d.title}`}
+                      data-testid={`sell-delete-draft-chip-${d.id}`}
+                      className="flex h-4 w-4 items-center justify-center rounded-full text-current opacity-70 transition hover:bg-rose-500/20 hover:text-rose-300 hover:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-400"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
               );
             })}
           </div>
@@ -1387,16 +1559,25 @@ export function SellWizard({
               </CardHeader>
               <CardContent className="space-y-4">
                 {vehicles.length > 0 && !showNewVehicleForm ? (
-                  <Select
-                    label="Selecione uma unidade física da conta"
-                    value={selectedVehicleId}
-                    onChange={(e) => setSelectedVehicleId(e.target.value)}
-                    data-testid="sell-vehicle-select"
-                    options={vehicles.map((v) => ({
-                      value: v.id,
-                      label: `${v.configurationSummary ?? "Unidade"} · ${v.modelYear} · ${v.maskedIdentifier}`
-                    }))}
-                  />
+                  <div className="space-y-4">
+                    <Select
+                      label="Selecione uma unidade física da conta"
+                      value={selectedVehicleId}
+                      onChange={(e) => setSelectedVehicleId(e.target.value)}
+                      data-testid="sell-vehicle-select"
+                      options={vehicles.map((v) => ({
+                        value: v.id,
+                        label: `${v.configurationSummary ?? "Unidade"} · ${v.modelYear} · ${v.maskedIdentifier}`
+                      }))}
+                    />
+                    <InteriorColorSelector
+                      label={isEs ? "Color del interior" : "Cor do interior"}
+                      value={interiorColor}
+                      onChange={setInteriorColor}
+                      locale={locale}
+                      testId="sell-veh-interior-color-select"
+                    />
+                  </div>
                 ) : (
                   <div className="space-y-3">
                     <Select
@@ -1514,6 +1695,13 @@ export function SellWizard({
                         data-testid="sell-veh-odometer-input"
                       />
                     </div>
+                    <InteriorColorSelector
+                      label={isEs ? "Color del interior" : "Cor do interior"}
+                      value={interiorColor}
+                      onChange={setInteriorColor}
+                      locale={locale}
+                      testId="sell-veh-interior-color-select"
+                    />
                   </div>
                 )}
               </CardContent>
@@ -1593,7 +1781,9 @@ export function SellWizard({
                   loading={busyAction === "create-draft"}
                   data-testid="sell-create-draft-btn"
                 >
-                  Criar rascunho e ir para Fotos →
+                  {activeDetail && activeDetail.draft.status !== "published"
+                    ? "Salvar alterações e ir para Fotos →"
+                    : "Criar rascunho e ir para Fotos →"}
                 </Button>
 
                 {draftBlockers.length > 0 ? (
@@ -1610,20 +1800,6 @@ export function SellWizard({
                   </div>
                 ) : null}
               </form>
-
-              {activeDetail ? (
-                <div className="border-t border-[#363B42] pt-3">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="w-full"
-                    onClick={() => goToStep(2)}
-                    data-testid="sell-continue-step-2"
-                  >
-                    Continuar com rascunho selecionado ({activeDetail.draft.title}) →
-                  </Button>
-                </div>
-              ) : null}
             </CardContent>
           </Card>
         </div>
@@ -2693,6 +2869,7 @@ export function SellWizard({
                       (v) => v.approvalStatus === "approved"
                     )}
                     expiresAt={activeDetail.draft.expiresAt}
+                    interiorColor={interiorColor}
                   />
                   </div>
                 )}
@@ -2701,6 +2878,41 @@ export function SellWizard({
           )}
         </div>
       ) : null}
+
+      <Dialog
+        open={Boolean(draftToDelete)}
+        onClose={() => {
+          if (busyAction !== "delete-draft") setDraftToDelete(null);
+        }}
+        title="Apagar rascunho?"
+        description={
+          draftToDelete
+            ? `Tem certeza que deseja apagar "${draftToDelete.title}"? As fotos e jobs do rascunho serão removidos, e o veículo físico também será excluído caso não possua outro anúncio ou vínculo.`
+            : undefined
+        }
+      >
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busyAction === "delete-draft"}
+            onClick={() => setDraftToDelete(null)}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            loading={busyAction === "delete-draft"}
+            onClick={() => void handleConfirmDeleteDraft()}
+            data-testid="sell-confirm-delete-draft-btn"
+          >
+            Confirmar exclusão
+          </Button>
+        </div>
+      </Dialog>
     </div>
   );
 }
