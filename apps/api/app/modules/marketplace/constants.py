@@ -39,6 +39,33 @@ LISTING_PACKAGES: tuple[dict[str, str | int | bool], ...] = (
         "duration_days": 30,
         "is_sandbox": True,
     },
+    {
+        "id": "pkg-private-single-30d",
+        "code": "private_single_30d",
+        "seller_scope": "private_seller",
+        "name_pt": "Anúncio Único — 1 mês (30 dias)",
+        "name_es": "Anuncio Único — 1 mes (30 días)",
+        "duration_days": 30,
+        "is_sandbox": True,
+    },
+    {
+        "id": "pkg-private-single-60d",
+        "code": "private_single_60d",
+        "seller_scope": "private_seller",
+        "name_pt": "Anúncio — 2 meses (60 dias)",
+        "name_es": "Anuncio — 2 meses (60 días)",
+        "duration_days": 60,
+        "is_sandbox": True,
+    },
+    {
+        "id": "pkg-private-until-sold",
+        "code": "private_until_sold",
+        "seller_scope": "private_seller",
+        "name_pt": "Anúncio Até Vender (renovação gratuita a cada 30d)",
+        "name_es": "Anuncio Hasta Vender (renovación gratuita cada 30d)",
+        "duration_days": 365,
+        "is_sandbox": True,
+    },
 )
 
 SANDBOX_PRICING_NOTICE = (

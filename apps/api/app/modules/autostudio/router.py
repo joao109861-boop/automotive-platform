@@ -28,6 +28,7 @@ from app.modules.autostudio.schemas import (
     DraftDetailRead,
     DraftSummaryRead,
     DraftUpdateRequest,
+    ExpiredDraftCleanupRead,
     JobQuoteRead,
     JobQuoteRequest,
     MediaApprovalRequest,
@@ -149,6 +150,21 @@ def list_autostudio_drafts(
 ) -> list[DraftSummaryRead]:
     with get_db_connection(settings) as conn:
         return AutoStudioRepository(conn).list_drafts(user.user_id)
+
+
+@router.post("/autostudio/drafts/cleanup-expired", response_model=ExpiredDraftCleanupRead)
+def cleanup_expired_autostudio_drafts(
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> ExpiredDraftCleanupRead:
+    with get_db_connection(settings) as conn:
+        purged_drafts, purged_vehicles = AutoStudioRepository(conn).purge_expired_drafts(
+            owner_user_id=user.user_id
+        )
+        return ExpiredDraftCleanupRead(
+            purgedDrafts=purged_drafts,
+            purgedVehicles=purged_vehicles,
+        )
 
 
 @router.get("/autostudio/drafts/{draft_id}", response_model=DraftDetailRead)

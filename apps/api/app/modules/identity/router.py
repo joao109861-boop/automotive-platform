@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_connection
@@ -14,6 +14,13 @@ from app.modules.identity.repository import (
     ResourceNotFoundError,
 )
 from app.modules.identity.schemas import (
+    AdminPinSetupRequest,
+    AdminPinVerifyRequest,
+    AdminSecurityStatusRead,
+    AdminUserPlanAssignRequest,
+    AdminUserProfileUpdateRequest,
+    AdminUserSummaryRead,
+    AdminUserSuspendRequest,
     AreaSummaryResponse,
     BranchCreateRequest,
     BranchRead,
@@ -239,5 +246,128 @@ def admin_verify_organization(
         repo = IdentityRepository(conn)
         try:
             return repo.verify_organization_admin(user.user_id, org_id, payload)
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.get("/admin/security/status", response_model=AdminSecurityStatusRead)
+def admin_security_status(
+    user: ActiveUserDep, settings: SettingsDep
+) -> AdminSecurityStatusRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return IdentityRepository(conn).get_admin_security_status(user.user_id)
+        except PermissionDeniedError as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.post("/admin/security/pin/setup", response_model=AdminSecurityStatusRead)
+def admin_setup_pin(
+    payload: AdminPinSetupRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> AdminSecurityStatusRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return IdentityRepository(conn).setup_admin_pin(user.user_id, payload)
+        except (PermissionDeniedError, BusinessRuleError) as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.post("/admin/security/verify-pin", response_model=AdminSecurityStatusRead)
+def admin_verify_pin(
+    payload: AdminPinVerifyRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> AdminSecurityStatusRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return IdentityRepository(conn).verify_admin_pin(user.user_id, payload.pin)
+        except (PermissionDeniedError, BusinessRuleError) as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.post("/admin/security/verify-passkey", response_model=AdminSecurityStatusRead)
+def admin_verify_passkey(
+    user: ActiveUserDep, settings: SettingsDep
+) -> AdminSecurityStatusRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return IdentityRepository(conn).mark_admin_passkey_elevated(user.user_id)
+        except (PermissionDeniedError, BusinessRuleError) as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.post("/admin/security/lock", response_model=AdminSecurityStatusRead)
+def admin_lock_session(
+    user: ActiveUserDep, settings: SettingsDep
+) -> AdminSecurityStatusRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return IdentityRepository(conn).lock_admin_session(user.user_id)
+        except PermissionDeniedError as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.get("/admin/users", response_model=list[AdminUserSummaryRead])
+def admin_list_users(
+    user: ActiveUserDep,
+    settings: SettingsDep,
+    q: Annotated[str | None, Query()] = None,
+    profile_type: Annotated[str | None, Query(alias="profileType")] = None,
+) -> list[AdminUserSummaryRead]:
+    with get_db_connection(settings) as conn:
+        try:
+            return IdentityRepository(conn).admin_list_users(
+                user.user_id, q=q, profile_type=profile_type
+            )
+        except PermissionDeniedError as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.patch("/admin/users/{target_user_id}/profiles", response_model=AdminUserSummaryRead)
+def admin_update_user_profile(
+    target_user_id: str,
+    payload: AdminUserProfileUpdateRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> AdminUserSummaryRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return IdentityRepository(conn).admin_update_user_profile(
+                user.user_id, target_user_id, payload
+            )
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.post("/admin/users/{target_user_id}/suspend", response_model=AdminUserSummaryRead)
+def admin_suspend_user(
+    target_user_id: str,
+    payload: AdminUserSuspendRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> AdminUserSummaryRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return IdentityRepository(conn).admin_set_user_suspended(
+                user.user_id, target_user_id, payload
+            )
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.post("/admin/users/{target_user_id}/plan", response_model=AdminUserSummaryRead)
+def admin_assign_user_plan(
+    target_user_id: str,
+    payload: AdminUserPlanAssignRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> AdminUserSummaryRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return IdentityRepository(conn).admin_assign_user_plan(
+                user.user_id, target_user_id, payload
+            )
         except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
             raise _handle_domain_error(exc) from exc

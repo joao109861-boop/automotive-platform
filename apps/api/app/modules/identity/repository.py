@@ -1,13 +1,23 @@
 """Repositório parametrizado para identidade, perfis, organizações, RBAC e auditoria."""
 
+import hashlib
+import hmac
 import json
 import re
-from datetime import UTC, datetime
+import secrets
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
 from app.core.database import run_with_lock_retry
 from app.modules.identity.schemas import (
+    AdminPinSetupRequest,
+    AdminSecurityStatusRead,
+    AdminUserPlanAssignRequest,
+    AdminUserProfileItemRead,
+    AdminUserProfileUpdateRequest,
+    AdminUserSummaryRead,
+    AdminUserSuspendRequest,
     AreaSummaryResponse,
     BranchCreateRequest,
     BranchRead,
@@ -925,3 +935,551 @@ class IdentityRepository:
             (org_id,),
         ).fetchone()
         return self._row_to_org(updated_row)
+
+    @staticmethod
+    def _hash_pin(pin: str) -> str:
+        salt = secrets.token_hex(16)
+        digest = hashlib.pbkdf2_hmac(
+            "sha256", pin.encode("utf-8"), salt.encode("utf-8"), 120_000
+        ).hex()
+        return f"{salt}${digest}"
+
+    @staticmethod
+    def _verify_pin_hash(pin: str, stored: str) -> bool:
+        if "$" not in stored:
+            return False
+        salt, expected_hex = stored.split("$", 1)
+        computed_hex = hashlib.pbkdf2_hmac(
+            "sha256", pin.encode("utf-8"), salt.encode("utf-8"), 120_000
+        ).hex()
+        return hmac.compare_digest(computed_hex, expected_hex)
+
+    def get_admin_security_status(self, user_id: str) -> AdminSecurityStatusRead:
+        self._require_admin(user_id)
+        now_dt = datetime.now(UTC)
+        now_iso = now_dt.isoformat().replace("+00:00", "Z")
+        row = self.conn.execute(
+            """
+            SELECT pin_hash, failed_attempts, locked_until, elevated_until, last_method
+            FROM admin_security_settings
+            WHERE user_id = ?
+            """,
+            (user_id,),
+        ).fetchone()
+        pk_row = self.conn.execute(
+            "SELECT COUNT(*) FROM passkey WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+        has_passkey = bool(pk_row and int(pk_row[0]) > 0)
+
+        if row is None:
+            return AdminSecurityStatusRead(
+                hasPin=False,
+                hasPasskey=has_passkey,
+                isElevated=False,
+                elevatedUntil=None,
+                failedAttempts=0,
+                lockedUntil=None,
+                lastMethod=None,
+            )
+
+        pin_hash = str(row[0]) if row[0] else None
+        failed_attempts = int(row[1] or 0)
+        locked_until = str(row[2]) if row[2] else None
+        elevated_until = str(row[3]) if row[3] else None
+        last_method = str(row[4]) if row[4] else None
+
+        is_locked = bool(locked_until and locked_until > now_iso)
+        is_elevated = bool(elevated_until and elevated_until > now_iso and not is_locked)
+
+        return AdminSecurityStatusRead(
+            hasPin=bool(pin_hash),
+            hasPasskey=has_passkey,
+            isElevated=is_elevated,
+            elevatedUntil=elevated_until if is_elevated else None,
+            failedAttempts=failed_attempts,
+            lockedUntil=locked_until if is_locked else None,
+            lastMethod=last_method,
+        )
+
+    def setup_admin_pin(
+        self, user_id: str, payload: AdminPinSetupRequest
+    ) -> AdminSecurityStatusRead:
+        self._require_admin(user_id)
+        now_dt = datetime.now(UTC)
+        now_iso = now_dt.isoformat().replace("+00:00", "Z")
+        elevated_iso = (now_dt + timedelta(minutes=30)).isoformat().replace("+00:00", "Z")
+
+        row = self.conn.execute(
+            "SELECT pin_hash, elevated_until FROM admin_security_settings WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+        existing_hash = str(row[0]) if row and row[0] else None
+        currently_elevated = bool(row and row[1] and str(row[1]) > now_iso)
+
+        if existing_hash and not currently_elevated:
+            if not payload.current_pin or not self._verify_pin_hash(
+                payload.current_pin, existing_hash
+            ):
+                raise BusinessRuleError("PIN atual inválido ou ausente.")
+
+        new_hash = self._hash_pin(payload.pin)
+
+        def _upsert() -> None:
+            if row is not None:
+                self.conn.execute(
+                    """
+                    UPDATE admin_security_settings
+                    SET pin_hash = ?, failed_attempts = 0, locked_until = NULL,
+                        elevated_until = ?, last_method = 'pin', updated_at = ?
+                    WHERE user_id = ?
+                    """,
+                    (new_hash, elevated_iso, now_iso, user_id),
+                )
+            else:
+                self.conn.execute(
+                    """
+                    INSERT INTO admin_security_settings (
+                        user_id, pin_hash, failed_attempts, locked_until,
+                        elevated_until, last_method, updated_at
+                    )
+                    VALUES (?, ?, 0, NULL, ?, 'pin', ?)
+                    """,
+                    (user_id, new_hash, elevated_iso, now_iso),
+                )
+            self.conn.commit()
+
+        run_with_lock_retry(_upsert)
+        self.record_audit_log(
+            actor_user_id=user_id,
+            organization_id=None,
+            action="admin.pin_configured",
+            resource_type="admin_security_settings",
+            resource_id=user_id,
+            metadata={"rotated": bool(existing_hash)},
+        )
+        return self.get_admin_security_status(user_id)
+
+    def verify_admin_pin(self, user_id: str, pin: str) -> AdminSecurityStatusRead:
+        self._require_admin(user_id)
+        now_dt = datetime.now(UTC)
+        now_iso = now_dt.isoformat().replace("+00:00", "Z")
+
+        row = self.conn.execute(
+            """
+            SELECT pin_hash, failed_attempts, locked_until
+            FROM admin_security_settings
+            WHERE user_id = ?
+            """,
+            (user_id,),
+        ).fetchone()
+        if row is None or not row[0]:
+            raise BusinessRuleError("PIN de administrador ainda não foi configurado.")
+
+        pin_hash = str(row[0])
+        failed_attempts = int(row[1] or 0)
+        locked_until = str(row[2]) if row[2] else None
+        if locked_until and locked_until > now_iso:
+            raise BusinessRuleError(
+                "Acesso admin temporariamente bloqueado por tentativas inválidas. "
+                "Aguarde 15 minutos ou use Reconhecimento Facial (Passkey)."
+            )
+
+        if not self._verify_pin_hash(pin, pin_hash):
+            next_attempts = failed_attempts + 1
+            next_locked = (
+                (now_dt + timedelta(minutes=15)).isoformat().replace("+00:00", "Z")
+                if next_attempts >= 5
+                else None
+            )
+
+            def _record_fail() -> None:
+                self.conn.execute(
+                    """
+                    UPDATE admin_security_settings
+                    SET failed_attempts = ?, locked_until = ?, elevated_until = NULL,
+                        updated_at = ?
+                    WHERE user_id = ?
+                    """,
+                    (next_attempts, next_locked, now_iso, user_id),
+                )
+                self.conn.commit()
+
+            run_with_lock_retry(_record_fail)
+            self.record_audit_log(
+                actor_user_id=user_id,
+                organization_id=None,
+                action="admin.stepup_pin_failed",
+                resource_type="admin_security_settings",
+                resource_id=user_id,
+                metadata={"failed_attempts": next_attempts, "locked": bool(next_locked)},
+            )
+            if next_locked:
+                raise BusinessRuleError(
+                    "PIN incorreto 5 vezes seguidas. Bloqueado por 15 minutos."
+                )
+            remaining = 5 - next_attempts
+            raise BusinessRuleError(
+                f"PIN incorreto. Restam {remaining} tentativa(s) antes do bloqueio."
+            )
+
+        elevated_iso = (now_dt + timedelta(minutes=30)).isoformat().replace("+00:00", "Z")
+
+        def _grant() -> None:
+            self.conn.execute(
+                """
+                UPDATE admin_security_settings
+                SET failed_attempts = 0, locked_until = NULL, elevated_until = ?,
+                    last_method = 'pin', updated_at = ?
+                WHERE user_id = ?
+                """,
+                (elevated_iso, now_iso, user_id),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_grant)
+        self.record_audit_log(
+            actor_user_id=user_id,
+            organization_id=None,
+            action="admin.stepup_pin_verified",
+            resource_type="admin_security_settings",
+            resource_id=user_id,
+            metadata={"elevated_until": elevated_iso},
+        )
+        return self.get_admin_security_status(user_id)
+
+    def mark_admin_passkey_elevated(self, user_id: str) -> AdminSecurityStatusRead:
+        self._require_admin(user_id)
+        pk_row = self.conn.execute(
+            "SELECT COUNT(*) FROM passkey WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+        if not pk_row or int(pk_row[0]) == 0:
+            raise BusinessRuleError(
+                "Nenhuma Passkey / Reconhecimento Facial vinculado a esta conta admin."
+            )
+
+        now_dt = datetime.now(UTC)
+        now_iso = now_dt.isoformat().replace("+00:00", "Z")
+        elevated_iso = (now_dt + timedelta(minutes=30)).isoformat().replace("+00:00", "Z")
+        existing = self.conn.execute(
+            "SELECT user_id FROM admin_security_settings WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+
+        def _upsert() -> None:
+            if existing is not None:
+                self.conn.execute(
+                    """
+                    UPDATE admin_security_settings
+                    SET failed_attempts = 0, locked_until = NULL, elevated_until = ?,
+                        last_method = 'passkey', updated_at = ?
+                    WHERE user_id = ?
+                    """,
+                    (elevated_iso, now_iso, user_id),
+                )
+            else:
+                self.conn.execute(
+                    """
+                    INSERT INTO admin_security_settings (
+                        user_id, pin_hash, failed_attempts, locked_until,
+                        elevated_until, last_method, updated_at
+                    )
+                    VALUES (?, NULL, 0, NULL, ?, 'passkey', ?)
+                    """,
+                    (user_id, elevated_iso, now_iso),
+                )
+            self.conn.commit()
+
+        run_with_lock_retry(_upsert)
+        self.record_audit_log(
+            actor_user_id=user_id,
+            organization_id=None,
+            action="admin.stepup_passkey_verified",
+            resource_type="admin_security_settings",
+            resource_id=user_id,
+            metadata={"elevated_until": elevated_iso},
+        )
+        return self.get_admin_security_status(user_id)
+
+    def lock_admin_session(self, user_id: str) -> AdminSecurityStatusRead:
+        self._require_admin(user_id)
+        now_iso = _utc_now()
+
+        def _lock() -> None:
+            self.conn.execute(
+                """
+                UPDATE admin_security_settings
+                SET elevated_until = NULL, updated_at = ?
+                WHERE user_id = ?
+                """,
+                (now_iso, user_id),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_lock)
+        return self.get_admin_security_status(user_id)
+
+    def _build_admin_user_summary(self, user_row: Any) -> AdminUserSummaryRead:
+        uid = str(user_row[0])
+        prof_rows = self.conn.execute(
+            """
+            SELECT profile_type, status, country_code, created_at
+            FROM profiles
+            WHERE user_id = ?
+            ORDER BY created_at ASC
+            """,
+            (uid,),
+        ).fetchall()
+        profiles_list = [
+            AdminUserProfileItemRead(
+                profileType=str(p[0]),
+                status=str(p[1]),
+                countryCode=str(p[2]),
+                createdAt=str(p[3]),
+            )
+            for p in prof_rows
+        ]
+        now_iso = _utc_now()
+        sub_row = self.conn.execute(
+            """
+            SELECT plan_code FROM subscriptions
+            WHERE user_id = ? AND status = 'active' AND expires_at > ?
+            ORDER BY created_at DESC LIMIT 1
+            """,
+            (uid, now_iso),
+        ).fetchone()
+        pk_row = self.conn.execute(
+            "SELECT COUNT(*) FROM passkey WHERE user_id = ?",
+            (uid,),
+        ).fetchone()
+        non_admin_profiles = [p for p in profiles_list if p.profile_type != "admin"]
+        is_suspended = bool(non_admin_profiles) and all(
+            p.status == "suspended" for p in non_admin_profiles
+        )
+        raw_created = user_row[4]
+        if isinstance(raw_created, (int, float)):
+            created_iso = (
+                datetime.fromtimestamp(raw_created / 1000, tz=UTC)
+                .isoformat()
+                .replace("+00:00", "Z")
+            )
+        else:
+            created_iso = str(raw_created)
+
+        return AdminUserSummaryRead(
+            id=uid,
+            name=str(user_row[1]),
+            email=str(user_row[2]),
+            emailVerified=bool(user_row[3]),
+            createdAt=created_iso,
+            profiles=profiles_list,
+            activePlanCode=str(sub_row[0]) if sub_row else None,
+            passkeyCount=int(pk_row[0]) if pk_row else 0,
+            isSuspended=is_suspended,
+        )
+
+    def admin_list_users(
+        self,
+        admin_user_id: str,
+        *,
+        q: str | None = None,
+        profile_type: str | None = None,
+    ) -> list[AdminUserSummaryRead]:
+        self._require_admin(admin_user_id)
+        conditions: list[str] = []
+        params: list[Any] = []
+        if q and q.strip():
+            like = f"%{q.strip()}%"
+            conditions.append("(LOWER(u.name) LIKE LOWER(?) OR LOWER(u.email) LIKE LOWER(?))")
+            params.extend([like, like])
+        if profile_type and profile_type.strip():
+            conditions.append(
+                "EXISTS (SELECT 1 FROM profiles p WHERE p.user_id = u.id AND p.profile_type = ?)"
+            )
+            params.append(profile_type.strip())
+
+        where_sql = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        rows = self.conn.execute(
+            f"""
+            SELECT u.id, u.name, u.email, u.email_verified, u.created_at
+            FROM user u
+            {where_sql}
+            ORDER BY u.created_at DESC
+            LIMIT 200
+            """,
+            tuple(params),
+        ).fetchall()
+        return [self._build_admin_user_summary(r) for r in rows]
+
+    def _get_admin_user_or_404(self, target_user_id: str) -> Any:
+        row = self.conn.execute(
+            "SELECT id, name, email, email_verified, created_at FROM user WHERE id = ?",
+            (target_user_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("User not found")
+        return row
+
+    def admin_update_user_profile(
+        self,
+        admin_user_id: str,
+        target_user_id: str,
+        payload: AdminUserProfileUpdateRequest,
+    ) -> AdminUserSummaryRead:
+        self._require_admin(admin_user_id)
+        target_row = self._get_admin_user_or_404(target_user_id)
+        if (
+            target_user_id == admin_user_id
+            and payload.profile_type == "admin"
+            and payload.status != "active"
+        ):
+            raise BusinessRuleError("Admin não pode revogar ou suspender o próprio perfil admin.")
+
+        now_iso = _utc_now()
+        existing = self.conn.execute(
+            "SELECT id FROM profiles WHERE user_id = ? AND profile_type = ?",
+            (target_user_id, payload.profile_type),
+        ).fetchone()
+
+        def _upsert() -> None:
+            if existing is not None:
+                self.conn.execute(
+                    "UPDATE profiles SET status = ?, updated_at = ? WHERE id = ?",
+                    (payload.status, now_iso, str(existing[0])),
+                )
+            else:
+                self.conn.execute(
+                    """
+                    INSERT INTO profiles (
+                        id, user_id, profile_type, status, display_name,
+                        country_code, preferred_locale, created_at, updated_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, 'BR', 'pt-BR', ?, ?)
+                    """,
+                    (
+                        str(uuid4()),
+                        target_user_id,
+                        payload.profile_type,
+                        payload.status,
+                        str(target_row[1]),
+                        now_iso,
+                        now_iso,
+                    ),
+                )
+            self.conn.commit()
+
+        run_with_lock_retry(_upsert)
+        self.record_audit_log(
+            actor_user_id=admin_user_id,
+            organization_id=None,
+            action="admin.user_profile_updated",
+            resource_type="user",
+            resource_id=target_user_id,
+            metadata={"profile_type": payload.profile_type, "status": payload.status},
+        )
+        return self._build_admin_user_summary(target_row)
+
+    def admin_set_user_suspended(
+        self,
+        admin_user_id: str,
+        target_user_id: str,
+        payload: AdminUserSuspendRequest,
+    ) -> AdminUserSummaryRead:
+        self._require_admin(admin_user_id)
+        target_row = self._get_admin_user_or_404(target_user_id)
+        if target_user_id == admin_user_id and payload.suspended:
+            raise BusinessRuleError("Admin não pode suspender a própria conta.")
+
+        now_iso = _utc_now()
+        next_status = "suspended" if payload.suspended else "active"
+
+        def _apply() -> None:
+            self.conn.execute(
+                """
+                UPDATE profiles
+                SET status = ?, updated_at = ?
+                WHERE user_id = ? AND profile_type != 'admin'
+                """,
+                (next_status, now_iso, target_user_id),
+            )
+            if payload.suspended:
+                self.conn.execute(
+                    "DELETE FROM session WHERE user_id = ?",
+                    (target_user_id,),
+                )
+            self.conn.commit()
+
+        run_with_lock_retry(_apply)
+        self.record_audit_log(
+            actor_user_id=admin_user_id,
+            organization_id=None,
+            action="admin.user_suspension_changed",
+            resource_type="user",
+            resource_id=target_user_id,
+            metadata={"suspended": payload.suspended, "reason": payload.reason},
+        )
+        return self._build_admin_user_summary(target_row)
+
+    def admin_assign_user_plan(
+        self,
+        admin_user_id: str,
+        target_user_id: str,
+        payload: AdminUserPlanAssignRequest,
+    ) -> AdminUserSummaryRead:
+        self._require_admin(admin_user_id)
+        target_row = self._get_admin_user_or_404(target_user_id)
+        plan_row = self.conn.execute(
+            "SELECT code, billing_cycle FROM plans WHERE code = ?",
+            (payload.plan_code,),
+        ).fetchone()
+        if plan_row is None:
+            raise ResourceNotFoundError(f"Plano '{payload.plan_code}' não encontrado.")
+
+        now_dt = datetime.now(UTC)
+        now_iso = now_dt.isoformat().replace("+00:00", "Z")
+        expires_iso = (
+            (now_dt + timedelta(days=payload.duration_days)).isoformat().replace("+00:00", "Z")
+        )
+        sub_id = str(uuid4())
+
+        def _assign() -> None:
+            self.conn.execute(
+                """
+                UPDATE subscriptions
+                SET status = 'cancelled', updated_at = ?
+                WHERE user_id = ? AND status = 'active'
+                """,
+                (now_iso, target_user_id),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO subscriptions (
+                    id, user_id, organization_id, plan_code, status,
+                    starts_at, expires_at, grace_until, auto_renew,
+                    is_sandbox, created_at, updated_at
+                )
+                VALUES (?, ?, NULL, ?, 'active', ?, ?, NULL, 0, 1, ?, ?)
+                """,
+                (
+                    sub_id,
+                    target_user_id,
+                    payload.plan_code,
+                    now_iso,
+                    expires_iso,
+                    now_iso,
+                    now_iso,
+                ),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_assign)
+        self.record_audit_log(
+            actor_user_id=admin_user_id,
+            organization_id=None,
+            action="admin.user_plan_assigned",
+            resource_type="user",
+            resource_id=target_user_id,
+            metadata={"plan_code": payload.plan_code, "duration_days": payload.duration_days},
+        )
+        return self._build_admin_user_summary(target_row)
