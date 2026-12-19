@@ -27,15 +27,27 @@ export async function callFastApiAuthenticated<T>(
     token: string;
   }
 ): Promise<{ status: number; data: T | null; error: unknown }> {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    method: options.method ?? "GET",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${options.token}`
-    },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    cache: "no-store"
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
+      method: options.method ?? "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${options.token}`
+      },
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      cache: "no-store"
+    });
+  } catch {
+    return {
+      status: 503,
+      data: null,
+      error: {
+        code: "api_unreachable",
+        message: "API temporariamente indisponível"
+      }
+    };
+  }
 
   const text = await response.text();
   let parsed: unknown = null;
