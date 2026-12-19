@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  ArrowLeftRight,
   Calculator,
   Handshake,
+  Heart,
   Lock,
   MapPin,
-  PhoneCall,
   Repeat,
   Share2,
   ShieldCheck,
@@ -17,6 +18,12 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { CurrencyCode, SupportedLocale } from "@automotive-platform/types";
+import { useCompare } from "@/components/compare-context";
+import { useFavorites } from "@/components/favorites-context";
+import {
+  WhatsAppContactButton,
+  WhatsAppIcon
+} from "@/components/marketplace/listing-quick-actions";
 import type { MarketplaceListingSummary } from "@/components/marketplace/marketplace-explorer";
 import type { TradeInItem } from "@/components/portal/account-hub";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
@@ -113,6 +120,10 @@ export function ListingDetailView({
   const tCad = useTranslations("cadastros");
   const locale = useLocale() as SupportedLocale;
   const s = detail.summary;
+  const { isInCompare, toggleCompareItem } = useCompare();
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const isCompared = isInCompare("listing", s.id);
+  const isFav = isFavorite(s.id);
   const [anonSessionId] = useState<string>(() => {
     if (typeof window === "undefined") return "ssr-session";
     const key = "autofacil_qr_sess";
@@ -396,6 +407,17 @@ export function ListingDetailView({
           ) : null}
           <Button
             type="button"
+            variant={isFav ? "primary" : "outline"}
+            size="sm"
+            onClick={() => void toggleFavorite(s.id)}
+            data-testid="detail-favorite-btn"
+            aria-label={isFav ? "Remover dos favoritos" : "Favoritar anúncio"}
+          >
+            <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+            {isFav ? "Favoritado" : "Favoritar"}
+          </Button>
+          <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={() => void handlePublicShare()}
@@ -404,13 +426,23 @@ export function ListingDetailView({
             <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
             {shareFeedback ?? "Compartilhar"}
           </Button>
-          <Link
-            href={`/compare?listing=${encodeURIComponent(s.id)}&config=cfg-gwm-haval-h6-br-2024-phev34`}
+          <Button
+            type="button"
+            variant={isCompared ? "primary" : "secondary"}
+            size="sm"
+            onClick={() =>
+              toggleCompareItem({
+                itemType: "listing",
+                itemId: s.id,
+                title: s.title,
+                subtitle: String(s.modelYear)
+              })
+            }
             data-testid="detail-compare-btn"
-            className="rounded-lg border border-[#363B42] bg-[#282C31] px-3 py-1.5 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF6B00]"
           >
-            Comparar com Catálogo
-          </Link>
+            <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+            {isCompared ? "Na comparação" : "Comparar"}
+          </Button>
         </div>
       </div>
 
@@ -657,6 +689,14 @@ export function ListingDetailView({
                     Ações exclusivas para cadastrados
                   </p>
                   <p className="text-[#969DA6]">{tCad("guestListingNotice")}</p>
+                  <WhatsAppContactButton
+                    listingId={s.id}
+                    listingTitle={s.title}
+                    isAuthenticated={false}
+                    className="w-full"
+                    source={entrySource || "listing_detail"}
+                    testId="whatsapp-guest-cta"
+                  />
                   <div className="flex flex-wrap gap-2">
                     <Link
                       href={`/auth/login?next=${encodeURIComponent(`/marketplace/${s.id}`)}`}
@@ -687,7 +727,7 @@ export function ListingDetailView({
 
                   <div className="space-y-2.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3">
                     <p className="flex items-center gap-1.5 font-semibold text-[#F4F5F7]">
-                      <PhoneCall className="h-3.5 w-3.5 text-[#FF9140]" aria-hidden="true" />
+                      <WhatsAppIcon className="h-4 w-4 text-[#FF6B00]" />
                       Falar com Vendedor via WhatsApp
                     </p>
                     {s.responsibleSeller ? (
@@ -701,18 +741,16 @@ export function ListingDetailView({
                       Comunicação externa exclusivamente via WhatsApp (sem chat interno). O clique
                       registra apenas intenção de contato.
                     </p>
-                    <Button
+                    <button
                       type="button"
-                      variant="primary"
-                      size="sm"
-                      className="w-full"
-                      loading={commBusy === "wa"}
+                      disabled={commBusy === "wa"}
                       onClick={() => void handleWhatsAppClick()}
                       data-testid="whatsapp-click-btn"
+                      className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#FF6B00]/50 bg-transparent px-3.5 text-xs font-semibold text-[#FF6B00] transition-colors hover:border-[#FF6B00] hover:bg-[#FF6B00]/10 hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] disabled:opacity-50"
                     >
-                      <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-                      Falar com vendedor (WhatsApp)
-                    </Button>
+                      <WhatsAppIcon className="h-4 w-4" />
+                      {commBusy === "wa" ? "Conectando..." : "Falar com vendedor (WhatsApp)"}
+                    </button>
                     {whatsappUrl ? (
                       <div className="space-y-2 border-t border-[#363B42] pt-2">
                         {whatsappRecipientInfo ? (

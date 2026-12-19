@@ -8,6 +8,12 @@ import { ArrowLeftRight, Heart, MapPin, Mic, Search, ShieldCheck, Sparkles, Tag 
 import { useState, type FormEvent } from "react";
 import type { SupportedLocale } from "@automotive-platform/types";
 import { formatMinorCurrency } from "@/lib/format";
+import { useCompare } from "@/components/compare-context";
+import { useFavorites } from "@/components/favorites-context";
+import {
+  ShareListingButton,
+  WhatsAppContactButton
+} from "@/components/marketplace/listing-quick-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -110,8 +116,23 @@ export function MarketplaceExplorer({
   const router = useRouter();
 
   const [listings, setListings] = useState<MarketplaceListingSummary[]>([...initialListings]);
-  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set(initialFavoriteIds));
-  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const {
+    favoriteIds: ctxFavoriteIds,
+    toggleFavorite: ctxToggleFavorite,
+    isAuthenticated: favAuth
+  } = useFavorites();
+  const {
+    items: compareItems,
+    maxItems: compareMaxItems,
+    limitReachedNotice,
+    clearLimitNotice,
+    isInCompare,
+    toggleCompareItem,
+    buildCompareHref
+  } = useCompare();
+  const [localFavFallback, setLocalFavFallback] = useState<Set<string>>(
+    new Set(initialFavoriteIds)
+  );
 
   const [naturalQuery, setNaturalQuery] = useState("");
   const [countryCode, setCountryCode] = useState("ALL");
@@ -224,51 +245,38 @@ export function MarketplaceExplorer({
 
   async function toggleFavorite(listingId: string) {
     if (!isAuthenticated) {
-      router.push("/auth/login");
+      router.push("/auth/login?next=/marketplace");
       return;
     }
-    const isFav = favoriteIds.has(listingId);
-    if (isFav) {
-      const res = await fetch(`/api/marketplace/favorites/${encodeURIComponent(listingId)}`, {
-        method: "DELETE"
-      });
-      if (res.ok) {
-        setFavoriteIds((prev) => {
-          const next = new Set(prev);
+    const ok = await ctxToggleFavorite(listingId);
+    if (ok) {
+      setLocalFavFallback((prev) => {
+        const next = new Set(prev);
+        if (next.has(listingId)) {
           next.delete(listingId);
-          return next;
-        });
-      }
-    } else {
-      const res = await fetch("/api/marketplace/favorites", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId })
+        } else {
+          next.add(listingId);
+        }
+        return next;
       });
-      if (res.ok) {
-        setFavoriteIds((prev) => new Set(prev).add(listingId));
-      }
     }
   }
 
-  function toggleCompare(listingId: string) {
-    setCompareIds((prev) =>
-      prev.includes(listingId)
-        ? prev.filter((id) => id !== listingId)
-        : prev.length < 4
-          ? [...prev, listingId]
-          : prev
-    );
+  function handleToggleCompare(item: MarketplaceListingSummary) {
+    toggleCompareItem({
+      itemType: "listing",
+      itemId: item.id,
+      title: item.title,
+      subtitle: `${item.modelYear}`
+    });
   }
 
   function handleOpenCompare() {
-    if (compareIds.length === 0) return;
-    const params = new URLSearchParams();
-    for (const id of compareIds) {
-      params.append("listing", id);
-    }
-    router.push(`/compare?${params.toString()}`);
+    if (compareItems.length === 0) return;
+    router.push(buildCompareHref());
   }
+
+  const effectiveFavoriteIds = favAuth ? new Set(ctxFavoriteIds) : localFavFallback;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 overflow-x-hidden px-4 py-8 sm:px-6">
@@ -424,13 +432,13 @@ export function MarketplaceExplorer({
         ) : null}
       </section>
 
-      {compareIds.length > 0 ? (
+      {compareItems.length > 0 ? (
         <div
           data-testid="marketplace-compare-bar"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FF6B00] bg-[#1C1F23] px-4 py-3 text-xs"
         >
           <span className="font-semibold text-[#F4F5F7]">
-            {compareIds.length} veículo(s) selecionado(s) para comparação
+            {compareItems.length}/{compareMaxItems} veículo(s) selecionado(s) para comparação
           </span>
           <Button
             type="button"
@@ -440,8 +448,38 @@ export function MarketplaceExplorer({
             data-testid="marketplace-open-compare-btn"
           >
             <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-            Abrir Comparador ({compareIds.length})
+            Abrir Comparador ({compareItems.length})
           </Button>
+        </div>
+      ) : null}
+
+      {limitReachedNotice ? (
+        <div
+          data-testid="marketplace-compare-limit-notice"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FF6B00]/50 bg-[#282C31] px-3 py-2 text-xs"
+        >
+          <span className="text-[#FF9140]">
+            {isAuthenticated
+              ? "Limite máximo de 6 veículos atingido na comparação."
+              : "Visitantes podem comparar até 2 veículos. Faça login para comparar até 6."}
+          </span>
+          <div className="flex items-center gap-3">
+            {!isAuthenticated ? (
+              <Link
+                href="/auth/login?next=/compare"
+                className="font-semibold text-[#FF9140] underline"
+              >
+                Entrar para comparar até 6 →
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              onClick={clearLimitNotice}
+              className="text-[#969DA6] hover:text-[#F4F5F7]"
+            >
+              Fechar
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -451,8 +489,8 @@ export function MarketplaceExplorer({
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {listings.map((item) => {
             const imgSrc = toPublicMediaSrc(item.coverImageUrl);
-            const isFav = favoriteIds.has(item.id);
-            const isSelectedCompare = compareIds.includes(item.id);
+            const isFav = effectiveFavoriteIds.has(item.id);
+            const isSelectedCompare = isInCompare("listing", item.id);
 
             return (
               <Card
@@ -522,20 +560,34 @@ export function MarketplaceExplorer({
                     ) : null}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 border-t border-[#363B42] pt-3">
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[#363B42] pt-3">
                     <Link
                       href={`/marketplace/${item.id}`}
                       data-testid={`view-listing-${item.id}`}
-                      className="inline-flex flex-1 items-center justify-center rounded-lg bg-[#FF6B00] px-3 py-2 text-xs font-semibold text-[#121416] hover:bg-[#FF9140]"
+                      className="inline-flex h-8 flex-1 items-center justify-center rounded-lg bg-[#FF6B00] px-3 text-xs font-semibold text-[#121416] hover:bg-[#FF9140]"
                     >
-                      Ver anúncio e TCO
+                      Ver anúncio
                     </Link>
+                    <WhatsAppContactButton
+                      listingId={item.id}
+                      listingTitle={item.title}
+                      isAuthenticated={isAuthenticated}
+                      compact
+                      source="marketplace_card"
+                    />
+                    <ShareListingButton
+                      listingId={item.id}
+                      listingTitle={item.title}
+                      compact
+                    />
                     <Button
                       type="button"
                       variant={isSelectedCompare ? "primary" : "secondary"}
                       size="sm"
-                      onClick={() => toggleCompare(item.id)}
+                      onClick={() => handleToggleCompare(item)}
                       data-testid={`toggle-compare-${item.id}`}
+                      aria-label={isSelectedCompare ? "Remover da comparação" : "Adicionar à comparação"}
+                      title={isSelectedCompare ? "Remover da comparação" : "Adicionar à comparação"}
                     >
                       <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
@@ -546,6 +598,7 @@ export function MarketplaceExplorer({
                       onClick={() => void toggleFavorite(item.id)}
                       data-testid={`toggle-favorite-${item.id}`}
                       aria-label="Favoritar anúncio"
+                      title={isFav ? "Remover dos favoritos" : "Favoritar anúncio"}
                     >
                       <Heart className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
