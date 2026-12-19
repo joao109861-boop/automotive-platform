@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Cpu, FileCheck2, Gauge, Search } from "lucide-react";
+import { ArrowLeftRight, Cpu, FileCheck2, Gauge, Search } from "lucide-react";
+import { useCompare } from "@/components/compare-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,6 +75,7 @@ export function CatalogExplorer({
 }) {
   const tCat = useTranslations("catalog");
   const tCommon = useTranslations("common");
+  const { isInCompare, toggleCompareItem } = useCompare();
 
   const [marketFilter, setMarketFilter] = useState("ALL");
   const [fuelFilter, setFuelFilter] = useState("ALL");
@@ -205,17 +207,45 @@ export function CatalogExplorer({
                   </div>
                 </div>
 
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="w-full"
-                  loading={loadingDetail}
-                  onClick={() => openDetail(cfg.id)}
-                  data-testid={`view-specs-${cfg.id}`}
-                  iconLeft={<FileCheck2 className="h-4 w-4" aria-hidden="true" />}
-                >
-                  {tCat("viewSpecsBtn")}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="flex-1"
+                    loading={loadingDetail}
+                    onClick={() => openDetail(cfg.id)}
+                    data-testid={`view-specs-${cfg.id}`}
+                    iconLeft={<FileCheck2 className="h-4 w-4" aria-hidden="true" />}
+                  >
+                    {tCat("viewSpecsBtn")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={isInCompare("catalog_configuration", cfg.id) ? "primary" : "secondary"}
+                    size="sm"
+                    onClick={() =>
+                      toggleCompareItem({
+                        itemType: "catalog_configuration",
+                        itemId: cfg.id,
+                        title: `${cfg.makeName} ${cfg.modelName} ${cfg.trimName}`,
+                        subtitle: `${cfg.marketCode} · ${cfg.modelYear}`
+                      })
+                    }
+                    data-testid={`catalog-compare-${cfg.id}`}
+                    aria-label={
+                      isInCompare("catalog_configuration", cfg.id)
+                        ? "Remover da comparação"
+                        : "Adicionar à comparação"
+                    }
+                    title={
+                      isInCompare("catalog_configuration", cfg.id)
+                        ? "Na comparação (clique para remover)"
+                        : "Adicionar à comparação"
+                    }
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -302,6 +332,28 @@ export function CatalogExplorer({
                   ))}
                 </tbody>
               </table>
+            </div>
+            <div className="flex justify-end border-t border-[#363B42] pt-3">
+              <Button
+                type="button"
+                variant={
+                  isInCompare("catalog_configuration", selectedDetail.id) ? "secondary" : "primary"
+                }
+                size="sm"
+                onClick={() =>
+                  toggleCompareItem({
+                    itemType: "catalog_configuration",
+                    itemId: selectedDetail.id,
+                    title: `${selectedDetail.makeName} ${selectedDetail.modelName} ${selectedDetail.trimName}`,
+                    subtitle: `${selectedDetail.marketCode} · ${selectedDetail.modelYear}`
+                  })
+                }
+                iconLeft={<ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                {isInCompare("catalog_configuration", selectedDetail.id)
+                  ? "Remover da comparação"
+                  : "Adicionar à comparação"}
+              </Button>
             </div>
           </div>
         ) : null}
