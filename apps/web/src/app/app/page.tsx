@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ApiUnavailableState } from "@/components/layout/api-unavailable-state";
 import {
   AccountHub,
   type IdentityMePayload,
@@ -31,8 +32,12 @@ export default async function AccountPortalPage() {
     })
   ]);
 
-  if (!identityRes.data) {
+  if (identityRes.status === 401) {
     redirect("/auth/login");
+  }
+
+  if (!identityRes.data) {
+    return <ApiUnavailableState status={identityRes.status} area="Minha Conta" />;
   }
 
   const isAdmin = identityRes.data.profiles.some(

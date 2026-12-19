@@ -19,6 +19,7 @@ import type {
   StoreBranchSettingsItem,
   StoreSellerItem
 } from "@/components/qr-sellers/types";
+import { ApiUnavailableState } from "@/components/layout/api-unavailable-state";
 import { SellWizard, type MyListingsPayload } from "@/components/sell/sell-wizard";
 import {
   callFastApiAuthenticated,
@@ -82,10 +83,13 @@ export default async function SellPage() {
   if (
     identityRes.status === 401 ||
     vehiclesRes.status === 401 ||
-    draftsRes.status === 401 ||
-    !identityRes.data
+    draftsRes.status === 401
   ) {
     redirect("/auth/login?next=/app/sell");
+  }
+
+  if (!identityRes.data) {
+    return <ApiUnavailableState status={identityRes.status} area="Publicar Veículo" />;
   }
 
   const drafts = draftsRes.data ?? [];
