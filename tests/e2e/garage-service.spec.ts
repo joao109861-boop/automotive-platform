@@ -34,6 +34,7 @@ test.describe("Etapa 08 — AutoPassport, Minha Garagem e AutoService E2E", () =
       .selectOption("cfg-toyota-corolla-br-2023-hybrid");
     await pageA.getByTestId("vehicle-id-type-select").selectOption("chassis_jdm");
     await pageA.getByTestId("vehicle-id-value-input").fill(`ZWE211-4${suffix}`);
+    await pageA.getByTestId("vehicle-odometer-input").fill("45000");
     await pageA.getByTestId("vehicle-submit-btn").click();
     const firstVehicleTestId = await pageA
       .locator('[data-testid^="vehicle-item-"]')

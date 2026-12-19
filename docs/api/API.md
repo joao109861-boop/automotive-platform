@@ -79,6 +79,25 @@ Todos os endpoints abaixo exigem `Authorization: Bearer <JWT>` validado via JWKS
 | `GET/POST /api/v1/parts/requests*`, `POST /api/v1/parts/quotes/{id}/select` | Bearer JWT + sessão | Solicitação autorizada única para todos compatíveis da região (com/sem catálogo), cotação e WhatsApp direto |
 | `POST /api/v1/parts/sales-reports`, `GET /api/v1/parts/dashboard` | Bearer JWT (`parts_supplier`) | Declaração de venda concluída e KPIs do fornecedor (leads, cotações, conversão e ticket médio) |
 
+## 6. Endpoints de QR Code, Compartilhamento, Equipe Comercial e Métricas
+
+| Método e Rota | Autenticação | Finalidade |
+|---|---|---|
+| `GET/POST /api/v1/organizations/{org_id}/sellers`, `PATCH .../sellers/{seller_id}` | Bearer JWT (`sellers.view`/`sellers.manage`) | CRUD comercial de vendedores separado de `user`, cota parametrizada no plano e ciclo hierárquico validado |
+| `POST /api/v1/organizations/{org_id}/sellers/{seller_id}/invite` | Bearer JWT (`sellers.manage`) | Convite/vinculação automática quando e-mail já existe em `user` + outbox sandbox |
+| `POST /api/v1/organizations/{org_id}/sellers/{seller_id}/transfer-vehicles` | Bearer JWT (`sellers.manage`) | Transferência individual ou em lote preservando `public_id` e gravando `seller_assignment_history` |
+| `GET /api/v1/organizations/{org_id}/sellers/{seller_id}/activity` | Bearer JWT (`sellers.view`) | Veículos vinculados e histórico de atribuições |
+| `PATCH /api/v1/organizations/{org_id}/commercial-settings` | Bearer JWT (`sellers.manage`) | WhatsApp geral da loja, vendedor padrão, logotipo e WhatsApp por filial |
+| `GET /api/v1/listings/public/{identifier}` | Pública | Resolve anúncio permanente por `public_id`/`id`/`slug`; trata `sold`/`reserved`/`paused`/`expired`/`removed` com semelhantes da loja sem expor telefone |
+| `GET /api/v1/listings/{id}/share-kit`, `POST .../share-links` | Bearer JWT | Kit permanente QR/URL e links rastreáveis por origem |
+| `PATCH /api/v1/listings/{id}/commercial` | Bearer JWT (`listings.publish`) | Atualiza preço, descrição, odômetro, vendedor ou status mantendo `public_id` e QR |
+| `POST /api/v1/listings/{id}/sheet-generated`, `POST /api/v1/organizations/{org_id}/listings/sheets-batch` | Bearer JWT | Dados para PDF individual/lote e marcador administrativo de geração (sem presumir instalação física) |
+| `POST /api/v1/listings/{id}/whatsapp-contact` | Bearer JWT (`401` visitante) | Resolve WhatsApp dinâmico (responsável → substituto → padrão loja → filial → loja → particular), alerta admin se indisponível e registra intenção (`whatsapp_click`) |
+| `GET/PUT /api/v1/admin/whatsapp-templates*` | Bearer JWT (`admin`) | Templates configuráveis multilíngues (`pt-BR`, `es-PY`) |
+| `POST /api/v1/qr-events/track`, `POST /api/v1/qr-leads/qualify` | Opcional / Bearer JWT | Rastreamento anti-bot + deduplicação 60s preservando `seller_id` histórico e qualificação explícita de leads |
+| `GET /api/v1/qr-metrics/listings/{id}`, `.../organizations/{org_id}/sellers`, `.../store` | Bearer JWT | 14 métricas por veículo, 11 por vendedor e 12 visões gerenciais da loja com disclaimer físico |
+| `POST /api/v1/qr-metrics/organizations/{org_id}/ai-opportunities/scan` | Bearer JWT + Entitlement Premium (`403` sem Premium) | Radar consultivo QR & Estoque idempotente por data com evidências e aprovação humana obrigatória |
+
 ## 6. Endpoints Next.js (App Router + BFF)
 
 - `GET /api/health`: diagnóstico agregado de Web, FastAPI, Drizzle/libSQL e Better Auth JWKS.

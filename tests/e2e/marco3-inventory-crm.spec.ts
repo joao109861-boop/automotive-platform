@@ -65,6 +65,7 @@ test.describe("Marco 3 — Estoque, Ciclos, Transferências Atômicas, Aging e C
     await page.goto("/app/vehicles", { waitUntil: "networkidle" });
     await page.getByTestId("vehicle-id-type-select").selectOption("chassis_non_standard");
     await page.getByTestId("vehicle-id-value-input").fill(`M3-CHASSI-${suffix}`);
+    await page.getByTestId("vehicle-odometer-input").fill("45000");
     await page.getByTestId("vehicle-submit-btn").click();
     await expect(page.locator("body")).toContainText(`****${suffix.slice(-3)}`);
 

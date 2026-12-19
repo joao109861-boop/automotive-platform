@@ -304,3 +304,129 @@ def test_session_revocation_rejects_jwt_after_logout(identity_harness) -> None:
     revoked_res = client.get("/api/v1/identity/me", headers=headers)
     assert revoked_res.status_code == 401
     assert revoked_res.json()["detail"]["code"] == "session_revoked"
+
+
+def test_admin_stepup_pin_lockout_and_user_management(identity_harness) -> None:
+    client, db_path, make_jwt = identity_harness
+    _seed_user_and_session(db_path, "admin-sec", "Admin", "admin.sec@example.com")
+    _seed_user_and_session(db_path, "regular-u", "Maria", "maria@example.com")
+
+    conn = libsql.connect(str(db_path))
+    try:
+        now_iso = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        conn.execute(
+            "INSERT INTO profiles (id, user_id, profile_type, status, display_name,"
+            " country_code, preferred_locale, created_at, updated_at)"
+            " VALUES ('prof-admin-sec', 'admin-sec', 'admin', 'active', 'Admin', 'BR', 'pt-BR',"
+            " ?, ?)",
+            (now_iso, now_iso),
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO plans (code, name, target_profile_type, billing_cycle,"
+            " amount_minor, currency_code, unlimited_listings, ai_credits_monthly_allowance,"
+            " pricing_status, is_sandbox, is_active, created_at)"
+            " VALUES ('dealer_pro_100', 'Loja Pro 100', 'dealer', 'monthly', 64900, 'BRL', 0,"
+            " 120, 'sandbox_pending_commercial_approval', 1, 1, ?)",
+            (now_iso,),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    headers_admin = {"Authorization": f"Bearer {make_jwt('admin-sec')}"}
+    headers_regular = {"Authorization": f"Bearer {make_jwt('regular-u')}"}
+
+    # Non-admin blocked (403)
+    assert client.get("/api/v1/admin/security/status", headers=headers_regular).status_code == 403
+    assert client.get("/api/v1/admin/users", headers=headers_regular).status_code == 403
+
+    # First access: no PIN yet, not elevated
+    st = client.get("/api/v1/admin/security/status", headers=headers_admin)
+    assert st.status_code == 200
+    assert st.json()["hasPin"] is False
+    assert st.json()["isElevated"] is False
+
+    # Configure 4-digit PIN -> elevated immediately
+    setup = client.post(
+        "/api/v1/admin/security/pin/setup", headers=headers_admin, json={"pin": "2468"}
+    )
+    assert setup.status_code == 200
+    assert setup.json()["hasPin"] is True
+    assert setup.json()["isElevated"] is True
+
+    # Lock session -> requires PIN again
+    locked = client.post("/api/v1/admin/security/lock", headers=headers_admin)
+    assert locked.status_code == 200
+    assert locked.json()["isElevated"] is False
+
+    # Unlock with correct PIN
+    ok_pin = client.post(
+        "/api/v1/admin/security/verify-pin", headers=headers_admin, json={"pin": "2468"}
+    )
+    assert ok_pin.status_code == 200
+    assert ok_pin.json()["isElevated"] is True
+
+    # Admin lists users, updates profile, assigns dealer_pro_100 plan, suspends and reactivates
+    users = client.get("/api/v1/admin/users", headers=headers_admin, params={"q": "maria"}).json()
+    assert len(users) == 1
+    assert users[0]["id"] == "regular-u"
+
+    prof_up = client.patch(
+        "/api/v1/admin/users/regular-u/profiles",
+        headers=headers_admin,
+        json={"profileType": "dealer", "status": "active"},
+    )
+    assert prof_up.status_code == 200
+    assert any(p["profileType"] == "dealer" for p in prof_up.json()["profiles"])
+
+    plan_up = client.post(
+        "/api/v1/admin/users/regular-u/plan",
+        headers=headers_admin,
+        json={"planCode": "dealer_pro_100", "durationDays": 30},
+    )
+    assert plan_up.status_code == 200
+    assert plan_up.json()["activePlanCode"] == "dealer_pro_100"
+
+    # Admin cannot self-suspend or self-revoke admin profile
+    assert (
+        client.post(
+            "/api/v1/admin/users/admin-sec/suspend",
+            headers=headers_admin,
+            json={"suspended": True},
+        ).status_code
+        == 422
+    )
+    assert (
+        client.patch(
+            "/api/v1/admin/users/admin-sec/profiles",
+            headers=headers_admin,
+            json={"profileType": "admin", "status": "revoked"},
+        ).status_code
+        == 422
+    )
+
+    susp = client.post(
+        "/api/v1/admin/users/regular-u/suspend",
+        headers=headers_admin,
+        json={"suspended": True, "reason": "Teste auditoria"},
+    )
+    assert susp.status_code == 200
+    assert susp.json()["isSuspended"] is True
+
+    react = client.post(
+        "/api/v1/admin/users/regular-u/suspend",
+        headers=headers_admin,
+        json={"suspended": False},
+    )
+    assert react.status_code == 200
+    assert react.json()["isSuspended"] is False
+
+    # 5 wrong PIN attempts lock out the PIN
+    for _ in range(5):
+        bad = client.post(
+            "/api/v1/admin/security/verify-pin", headers=headers_admin, json={"pin": "0000"}
+        )
+        assert bad.status_code == 422
+    after_lock = client.get("/api/v1/admin/security/status", headers=headers_admin).json()
+    assert after_lock["failedAttempts"] == 5
+    assert after_lock["lockedUntil"] is not None

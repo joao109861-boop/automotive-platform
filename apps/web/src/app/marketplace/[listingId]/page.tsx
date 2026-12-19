@@ -14,11 +14,14 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function MarketplaceListingPage({
-  params
+  params,
+  searchParams
 }: {
   params: Promise<{ listingId: string }>;
+  searchParams: Promise<{ src?: string; st?: string }>;
 }) {
   const { listingId } = await params;
+  const query = await searchParams;
   const [res, session] = await Promise.all([
     fetch(
       `${getApiBaseUrl()}/api/v1/marketplace/listings/${encodeURIComponent(listingId)}`,
@@ -59,6 +62,8 @@ export default async function MarketplaceListingPage({
       userVehicles={userVehicles}
       userTradeIns={userTradeIns}
       canSubmitFormalOffer={canSubmitFormalOffer}
+      entrySource={query.src ?? "direct"}
+      shareToken={query.st ?? null}
     />
   );
 }

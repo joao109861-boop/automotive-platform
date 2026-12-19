@@ -1,0 +1,16 @@
+import { type NextRequest, type NextResponse } from "next/server";
+import { proxyFastApiJson } from "@/lib/server-identity";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ listingId: string }> }
+): Promise<NextResponse> {
+  const { listingId } = await context.params;
+  return proxyFastApiJson(
+    request.headers,
+    `/api/v1/listings/${encodeURIComponent(listingId)}/share-kit`,
+    { method: "GET" }
+  );
+}

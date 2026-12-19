@@ -15,4 +15,7 @@ Seguimos estritamente a sequência definida na Seção 12 de [`docs/implementati
 11. **Etapa 11 — Inteligência Comercial**
 12. **Etapa 12 — Homologação, PWA e Vercel Staging**
 
+### Módulo Transversal Entregue — QR Code, Compartilhamento e Gestão de Vendedores (`feature/qr-code-sharing-sellers`)
+- Integrado transversalmente às etapas de Marketplace (06), Comercialização (07), Hierarquia/Planos (Marco 2), Estoque/CRM (Marco 3) e Radar/Agentes IA (Marco 4): geração automática de `public_id` e QR Code permanente, área de compartilhamento pós-publicação, estúdio de fichas PDF Modelos A/B/C/D e lote, Equipe Comercial (`/app/team` e `/app/organization`), WhatsApp dinâmico com fallback, tratamento de anúncios vendidos/indisponíveis em `/v/[publicId]`, métricas por veículo/vendedor/loja e agente IA Premium de oportunidades QR/estoque.
+
 **Fase 2 (F2)** e **Expansão Futura (FUT)** só podem ser iniciadas após aceite integral da Fase 1 e autorização específica.

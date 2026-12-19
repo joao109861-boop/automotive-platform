@@ -44,6 +44,19 @@ DEFAULT_AI_AGENTS: tuple[dict[str, str], ...] = (
             "Liste sinais consultivos para revisão humana sobre ofertas B2B compatíveis."
         ),
     },
+    {
+        "code": "commercial_qr_opportunities",
+        "name": "Analista de Conversão QR & Estoque",
+        "description": (
+            "Analisa acessos QR vs digitais, contatos WhatsApp, aging em pátio e "
+            "distribuição de vendedores com recomendações consultivas fundamentadas."
+        ),
+        "category": "stock",
+        "min_tier": "pro",
+        "default_prompt_template": (
+            "Analise funil QR Code, aging e conversão por veículo sem executar alterações."
+        ),
+    },
 )
 
 INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (

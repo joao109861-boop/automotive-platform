@@ -22,13 +22,15 @@
 | `finance.view` | Consultar indicadores financeiros e faturamento |
 | `finance.manage` | Gerir pagamentos, planos e finanças da organização |
 | `verification.submit_branch` | Enviar solicitação de verificação física de filial |
+| `sellers.view` | Consultar vendedores da Equipe Comercial e seus indicadores |
+| `sellers.manage` | Cadastrar, editar, inativar, convidar e transferir veículos entre vendedores |
 
 ## 2. Cargos Iniciais Seeded por Organização
-- **`owner` (Proprietário, rank 100, sistema):** todas as 17 permissões do catálogo.
-- **`admin` (Administrador, rank 80, sistema):** gestão operacional, cargos, membros, hierarquia, filiais, auditoria, estoque, anúncios, leads, ofertas e verificação física (sem `org.manage_settings` e sem `finance.manage`).
-- **`manager` (Gerente, rank 60, sistema):** operação de filial (`org.view`, `inventory.*`, `listings.*`, `leads.*`, `offers.respond`, `verification.submit_branch`).
+- **`owner` (Proprietário, rank 100, sistema):** todas as 19 permissões do catálogo (inclui `sellers.view` e `sellers.manage`).
+- **`admin` (Administrador, rank 80, sistema):** gestão operacional, cargos, membros, hierarquia, filiais, auditoria, estoque, anúncios, leads, ofertas, verificação física e Equipe Comercial (`sellers.view`, `sellers.manage`) — sem `org.manage_settings` e sem `finance.manage`.
+- **`manager` (Gerente, rank 60, sistema):** operação de filial (`org.view`, `inventory.*`, `listings.*`, `leads.*`, `offers.respond`, `verification.submit_branch`, `sellers.view`, `sellers.manage`).
 - **`finance` (Financeiro, rank 50, sistema):** `org.view`, `finance.view`, `finance.manage`.
-- **`seller` (Vendedor, rank 40, sistema):** `org.view`, `inventory.view`, `listings.publish`, `leads.view`, `offers.respond`.
+- **`seller` (Vendedor, rank 40, sistema):** `org.view`, `inventory.view`, `listings.publish`, `leads.view`, `offers.respond`, `sellers.view`.
 
 ## 3. Cargos Personalizados e Regras de Segurança
 - Tabelas: `org_custom_roles`, `org_role_permissions`, `org_member_roles`, `member_scopes`.

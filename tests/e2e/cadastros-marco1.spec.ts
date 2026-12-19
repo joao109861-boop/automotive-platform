@@ -117,7 +117,7 @@ test.describe("Marco 1 — Cadastros, Visitante, Particular 1 Grátis, Verifica�
       .selectOption("cfg-toyota-corolla-br-2023-hybrid");
     await pageSeller.getByTestId("sell-veh-id-type-select").selectOption("chassis_jdm");
     await pageSeller.getByTestId("sell-veh-id-value-input").fill(`ZWE211-1${suffix}`);
-    await pageSeller.getByTestId("sell-veh-submit-btn").click();
+    await pageSeller.getByTestId("sell-veh-odometer-input").fill("45000");
 
     await pageSeller.getByTestId("sell-draft-title-input").fill(`Corolla Gratuito ${suffix}`);
     await pageSeller.getByTestId("sell-draft-price-input").fill("142000");

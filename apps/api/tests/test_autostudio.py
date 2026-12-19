@@ -411,3 +411,70 @@ def test_moderation_multi_vehicle_admin_review_and_presale_report(studio_harness
     )
     assert dismissed.status_code == 200
     assert dismissed.json()["status"] == "dismissed"
+
+
+def test_expired_drafts_purged_after_48h_with_unreferenced_vehicle(studio_harness) -> None:
+    client, db_path, make_jwt = studio_harness
+    veh_expired = _seed_user_and_vehicle(db_path, "exp-user", "exp@example.com")
+    headers = {"Authorization": f"Bearer {make_jwt('exp-user')}"}
+
+    # 1. Rascunho que vai expirar (>48h) com veículo sem outra referência
+    expired_res = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers,
+        json={"vehicleId": veh_expired, "title": "Rascunho Expirado"},
+    )
+    assert expired_res.status_code == 201
+    expired_draft = expired_res.json()
+    assert "expiresAt" in expired_draft and expired_draft["expiresAt"]
+    expired_id = expired_draft["id"]
+
+    # 2. Segundo veículo com rascunho recente (<48h) — deve permanecer
+    fresh_veh_res = client.post(
+        "/api/v1/vehicles",
+        headers=headers,
+        json={
+            "manufactureYear": 2022,
+            "modelYear": 2023,
+            "originMarketCode": "BR",
+            "saleCountryCode": "BR",
+            "steeringPosition": "LHD",
+            "steeringConversionStatus": "original",
+            "currentOdometerKm": 22000,
+        },
+    )
+    assert fresh_veh_res.status_code == 201
+    fresh_veh_id = fresh_veh_res.json()["id"]
+    fresh_draft_id = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers,
+        json={"vehicleId": fresh_veh_id, "title": "Rascunho Recente"},
+    ).json()["id"]
+
+    # 3. Envelhece o primeiro rascunho para 50 horas atrás
+    old_iso = (datetime.now(UTC) - timedelta(hours=50)).isoformat().replace("+00:00", "Z")
+    conn = libsql.connect(str(db_path))
+    try:
+        conn.execute(
+            "UPDATE listing_drafts SET created_at = ?, updated_at = ? WHERE id = ?",
+            (old_iso, old_iso, expired_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    # 4. Listar rascunhos aciona a limpeza automática
+    drafts_after = client.get("/api/v1/autostudio/drafts", headers=headers).json()
+    draft_ids_after = [d["id"] for d in drafts_after]
+    assert expired_id not in draft_ids_after
+    assert fresh_draft_id in draft_ids_after
+
+    # Veículo sem outra referência foi eliminado; veículo recente continua
+    veh_ids_after = [v["id"] for v in client.get("/api/v1/vehicles", headers=headers).json()]
+    assert veh_expired not in veh_ids_after
+    assert fresh_veh_id in veh_ids_after
+
+    # Endpoint explícito de limpeza retorna 0 pois já foi limpo
+    cleanup_res = client.post("/api/v1/autostudio/drafts/cleanup-expired", headers=headers)
+    assert cleanup_res.status_code == 200
+    assert cleanup_res.json() == {"purgedDrafts": 0, "purgedVehicles": 0}

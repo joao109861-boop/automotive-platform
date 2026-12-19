@@ -55,6 +55,7 @@ test.describe("Marco 4 — Inteligência IPD, Rede B2B Verificada & Radar Diári
     await page.goto("/app/vehicles", { waitUntil: "networkidle" });
     await page.getByTestId("vehicle-id-type-select").selectOption("chassis_non_standard");
     await page.getByTestId("vehicle-id-value-input").fill(`M4-CHASSI-${suffix}`);
+    await page.getByTestId("vehicle-odometer-input").fill("45000");
     await page.getByTestId("vehicle-submit-btn").click();
     await expect(page.locator("body")).toContainText(`****${suffix.slice(-3)}`);
 
