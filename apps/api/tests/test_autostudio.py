@@ -478,3 +478,66 @@ def test_expired_drafts_purged_after_48h_with_unreferenced_vehicle(studio_harnes
     cleanup_res = client.post("/api/v1/autostudio/drafts/cleanup-expired", headers=headers)
     assert cleanup_res.status_code == 200
     assert cleanup_res.json() == {"purgedDrafts": 0, "purgedVehicles": 0}
+
+
+def test_delete_draft_removes_orphan_vehicle_and_blocks_idor(studio_harness) -> None:
+    client, db_path, make_jwt = studio_harness
+    veh_orphan = _seed_user_and_vehicle(db_path, "del-owner", "delowner@example.com")
+    _seed_user_and_vehicle(db_path, "del-other", "delother@example.com")
+    headers_owner = {"Authorization": f"Bearer {make_jwt('del-owner')}"}
+    headers_other = {"Authorization": f"Bearer {make_jwt('del-other')}"}
+
+    # 1. Rascunho órfão — ao apagar, remove o veículo também
+    d_orphan = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers_owner,
+        json={"vehicleId": veh_orphan, "title": "Rascunho Órfão"},
+    ).json()["id"]
+
+    # IDOR: outro usuário recebe 403
+    assert (
+        client.delete(f"/api/v1/autostudio/drafts/{d_orphan}", headers=headers_other).status_code
+        == 403
+    )
+
+    del_ok = client.delete(f"/api/v1/autostudio/drafts/{d_orphan}", headers=headers_owner)
+    assert del_ok.status_code == 200
+    assert del_ok.json() == {"deletedDraftId": d_orphan, "deletedVehicle": True}
+    assert veh_orphan not in [
+        v["id"] for v in client.get("/api/v1/vehicles", headers=headers_owner).json()
+    ]
+
+    # 2. Veículo com 2 rascunhos — apagar 1 preserva o veículo
+    veh_shared = client.post(
+        "/api/v1/vehicles",
+        headers=headers_owner,
+        json={
+            "manufactureYear": 2022,
+            "modelYear": 2023,
+            "originMarketCode": "BR",
+            "saleCountryCode": "BR",
+            "steeringPosition": "LHD",
+            "steeringConversionStatus": "original",
+            "currentOdometerKm": 15000,
+        },
+    ).json()["id"]
+    d1 = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers_owner,
+        json={"vehicleId": veh_shared, "title": "Rascunho 1"},
+    ).json()["id"]
+    d2 = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers_owner,
+        json={"vehicleId": veh_shared, "title": "Rascunho 2"},
+    ).json()["id"]
+
+    del_shared = client.delete(f"/api/v1/autostudio/drafts/{d1}", headers=headers_owner)
+    assert del_shared.status_code == 200
+    assert del_shared.json() == {"deletedDraftId": d1, "deletedVehicle": False}
+    assert veh_shared in [
+        v["id"] for v in client.get("/api/v1/vehicles", headers=headers_owner).json()
+    ]
+    assert d2 in [
+        d["id"] for d in client.get("/api/v1/autostudio/drafts", headers=headers_owner).json()
+    ]

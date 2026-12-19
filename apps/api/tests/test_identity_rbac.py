@@ -154,7 +154,7 @@ def test_progressive_onboarding_profiles_and_admin_privilege_guard(identity_harn
     # First call provisions default buyer profile without demanding business fields
     me_res = client.get("/api/v1/identity/me", headers=headers)
     assert me_res.status_code == 200
-    assert [p["profileType"] for p in me_res.json()["profiles"]] == ["buyer"]
+    assert {p["profileType"] for p in me_res.json()["profiles"]} == {"buyer", "private_seller"}
 
     # Buyer area allowed; Dealer and Admin areas blocked
     assert client.get("/api/v1/areas/buyer/summary", headers=headers).status_code == 200

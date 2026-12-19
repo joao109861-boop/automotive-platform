@@ -290,19 +290,19 @@ def test_guest_restrictions_free_individual_quota_verifications_tradein_and_even
         == 401
     )
 
-    # Visitante tentando comparar 4 itens é bloqueado (403); com 2-3 itens passa (200)
-    guest_4_cmp = client.post(
+    # Visitante: 3 itens bloqueado (403), 2 itens ok (200); logado até 6 itens ok (200)
+    guest_3_cmp = client.post(
         "/api/v1/marketplace/compare",
         json={
             "items": [
                 {"itemType": "listing", "itemId": listing1_id},
                 {"itemType": "listing", "itemId": listing1_id},
                 {"itemType": "listing", "itemId": listing1_id},
-                {"itemType": "listing", "itemId": listing1_id},
             ]
         },
     )
-    assert guest_4_cmp.status_code == 403
+    assert guest_3_cmp.status_code == 403
+    assert guest_3_cmp.json()["detail"]["code"] == "guest_compare_limit"
     guest_2_cmp = client.post(
         "/api/v1/marketplace/compare",
         json={
@@ -313,6 +313,21 @@ def test_guest_restrictions_free_individual_quota_verifications_tradein_and_even
         },
     )
     assert guest_2_cmp.status_code == 200
+    auth_6_cmp = client.post(
+        "/api/v1/marketplace/compare",
+        headers=buyer_headers,
+        json={
+            "items": [
+                {"itemType": "listing", "itemId": listing1_id},
+                {"itemType": "listing", "itemId": listing1_id},
+                {"itemType": "listing", "itemId": listing1_id},
+                {"itemType": "listing", "itemId": listing1_id},
+                {"itemType": "listing", "itemId": listing1_id},
+                {"itemType": "listing", "itemId": listing1_id},
+            ]
+        },
+    )
+    assert auth_6_cmp.status_code == 200
 
     # 5. Autenticado simula financiamento matemático e clica WhatsApp + registra evento view
     sim_res = client.post(
