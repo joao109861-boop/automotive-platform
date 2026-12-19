@@ -179,52 +179,59 @@ class IdentityRepository:
         run_with_lock_retry(_insert)
 
     def ensure_default_buyer_profile(self, user_id: str, display_name: str) -> None:
-        existing = self.conn.execute(
-            "SELECT id FROM profiles WHERE user_id = ? AND profile_type = ?",
-            (user_id, "buyer"),
-        ).fetchone()
+        existing_rows = self.conn.execute(
+            "SELECT profile_type FROM profiles WHERE user_id = ? AND profile_type IN (?, ?)",
+            (user_id, "buyer", "private_seller"),
+        ).fetchall()
+        existing_types = {str(row[0]) for row in existing_rows}
         now = _utc_now()
+        defaults: tuple[tuple[str, str], ...] = (
+            ("buyer", "marketplace_browse"),
+            ("private_seller", "private_listings"),
+        )
 
         def _provision() -> None:
-            if existing is None:
+            for profile_type, module_key in defaults:
+                if profile_type not in existing_types:
+                    self.conn.execute(
+                        """
+                        INSERT INTO profiles (
+                            id, user_id, profile_type, status, display_name,
+                            country_code, preferred_locale, created_at, updated_at
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            str(uuid4()),
+                            user_id,
+                            profile_type,
+                            "active",
+                            display_name,
+                            "BR",
+                            "pt-BR",
+                            now,
+                            now,
+                        ),
+                    )
                 self.conn.execute(
                     """
-                    INSERT INTO profiles (
-                        id, user_id, profile_type, status, display_name,
-                        country_code, preferred_locale, created_at, updated_at
+                    INSERT OR IGNORE INTO entitlements (
+                        id, subject_type, subject_id, module_key, status,
+                        source, created_at, updated_at
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         str(uuid4()),
+                        "user",
                         user_id,
-                        "buyer",
+                        module_key,
                         "active",
-                        display_name,
-                        "BR",
-                        "pt-BR",
+                        "default_free",
                         now,
                         now,
                     ),
                 )
-            self.conn.execute(
-                """
-                INSERT OR IGNORE INTO entitlements (
-                    id, subject_type, subject_id, module_key, status, source, created_at, updated_at
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    str(uuid4()),
-                    "user",
-                    user_id,
-                    "marketplace_browse",
-                    "active",
-                    "default_free",
-                    now,
-                    now,
-                ),
-            )
             self.conn.commit()
 
         run_with_lock_retry(_provision)
