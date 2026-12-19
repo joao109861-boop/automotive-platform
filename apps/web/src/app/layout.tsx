@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
+import { CompareProvider } from "@/components/compare-context";
 import { FavoritesProvider } from "@/components/favorites-context";
+import { CompareTray } from "@/components/layout/compare-tray";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getServerAuthenticatedSession } from "@/lib/server-identity";
@@ -59,12 +61,15 @@ export default async function RootLayout({
     <html lang={locale} className={`${inter.variable} ${manrope.variable}`}>
       <body className="flex min-h-screen flex-col bg-[#121416] text-[#F4F5F7] antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <FavoritesProvider>
-            <SiteHeader initialUser={initialUser} />
-            <main id="main-content" className="flex-1">
-              {children}
-            </main>
-            <SiteFooter />
+          <FavoritesProvider initialAuthenticated={Boolean(initialUser)}>
+            <CompareProvider initialAuthenticated={Boolean(initialUser)}>
+              <SiteHeader initialUser={initialUser} />
+              <main id="main-content" className="flex-1">
+                {children}
+              </main>
+              <SiteFooter />
+              <CompareTray />
+            </CompareProvider>
           </FavoritesProvider>
         </NextIntlClientProvider>
       </body>
