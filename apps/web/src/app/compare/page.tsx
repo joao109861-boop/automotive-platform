@@ -41,10 +41,13 @@ export default async function ComparePage({
       ? [sp.config]
       : [];
 
-  const initialTargets = [
-    ...listingParams.map((id) => ({ itemType: "listing", itemId: id })),
-    ...configParams.map((id) => ({ itemType: "catalog_configuration", itemId: id }))
-  ].slice(0, isAuthenticated ? 4 : 3);
+  const maxAllowed = isAuthenticated ? 6 : 2;
+  const urlTargets = [
+    ...listingParams.map((id) => ({ itemType: "listing" as const, itemId: id })),
+    ...configParams.map((id) => ({ itemType: "catalog_configuration" as const, itemId: id }))
+  ].slice(0, maxAllowed);
+
+  const initialTargets = [...urlTargets];
 
   if (initialTargets.length < 2 && configurations.length >= 2) {
     for (const c of configurations) {
@@ -54,6 +57,10 @@ export default async function ComparePage({
       }
     }
   }
+
+  const initialTargetKeys = urlTargets.map((t) =>
+    t.itemType === "listing" ? `listing:${t.itemId}` : `catalog:${t.itemId}`
+  );
 
   let initialComparison: { items: ComparedItemPayload[]; comparisonNotes: string[] } | null = null;
   if (initialTargets.length >= 2) {
@@ -76,6 +83,7 @@ export default async function ComparePage({
       listings={listings}
       configurations={configurations}
       initialComparison={initialComparison}
+      initialTargetKeys={initialTargetKeys}
       isAuthenticated={isAuthenticated}
     />
   );
