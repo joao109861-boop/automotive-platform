@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Heart, LogIn, LogOut, Menu, Shield, Tag, UserPlus } from "lucide-react";
+import { ArrowLeftRight, Heart, LogIn, LogOut, Menu, Shield, Tag, Trash2, UserPlus } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { SupportedLocale } from "@automotive-platform/types";
-import { SYNTHETIC_DEMO_VEHICLES } from "@/data/demo-showcase";
 import { formatMinorCurrency } from "@/lib/format";
+import { useCompare } from "@/components/compare-context";
 import { useFavorites } from "@/components/favorites-context";
+import {
+  ShareListingButton,
+  WhatsAppContactButton
+} from "@/components/marketplace/listing-quick-actions";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Drawer } from "@/components/ui/drawer";
@@ -26,7 +30,8 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
   const pathname = usePathname();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const { favoriteIds, toggleFavorite } = useFavorites();
+  const { favorites, toggleFavorite, loading: favoritesLoading } = useFavorites();
+  const { isInCompare, toggleCompareItem, maxItems } = useCompare();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
@@ -74,7 +79,17 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
     }
   }
 
-  const favoriteVehicles = SYNTHETIC_DEMO_VEHICLES.filter((v) => favoriteIds.includes(v.id));
+  const favoriteCount = initialUser ? favorites.length : 0;
+
+  function handleCompareAllFavorites() {
+    if (favorites.length < 2) return;
+    const params = new URLSearchParams();
+    for (const fav of favorites.slice(0, maxItems)) {
+      params.append("listing", fav.listingId);
+    }
+    setFavoritesOpen(false);
+    router.push(`/compare?${params.toString()}`);
+  }
 
   return (
     <>
@@ -180,13 +195,13 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
               variant="secondary"
               size="sm"
               onClick={() => setFavoritesOpen(true)}
-              aria-label={`${tCommon("favorites")} (${favoriteIds.length})`}
+              aria-label={`${tCommon("favorites")} (${favoriteCount})`}
               data-testid="header-favorites-btn"
               iconLeft={<Heart className="h-3.5 w-3.5 text-[#FF9140]" aria-hidden="true" />}
             >
               <span className="hidden xl:inline">{tCommon("favorites")}</span>
               <span className="rounded bg-[#121416] px-1.5 py-0.5 text-[11px] font-bold text-[#F4F5F7] tabular-nums">
-                {favoriteIds.length}
+                {favoriteCount}
               </span>
             </Button>
 
@@ -342,31 +357,152 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
       <Dialog
         open={favoritesOpen}
         onClose={() => setFavoritesOpen(false)}
-        title={`${tCommon("favorites")} (${favoriteVehicles.length})`}
-        description={tCommon("syntheticNotice")}
+        title={`${tCommon("favorites")} (${favoriteCount})`}
+        description={
+          initialUser
+            ? "Seus anúncios favoritados sincronizados com sua conta."
+            : "Entre na sua conta para salvar e acompanhar seus veículos favoritos."
+        }
         closeLabel={tCommon("close")}
       >
-        {favoriteVehicles.length === 0 ? (
-          <p className="text-sm text-[#969DA6]">{tCommon("noData")}</p>
-        ) : (
-          <ul className="space-y-2.5">
-            {favoriteVehicles.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-[#363B42] bg-[#282C31] p-3"
+        {!initialUser ? (
+          <div className="space-y-4 py-2 text-sm text-[#969DA6]">
+            <p>
+              Os favoritos agora são salvos diretamente na sua conta real — sem itens de
+              demonstração. Faça login para favoritar anúncios, comparar até 6 veículos e falar
+              via WhatsApp.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/auth/login?next=${encodeURIComponent(pathname || "/marketplace")}`}
+                onClick={() => setFavoritesOpen(false)}
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-[#FF6B00] px-4 text-xs font-semibold text-[#121416] hover:bg-[#FF9140]"
               >
-                <div>
-                  <p className="text-sm font-semibold text-[#F4F5F7]">{item.title}</p>
-                  <p className="text-xs text-[#969DA6] tabular-nums">
-                    {formatMinorCurrency(item.amountMinor, item.currencyCode, locale)}
-                  </p>
-                </div>
-                <Button size="sm" variant="outline" onClick={() => toggleFavorite(item.id)}>
-                  {tCommon("cancel")}
+                {tCommon("signIn")}
+              </Link>
+              <Link
+                href="/marketplace"
+                onClick={() => setFavoritesOpen(false)}
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#363B42] px-4 text-xs font-medium text-[#F4F5F7] hover:border-[#FF9140]"
+              >
+                Explorar anúncios
+              </Link>
+            </div>
+          </div>
+        ) : favoritesLoading ? (
+          <p className="py-4 text-sm text-[#969DA6]">Carregando seus favoritos...</p>
+        ) : favorites.length === 0 ? (
+          <div className="space-y-3 py-2 text-sm text-[#969DA6]">
+            <p>Você ainda não favoritou nenhum anúncio.</p>
+            <Link
+              href="/marketplace"
+              onClick={() => setFavoritesOpen(false)}
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#FF6B00] px-4 text-xs font-semibold text-[#121416] hover:bg-[#FF9140]"
+            >
+              Explorar Marketplace
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <ul className="max-h-[55vh] space-y-2.5 overflow-y-auto pr-1">
+              {favorites.map((fav) => {
+                const listing = fav.listing;
+                const inCompare = isInCompare("listing", fav.listingId);
+                return (
+                  <li
+                    key={fav.id}
+                    data-testid={`favorite-modal-item-${fav.listingId}`}
+                    className="space-y-2.5 rounded-lg border border-[#363B42] bg-[#282C31] p-3"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[#F4F5F7]">
+                          {listing.title}
+                        </p>
+                        <p className="text-xs text-[#FF9140] tabular-nums">
+                          {formatMinorCurrency(listing.amountMinor, listing.currencyCode, locale)}
+                        </p>
+                        <p className="text-[11px] text-[#969DA6]">
+                          {listing.city} · {listing.modelYear}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void toggleFavorite(fav.listingId)}
+                        aria-label={`Remover ${listing.title} dos favoritos`}
+                        title="Remover favorito"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-[#363B42] pt-2">
+                      <Link
+                        href={`/marketplace/${encodeURIComponent(fav.listingId)}`}
+                        onClick={() => setFavoritesOpen(false)}
+                        className="inline-flex h-8 flex-1 items-center justify-center rounded-lg bg-[#FF6B00] px-3 text-[11px] font-semibold text-[#121416] hover:bg-[#FF9140]"
+                      >
+                        Ver anúncio
+                      </Link>
+                      <WhatsAppContactButton
+                        listingId={fav.listingId}
+                        listingTitle={listing.title}
+                        isAuthenticated={Boolean(initialUser)}
+                        compact
+                        source="favorites_modal"
+                      />
+                      <ShareListingButton
+                        listingId={fav.listingId}
+                        listingTitle={listing.title}
+                        compact
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleCompareItem({
+                            itemType: "listing",
+                            itemId: fav.listingId,
+                            title: listing.title,
+                            subtitle: String(listing.modelYear)
+                          })
+                        }
+                        title={inCompare ? "Remover da comparação" : "Adicionar à comparação"}
+                        aria-label={
+                          inCompare
+                            ? `Remover ${listing.title} da comparação`
+                            : `Adicionar ${listing.title} à comparação`
+                        }
+                        className={`inline-flex h-8 items-center justify-center rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
+                          inCompare
+                            ? "border-[#FF6B00] bg-[#FF6B00]/15 text-[#FF9140]"
+                            : "border-[#363B42] bg-transparent text-[#D1D5DB] hover:border-[#FF9140] hover:text-[#F4F5F7]"
+                        }`}
+                      >
+                        <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {favorites.length >= 2 ? (
+              <div className="border-t border-[#363B42] pt-3">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  className="w-full"
+                  onClick={handleCompareAllFavorites}
+                  data-testid="favorites-compare-all-btn"
+                  iconLeft={<ArrowLeftRight className="h-4 w-4" aria-hidden="true" />}
+                >
+                  Comparar favoritos ({Math.min(favorites.length, maxItems)})
                 </Button>
-              </li>
-            ))}
-          </ul>
+              </div>
+            ) : null}
+          </div>
         )}
       </Dialog>
     </>
