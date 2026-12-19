@@ -8,6 +8,7 @@ import { useState, type FormEvent } from "react";
 import type { CurrencyCode, OrganizationType, ProfileType, SupportedLocale } from "@automotive-platform/types";
 import { PROFILE_TO_AREA_SLUG } from "@/lib/areas";
 import { formatMinorCurrency, parseMajorToMinorCurrency } from "@/lib/format";
+import { PasskeyManagerCard } from "@/components/portal/passkey-manager-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1189,6 +1190,7 @@ export function AccountHub({
           </div>
         </div>
       </section>
+      <PasskeyManagerCard />
     </div>
   );
 }

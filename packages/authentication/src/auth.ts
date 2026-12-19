@@ -1,10 +1,12 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt } from "better-auth/plugins/jwt";
+import { passkey } from "@better-auth/passkey";
 import {
   createDatabaseBundle,
   account,
   jwks,
+  passkey as passkeyTable,
   session,
   user,
   verification,
@@ -213,7 +215,8 @@ export async function createAuthInstance(
         session,
         account,
         verification,
-        jwks
+        jwks,
+        passkey: passkeyTable
       }
     }),
     emailAndPassword: {
@@ -245,6 +248,11 @@ export async function createAuthInstance(
             crv: "Ed25519"
           }
         }
+      }),
+      passkey({
+        rpName: "AutoPlatform",
+        rpID: new URL(baseURL).hostname,
+        origin: trustedOrigins
       })
     ]
   });

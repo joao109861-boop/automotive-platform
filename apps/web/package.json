@@ -18,6 +18,7 @@
     "@automotive-platform/translations": "workspace:*",
     "@automotive-platform/types": "workspace:*",
     "@automotive-platform/validation": "workspace:*",
+    "@better-auth/passkey": "1.7.30",
     "better-auth": "1.7.30",
     "clsx": "2.1.1",
     "jspdf": "^4.2.1",

@@ -126,6 +126,7 @@ def _create_vehicle(
             "steeringPosition": "LHD",
             "steeringConversionStatus": "original",
             "exteriorColor": "Prata",
+            "currentOdometerKm": 35000,
             "identifierType": "chassis_jdm",
             "identifierValue": ident,
         },

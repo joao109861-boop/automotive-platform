@@ -113,7 +113,7 @@ class DraftCreateRequest(BaseModel):
     asking_price_minor: int | None = Field(default=None, alias="askingPriceMinor", ge=0)
     currency_code: CurrencyCode = Field(default="BRL", alias="currencyCode")
     selected_template_id: str | None = Field(default=None, alias="selectedTemplateId")
-    notes: str | None = Field(default=None, max_length=1000)
+    notes: str | None = Field(default=None, max_length=4000)
 
     model_config = {"populate_by_name": True}
 
@@ -123,7 +123,7 @@ class DraftUpdateRequest(BaseModel):
     asking_price_minor: int | None = Field(default=None, alias="askingPriceMinor", ge=0)
     currency_code: CurrencyCode | None = Field(default=None, alias="currencyCode")
     selected_template_id: str | None = Field(default=None, alias="selectedTemplateId")
-    notes: str | None = Field(default=None, max_length=1000)
+    notes: str | None = Field(default=None, max_length=4000)
     status: str | None = Field(default=None, min_length=2, max_length=40)
     transition_reason: str | None = Field(default=None, alias="transitionReason", max_length=200)
 
@@ -144,6 +144,14 @@ class DraftSummaryRead(BaseModel):
     auto_saved_at: str = Field(alias="autoSavedAt")
     created_at: str = Field(alias="createdAt")
     updated_at: str = Field(alias="updatedAt")
+    expires_at: str = Field(alias="expiresAt")
+
+    model_config = {"populate_by_name": True}
+
+
+class ExpiredDraftCleanupRead(BaseModel):
+    purged_drafts: int = Field(alias="purgedDrafts")
+    purged_vehicles: int = Field(alias="purgedVehicles")
 
     model_config = {"populate_by_name": True}
 

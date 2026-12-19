@@ -100,6 +100,7 @@ test.describe("Etapa 06 — Marketplace E2E", () => {
     await page.getByTestId("vehicle-config-select").selectOption("cfg-toyota-corolla-br-2023-hybrid");
     await page.getByTestId("vehicle-id-type-select").selectOption("chassis_jdm");
     await page.getByTestId("vehicle-id-value-input").fill(`ZWE211-8${suffix}`);
+    await page.getByTestId("vehicle-odometer-input").fill("45000");
     await page.getByTestId("vehicle-submit-btn").click();
     await expect(page.locator('[data-testid^="vehicle-item-"]').first()).toBeVisible();
 

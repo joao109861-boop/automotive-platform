@@ -224,3 +224,72 @@ class OrganizationVerificationRequest(BaseModel):
     reason: str | None = Field(default=None, max_length=240)
 
     model_config = {"populate_by_name": True}
+
+
+class AdminSecurityStatusRead(BaseModel):
+    has_pin: bool = Field(alias="hasPin")
+    has_passkey: bool = Field(alias="hasPasskey")
+    is_elevated: bool = Field(alias="isElevated")
+    elevated_until: str | None = Field(default=None, alias="elevatedUntil")
+    failed_attempts: int = Field(alias="failedAttempts")
+    locked_until: str | None = Field(default=None, alias="lockedUntil")
+    last_method: str | None = Field(default=None, alias="lastMethod")
+
+    model_config = {"populate_by_name": True}
+
+
+class AdminPinSetupRequest(BaseModel):
+    pin: str = Field(pattern=r"^\d{4}$")
+    current_pin: str | None = Field(default=None, alias="currentPin", pattern=r"^\d{4}$")
+
+    model_config = {"populate_by_name": True}
+
+
+class AdminPinVerifyRequest(BaseModel):
+    pin: str = Field(pattern=r"^\d{4}$")
+
+    model_config = {"populate_by_name": True}
+
+
+class AdminUserProfileItemRead(BaseModel):
+    profile_type: str = Field(alias="profileType")
+    status: str
+    country_code: str = Field(alias="countryCode")
+    created_at: str = Field(alias="createdAt")
+
+    model_config = {"populate_by_name": True}
+
+
+class AdminUserSummaryRead(BaseModel):
+    id: str
+    name: str
+    email: str
+    email_verified: bool = Field(alias="emailVerified")
+    created_at: str = Field(alias="createdAt")
+    profiles: list[AdminUserProfileItemRead]
+    active_plan_code: str | None = Field(default=None, alias="activePlanCode")
+    passkey_count: int = Field(default=0, alias="passkeyCount")
+    is_suspended: bool = Field(default=False, alias="isSuspended")
+
+    model_config = {"populate_by_name": True}
+
+
+class AdminUserProfileUpdateRequest(BaseModel):
+    profile_type: ProfileType = Field(alias="profileType")
+    status: Literal["active", "suspended", "revoked"]
+
+    model_config = {"populate_by_name": True}
+
+
+class AdminUserSuspendRequest(BaseModel):
+    suspended: bool
+    reason: str | None = Field(default=None, max_length=300)
+
+    model_config = {"populate_by_name": True}
+
+
+class AdminUserPlanAssignRequest(BaseModel):
+    plan_code: str = Field(alias="planCode", min_length=2, max_length=60)
+    duration_days: int = Field(default=30, alias="durationDays", ge=1, le=3650)
+
+    model_config = {"populate_by_name": True}

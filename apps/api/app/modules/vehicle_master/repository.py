@@ -29,6 +29,7 @@ from app.modules.vehicle_master.schemas import (
     SpecificationOverrideRequest,
     SpecificationProvenanceRead,
     VehicleCreateRequest,
+    VehicleIdentifierUpdateRequest,
     VehicleRead,
 )
 
@@ -650,24 +651,26 @@ class VehicleMasterRepository:
                 user_id, payload.organization_id, allowed_roles=("owner", "manager", "member")
             )
 
-        try:
-            validated_id = validate_and_mask_identifier(
-                payload.identifier_value, payload.identifier_type
-            )
-        except IdentifierValidationError as exc:
-            raise BusinessRuleError(str(exc)) from exc
+        validated_id = None
+        if payload.identifier_value is not None:
+            try:
+                validated_id = validate_and_mask_identifier(
+                    payload.identifier_value, payload.identifier_type
+                )
+            except IdentifierValidationError as exc:
+                raise BusinessRuleError(str(exc)) from exc
 
-        existing_hash = self.conn.execute(
-            """
-            SELECT id FROM vehicle_identifiers
-            WHERE identifier_type = ? AND normalized_hash = ?
-            """,
-            (validated_id.identifier_type, validated_id.normalized_hash),
-        ).fetchone()
-        if existing_hash is not None:
-            raise DuplicateIdentifierError(
-                "A physical vehicle with this identifier is already registered"
-            )
+            existing_hash = self.conn.execute(
+                """
+                SELECT id FROM vehicle_identifiers
+                WHERE identifier_type = ? AND normalized_hash = ?
+                """,
+                (validated_id.identifier_type, validated_id.normalized_hash),
+            ).fetchone()
+            if existing_hash is not None:
+                raise DuplicateIdentifierError(
+                    "A physical vehicle with this identifier is already registered"
+                )
 
         vehicle_id = str(uuid4())
         ident_id = str(uuid4())
@@ -702,36 +705,132 @@ class VehicleMasterRepository:
                     now,
                 ),
             )
-            self.conn.execute(
-                """
-                INSERT INTO vehicle_identifiers (
-                    id, vehicle_id, identifier_type, normalized_hash, masked_value,
-                    is_iso_standard, validation_status, created_at
+            if validated_id is not None:
+                self.conn.execute(
+                    """
+                    INSERT INTO vehicle_identifiers (
+                        id, vehicle_id, identifier_type, normalized_hash, masked_value,
+                        is_iso_standard, validation_status, created_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        ident_id,
+                        vehicle_id,
+                        validated_id.identifier_type,
+                        validated_id.normalized_hash,
+                        validated_id.masked_value,
+                        1 if validated_id.is_iso_standard else 0,
+                        validated_id.validation_status,
+                        now,
+                    ),
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    ident_id,
-                    vehicle_id,
-                    validated_id.identifier_type,
-                    validated_id.normalized_hash,
-                    validated_id.masked_value,
-                    1 if validated_id.is_iso_standard else 0,
-                    validated_id.validation_status,
-                    now,
-                ),
-            )
             self.conn.commit()
 
         run_with_lock_retry(_insert)
+        metadata: dict[str, Any] = {
+            "origin_market_code": payload.origin_market_code,
+            "masked_identifier": validated_id.masked_value if validated_id is not None else None,
+        }
+        if validated_id is None:
+            metadata["identifier_pending"] = True
         IdentityRepository(self.conn).record_audit_log(
             actor_user_id=user_id,
             organization_id=payload.organization_id,
             action="vehicle.registered",
             resource_type="vehicle",
             resource_id=vehicle_id,
+            metadata=metadata,
+        )
+        return self.get_vehicle_for_user(user_id, vehicle_id)
+
+    def set_vehicle_identifier(
+        self,
+        user_id: str,
+        vehicle_id: str,
+        payload: VehicleIdentifierUpdateRequest,
+    ) -> VehicleRead:
+        existing_vehicle = self.get_vehicle_for_user(user_id, vehicle_id)
+
+        try:
+            validated_id = validate_and_mask_identifier(
+                payload.identifier_value, payload.identifier_type
+            )
+        except IdentifierValidationError as exc:
+            raise BusinessRuleError(str(exc)) from exc
+
+        existing_hash = self.conn.execute(
+            """
+            SELECT id FROM vehicle_identifiers
+            WHERE identifier_type = ? AND normalized_hash = ? AND vehicle_id != ?
+            """,
+            (validated_id.identifier_type, validated_id.normalized_hash, vehicle_id),
+        ).fetchone()
+        if existing_hash is not None:
+            raise DuplicateIdentifierError(
+                "A physical vehicle with this identifier is already registered"
+            )
+
+        existing_ident = self.conn.execute(
+            "SELECT id FROM vehicle_identifiers WHERE vehicle_id = ?",
+            (vehicle_id,),
+        ).fetchone()
+        now = _utc_now()
+        ident_id = str(uuid4())
+
+        def _upsert() -> None:
+            if existing_ident is not None:
+                self.conn.execute(
+                    """
+                    UPDATE vehicle_identifiers
+                    SET identifier_type = ?, normalized_hash = ?, masked_value = ?,
+                        is_iso_standard = ?, validation_status = ?
+                    WHERE vehicle_id = ?
+                    """,
+                    (
+                        validated_id.identifier_type,
+                        validated_id.normalized_hash,
+                        validated_id.masked_value,
+                        1 if validated_id.is_iso_standard else 0,
+                        validated_id.validation_status,
+                        vehicle_id,
+                    ),
+                )
+            else:
+                self.conn.execute(
+                    """
+                    INSERT INTO vehicle_identifiers (
+                        id, vehicle_id, identifier_type, normalized_hash, masked_value,
+                        is_iso_standard, validation_status, created_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        ident_id,
+                        vehicle_id,
+                        validated_id.identifier_type,
+                        validated_id.normalized_hash,
+                        validated_id.masked_value,
+                        1 if validated_id.is_iso_standard else 0,
+                        validated_id.validation_status,
+                        now,
+                    ),
+                )
+            self.conn.execute(
+                "UPDATE vehicles SET updated_at = ? WHERE id = ?",
+                (now, vehicle_id),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_upsert)
+        IdentityRepository(self.conn).record_audit_log(
+            actor_user_id=user_id,
+            organization_id=existing_vehicle.organization_id,
+            action="vehicle.identifier_registered",
+            resource_type="vehicle",
+            resource_id=vehicle_id,
             metadata={
-                "origin_market_code": payload.origin_market_code,
+                "identifier_type": validated_id.identifier_type,
                 "masked_identifier": validated_id.masked_value,
             },
         )
@@ -739,6 +838,7 @@ class VehicleMasterRepository:
 
     def _row_to_vehicle(self, r: Any) -> VehicleRead:
         summary = f"{r[17]} {r[18]} · {r[19]}" if r[17] else None
+        has_identifier = r[15] is not None
         return VehicleRead(
             id=str(r[0]),
             configuration_id=str(r[1]) if r[1] else None,
@@ -755,10 +855,11 @@ class VehicleMasterRepository:
             current_odometer_km=int(r[11]) if r[11] is not None else None,
             status=str(r[12]),
             created_at=str(r[13]),
-            identifier_type=r[14],
-            masked_identifier=str(r[15]),
-            is_iso_standard=bool(r[16]),
-            validation_status=str(r[20]),
+            identifier_type=r[14] if has_identifier else None,
+            masked_identifier=str(r[15]) if has_identifier else "VIN/chassi pendente",
+            has_identifier=has_identifier,
+            is_iso_standard=bool(r[16]) if r[16] is not None else False,
+            validation_status=str(r[20]) if r[20] is not None else "pending",
         )
 
     def list_vehicles_for_user(self, user_id: str) -> list[VehicleRead]:
@@ -771,7 +872,7 @@ class VehicleMasterRepository:
                    vi.identifier_type, vi.masked_value, vi.is_iso_standard,
                    mk.name, vm.name, trm.name, vi.validation_status
             FROM vehicles v
-            INNER JOIN vehicle_identifiers vi ON vi.vehicle_id = v.id
+            LEFT JOIN vehicle_identifiers vi ON vi.vehicle_id = v.id
             LEFT JOIN vehicle_configurations vc ON vc.id = v.configuration_id
             LEFT JOIN trims trm ON trm.id = vc.trim_id
             LEFT JOIN model_years my ON my.id = trm.model_year_id
@@ -798,7 +899,7 @@ class VehicleMasterRepository:
                    vi.identifier_type, vi.masked_value, vi.is_iso_standard,
                    mk.name, vm.name, trm.name, vi.validation_status
             FROM vehicles v
-            INNER JOIN vehicle_identifiers vi ON vi.vehicle_id = v.id
+            LEFT JOIN vehicle_identifiers vi ON vi.vehicle_id = v.id
             LEFT JOIN vehicle_configurations vc ON vc.id = v.configuration_id
             LEFT JOIN trims trm ON trm.id = vc.trim_id
             LEFT JOIN model_years my ON my.id = trm.model_year_id

@@ -127,6 +127,7 @@ test.describe("Etapa 07 — Comercialização, Ofertas, Permutas e Chat E2E", ()
       .selectOption("cfg-toyota-corolla-br-2023-hybrid");
     await pageA.getByTestId("vehicle-id-type-select").selectOption("chassis_jdm");
     await pageA.getByTestId("vehicle-id-value-input").fill(`ZWE211-9${suffix}`);
+    await pageA.getByTestId("vehicle-odometer-input").fill("45000");
     await pageA.getByTestId("vehicle-submit-btn").click();
     await expect(pageA.locator('[data-testid^="vehicle-item-"]').first()).toBeVisible();
 

@@ -21,6 +21,7 @@
     "db:generate": "pnpm --filter @automotive-platform/database db:generate",
     "db:migrate": "pnpm --filter @automotive-platform/database db:migrate",
     "db:seed:catalog": "uv run --directory apps/api python ../../scripts/seed_vehicle_master.py",
+    "admin:seed": "tsx scripts/seed_admin.ts",
     "db:verify:remote": "uv run --directory apps/api python ../../scripts/verify_turso_remote.py",
     "openapi:generate": "pnpm --filter @automotive-platform/api-client generate",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"

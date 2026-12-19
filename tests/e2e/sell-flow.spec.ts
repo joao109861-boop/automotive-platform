@@ -129,8 +129,7 @@ test.describe("Fluxo Unificado de Anúncio e Venda (/app/sell)", () => {
       .selectOption("cfg-toyota-corolla-br-2023-hybrid");
     await page.getByTestId("sell-veh-id-type-select").selectOption("chassis_jdm");
     await page.getByTestId("sell-veh-id-value-input").fill(`ZWE211-5${suffix}`);
-    await page.getByTestId("sell-veh-submit-btn").click();
-    await expect(page.getByTestId("sell-vehicle-select")).toBeVisible();
+    await page.getByTestId("sell-veh-odometer-input").fill("45000");
 
     await page.getByTestId("sell-draft-title-input").fill(`Corolla Hybrid Unificado ${suffix}`);
     await page.getByTestId("sell-draft-price-input").fill("148000");

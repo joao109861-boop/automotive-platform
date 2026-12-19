@@ -209,6 +209,20 @@ class MarketplaceRepository:
         if veh_row is None:
             raise ResourceNotFoundError("Physical vehicle not found.")
 
+        ident_row = self.conn.execute(
+            """
+            SELECT id FROM vehicle_identifiers
+            WHERE vehicle_id = ? AND validation_status IN ('valid_iso17', 'valid_non_standard')
+            LIMIT 1
+            """,
+            (str(draft[1]),),
+        ).fetchone()
+        if ident_row is None:
+            raise BusinessRuleError(
+                "Informe e valide o VIN / Chassi da unidade física "
+                "antes de concluir e publicar o anúncio."
+            )
+
         org_id = (
             str(draft[3])
             if draft[3] is not None

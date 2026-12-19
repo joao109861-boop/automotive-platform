@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from datetime import UTC, datetime, timedelta
@@ -74,6 +75,17 @@ def _seed_user_and_vehicle(
             " VALUES (?, ?, ?, NULL, 2023, 2023, 'BR', 'BR', 'LHD', 'original',"
             " 'Cinza Grafite', 24000, 'registered', ?, ?)",
             (veh_id, config_id, user_id, now_iso, now_iso),
+        )
+        conn.execute(
+            "INSERT INTO vehicle_identifiers (id, vehicle_id, identifier_type, normalized_hash,"
+            " masked_value, is_iso_standard, validation_status, created_at)"
+            " VALUES (?, ?, 'chassis_non_standard', ?, 'MKT****999', 0, 'valid_non_standard', ?)",
+            (
+                f"vid-{veh_id}",
+                veh_id,
+                hashlib.sha256(veh_id.encode("utf-8")).hexdigest(),
+                now_iso,
+            ),
         )
         conn.commit()
     finally:
@@ -335,3 +347,107 @@ def test_marketplace_controlled_publish_intent_search_compare_and_favorites(mkt_
         ).status_code
         == 204
     )
+
+
+def test_publish_blocked_without_vehicle_identifier_then_unlocked(mkt_harness) -> None:
+    client, db_path, make_jwt = mkt_harness
+    user_id = "seller-no-vin"
+    _seed_user_and_vehicle(
+        db_path, user_id, "seller.novin@example.com", config_id="cfg-toyota-corolla-br-2023-hybrid"
+    )
+    headers = {"Authorization": f"Bearer {make_jwt(user_id)}"}
+
+    # Register a vehicle WITHOUT VIN/chassi
+    veh_res = client.post(
+        "/api/v1/vehicles",
+        headers=headers,
+        json={
+            "configurationId": "cfg-toyota-corolla-br-2023-hybrid",
+            "manufactureYear": 2022,
+            "modelYear": 2023,
+            "originMarketCode": "BR",
+            "saleCountryCode": "BR",
+            "steeringPosition": "LHD",
+            "steeringConversionStatus": "original",
+            "exteriorColor": "Prata",
+            "currentOdometerKm": 31000,
+        },
+    )
+    assert veh_res.status_code == 201
+    veh_id = veh_res.json()["id"]
+    assert veh_res.json()["hasIdentifier"] is False
+
+    # Create draft, upload photo, approve -> draft reaches 'ready'
+    draft_res = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers,
+        json={"vehicleId": veh_id, "title": "Corolla Sem VIN Inicial"},
+    )
+    assert draft_res.status_code == 201
+    draft_id = draft_res.json()["id"]
+
+    raw_jpg = _build_vehicle_jpeg_with_exif()
+    sess_res = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers,
+        json={
+            "draftId": draft_id,
+            "captureStepCode": "front_left_34",
+            "originalFilename": "front.jpg",
+            "mimeType": "image/jpeg",
+            "expectedByteSize": len(raw_jpg),
+        },
+    )
+    assert sess_res.status_code in (200, 201)
+    sess = sess_res.json()
+    upload = client.post(
+        sess["uploadUrl"],
+        headers=headers,
+        data={"uploadToken": sess["uploadToken"], "plateDetected": "true"},
+        files={"file": ("front.jpg", raw_jpg, "image/jpeg")},
+    )
+    assert upload.status_code in (200, 201)
+    asset = upload.json()
+    pending_ids = [
+        v["id"]
+        for v in asset["versions"]
+        if v["versionKind"] != "original_private" and v["approvalStatus"] == "pending_approval"
+    ]
+    assert pending_ids
+    approve = client.post(
+        "/api/v1/media/approvals",
+        headers=headers,
+        json={"draftId": draft_id, "mediaVersionIds": pending_ids, "decision": "approved"},
+    )
+    assert approve.status_code == 200
+    detail = client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers).json()
+    assert detail["draft"]["status"] == "ready"
+
+    pub_payload = {
+        "draftId": draft_id,
+        "packageCode": "sandbox_private_30d",
+        "idempotencyKey": f"pub-novin-{draft_id}",
+        "amountMinor": 14500000,
+        "currencyCode": "BRL",
+        "countryCode": "BR",
+        "regionLabel": "Centro",
+        "city": "São Paulo",
+        "description": "Corolla pronto aguardando VIN para publicar.",
+        "acceptsExchange": False,
+    }
+
+    # Blocked until VIN/chassi is registered
+    blocked_pub = client.post("/api/v1/listings/publish", headers=headers, json=pub_payload)
+    assert blocked_pub.status_code == 422
+
+    # Register VIN/chassi via PATCH -> publish now succeeds
+    ident_res = client.patch(
+        f"/api/v1/vehicles/{veh_id}/identifier",
+        headers=headers,
+        json={"identifierType": "chassis_jdm", "identifierValue": "ZWE211-8899001"},
+    )
+    assert ident_res.status_code == 200
+    assert ident_res.json()["hasIdentifier"] is True
+
+    allowed_pub = client.post("/api/v1/listings/publish", headers=headers, json=pub_payload)
+    assert allowed_pub.status_code in (200, 201)

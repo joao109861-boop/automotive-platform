@@ -69,6 +69,7 @@ test.describe("Etapa 04 — Vehicle Master E2E", () => {
     await pageA.getByTestId("vehicle-conversion-select").selectOption("converted_documented");
     await pageA.getByTestId("vehicle-id-type-select").selectOption("chassis_jdm");
     await pageA.getByTestId("vehicle-id-value-input").fill(rawChassis);
+    await pageA.getByTestId("vehicle-odometer-input").fill("45000");
     await pageA.getByTestId("vehicle-submit-btn").click();
 
     const vehicleCard = pageA.locator('[data-testid^="vehicle-item-"]').first();

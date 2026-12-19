@@ -15,6 +15,9 @@ export default async function ExclusiveAreaPage({
   params: Promise<{ area: string }>;
 }) {
   const { area } = await params;
+  if (area === "admin") {
+    redirect("/app/admin-console");
+  }
   if (!(area in AREA_DEFINITIONS)) {
     notFound();
   }

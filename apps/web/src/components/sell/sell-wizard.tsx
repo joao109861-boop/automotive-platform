@@ -10,8 +10,10 @@ import {
   CarFront,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Coins,
   CreditCard,
+  Eye,
   FileCheck2,
   Handshake,
   Image as ImageIcon,
@@ -48,6 +50,8 @@ export interface MyListingsPayload {
   freePrivateQuotaRemaining: number;
 }
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import { ListingPreviewModal } from "@/components/sell/listing-preview-modal";
+import { ExteriorColorSelector } from "@/components/vehicles/exterior-color-selector";
 import {
   formatMinorCurrency,
   formatMinorToMajorInput,
@@ -116,6 +120,40 @@ function resolveEffectiveSellerProfile(profiles: IdentityMePayload["profiles"]):
   return null;
 }
 
+interface WizardPersistedState {
+  lastStep?: WizardStep;
+  publishCountry?: "BR" | "PY";
+  publishCity?: string;
+  publishRegion?: string;
+  publishDescription?: string;
+  publishAcceptsExchange?: boolean;
+  publishPackageCode?: string;
+  publishOrderId?: string;
+  publishBranchId?: string;
+  publishSellerId?: string;
+  publishBackupSellerId?: string;
+  publishStockCode?: string;
+  publishMajorPrice?: string;
+  publishCurrency?: "BRL" | "PYG" | "USD";
+}
+
+function parseWizardState(rawNotes: string | null | undefined): WizardPersistedState | null {
+  if (!rawNotes) return null;
+  try {
+    const parsed = JSON.parse(rawNotes) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const obj = parsed as Record<string, unknown>;
+    if (obj._kind !== "sell_wizard_v1") return null;
+    return obj as WizardPersistedState;
+  } catch {
+    return null;
+  }
+}
+
+function serializeWizardState(state: WizardPersistedState): string {
+  return JSON.stringify({ _kind: "sell_wizard_v1", ...state });
+}
+
 export function SellWizard({
   initialIdentity,
   initialVehicles,
@@ -167,8 +205,16 @@ export function SellWizard({
     useState<CommercialSummaryPayload>(initialCommercialSummary);
   const [myListings, setMyListings] = useState<MyListingsPayload>(initialMyListings);
 
+  const initialSavedState = parseWizardState(initialDetail?.draft.notes);
+
   const [currentStep, setCurrentStep] = useState<WizardStep>(() => {
     if (!initialDetail) return 1;
+    if (
+      initialSavedState?.lastStep &&
+      [1, 2, 3, 4].includes(initialSavedState.lastStep)
+    ) {
+      return initialSavedState.lastStep;
+    }
     if (initialDetail.draft.status === "ready") return 3;
     return 2;
   });
@@ -249,35 +295,51 @@ export function SellWizard({
 
   // Passo 4 — Revisão, Publicação e Mesa de Negócios
   const [publishMajorPrice, setPublishMajorPrice] = useState<string>(() =>
+    initialSavedState?.publishMajorPrice ??
     formatMinorToMajorInput(
       initialDetail?.draft.askingPriceMinor ?? 14800000,
       (initialDetail?.draft.currencyCode as "BRL" | "PYG" | "USD") ?? "BRL"
     )
   );
   const [publishCurrency, setPublishCurrency] = useState<"BRL" | "PYG" | "USD">(
-    (initialDetail?.draft.currencyCode as "BRL" | "PYG" | "USD") ?? "BRL"
+    initialSavedState?.publishCurrency ??
+      ((initialDetail?.draft.currencyCode as "BRL" | "PYG" | "USD") ?? "BRL")
   );
-  const [publishCountry, setPublishCountry] = useState<"BR" | "PY">(defaultCountry);
+  const [publishCountry, setPublishCountry] = useState<"BR" | "PY">(
+    initialSavedState?.publishCountry ?? defaultCountry
+  );
   const [publishCity, setPublishCity] = useState<string>(
-    defaultCountry === "PY" ? "Asunción" : "São Paulo"
+    initialSavedState?.publishCity ?? (defaultCountry === "PY" ? "Asunción" : "São Paulo")
   );
   const [publishRegion, setPublishRegion] = useState<string>(
-    defaultCountry === "PY" ? "Villa Morra" : "Zona Sul"
+    initialSavedState?.publishRegion ?? (defaultCountry === "PY" ? "Villa Morra" : "Zona Sul")
   );
   const [publishDescription, setPublishDescription] = useState<string>(
-    "Veículo preparado no AutoStudio com fotos públicas anonimizadas e histórico transparente."
+    initialSavedState?.publishDescription ??
+      "Veículo preparado no AutoStudio com fotos públicas anonimizadas e histórico transparente."
   );
-  const [publishAcceptsExchange, setPublishAcceptsExchange] = useState<boolean>(true);
+  const [publishAcceptsExchange, setPublishAcceptsExchange] = useState<boolean>(
+    initialSavedState?.publishAcceptsExchange ?? true
+  );
   const [publishBranchId, setPublishBranchId] = useState<string>(
-    initialStoreBranches[0]?.id ?? ""
+    initialSavedState?.publishBranchId ?? (initialStoreBranches[0]?.id ?? "")
   );
   const [publishSellerId, setPublishSellerId] = useState<string>(
-    initialStoreSellers.find((s) => s.status === "active")?.id ?? ""
+    initialSavedState?.publishSellerId ??
+      (initialStoreSellers.find((s) => s.status === "active")?.id ?? "")
   );
-  const [publishBackupSellerId, setPublishBackupSellerId] = useState<string>("");
-  const [publishStockCode, setPublishStockCode] = useState<string>("");
+  const [publishBackupSellerId, setPublishBackupSellerId] = useState<string>(
+    initialSavedState?.publishBackupSellerId ?? ""
+  );
+  const [publishStockCode, setPublishStockCode] = useState<string>(
+    initialSavedState?.publishStockCode ?? ""
+  );
   const [activeShareListingId, setActiveShareListingId] = useState<string | null>(null);
   const [publishedListingId, setPublishedListingId] = useState<string | null>(null);
+  const [step4IdType, setStep4IdType] = useState<string>("vin_iso17");
+  const [step4IdValue, setStep4IdValue] = useState<string>("");
+  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+  const [autoSaveNote, setAutoSaveNote] = useState<string | null>(null);
 
   // Mesa de Negócios pós-publicação
   const [offersEnabled, setOffersEnabled] = useState<boolean>(true);
@@ -290,6 +352,61 @@ export function SellWizard({
 
   const parsedDraftMinor = parseMajorToMinorCurrency(draftMajorPrice, draftCurrency);
   const parsedPublishMinor = parseMajorToMinorCurrency(publishMajorPrice, publishCurrency);
+
+  const isCreatingNewVehicle = vehicles.length === 0 || showNewVehicleForm;
+
+  const isInlineOdometerValid = useMemo(() => {
+    const trimmed = vehOdometer.trim();
+    if (!trimmed) return false;
+    const num = Number(trimmed);
+    return Number.isInteger(num) && num >= 0 && num <= 2_000_000;
+  }, [vehOdometer]);
+
+  const canAutoRegisterInlineVehicle =
+    isCreatingNewVehicle &&
+    Boolean(vehMfgYear.trim()) &&
+    Boolean(vehModelYear.trim()) &&
+    isInlineOdometerValid;
+
+  const canSubmitDraft =
+    Boolean(draftTitle.trim()) &&
+    (isCreatingNewVehicle ? canAutoRegisterInlineVehicle : Boolean(selectedVehicleId));
+
+  const draftBlockers = useMemo(() => {
+    const reasons: string[] = [];
+    if (!draftTitle.trim()) {
+      reasons.push("Informe o título do anúncio.");
+    }
+    if (isCreatingNewVehicle) {
+      if (!vehMfgYear.trim() || !vehModelYear.trim()) {
+        reasons.push("Informe o ano de fabricação e o ano-modelo do veículo.");
+      }
+      if (!isInlineOdometerValid) {
+        reasons.push("Informe o hodômetro em km na seção Unidade Física do Veículo.");
+      }
+    } else if (!selectedVehicleId) {
+      reasons.push("Selecione uma unidade física salva da conta.");
+    }
+    return reasons;
+  }, [
+    draftTitle,
+    isCreatingNewVehicle,
+    selectedVehicleId,
+    vehMfgYear,
+    vehModelYear,
+    isInlineOdometerValid
+  ]);
+
+  const activeDraftVehicle = useMemo(() => {
+    if (!activeDetail) return null;
+    return vehicles.find((v) => v.id === activeDetail.draft.vehicleId) ?? null;
+  }, [activeDetail, vehicles]);
+
+  const isActiveVehicleMissingIdentifier = Boolean(
+    activeDraftVehicle &&
+      (activeDraftVehicle.hasIdentifier === false ||
+        activeDraftVehicle.validationStatus === "pending")
+  );
 
   const publicVersions = useMemo(
     () =>
@@ -447,66 +564,78 @@ export function SellWizard({
     }
   }
 
-  async function handleRegisterVehicle(event: FormEvent) {
-    event.preventDefault();
-    if (!vehIdValue.trim()) return;
-    setBusyAction("create-vehicle");
-    setErrorMessage(null);
-    setStatusMessage(null);
-    try {
-      const res = await fetch("/api/vehicles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          configurationId: vehConfigId || null,
-          organizationId: effectiveSeller === "dealer" ? dealerOrgId : null,
-          manufactureYear: Number(vehMfgYear),
-          modelYear: Number(vehModelYear),
-          originMarketCode: vehOriginMarket,
-          saleCountryCode: vehSaleCountry,
-          steeringPosition: vehSteering,
-          steeringConversionStatus: vehConversion,
-          identifierType: vehIdType,
-          identifierValue: vehIdValue.trim(),
-          exteriorColor: vehColor.trim() || null,
-          currentOdometerKm: vehOdometer.trim() ? Number(vehOdometer) : null
-        })
-      });
-      const body = (await res.json().catch(() => null)) as {
-        id?: string;
-        detail?: { message?: string };
-      } | null;
-      if (!res.ok || !body?.id) {
-        setErrorMessage(body?.detail?.message ?? "Erro ao registrar unidade física.");
-        return;
-      }
-
-      setVehIdValue("");
-      setVehColor("");
-      setVehOdometer("");
-      setPublishCountry(vehSaleCountry === "PY" ? "PY" : "BR");
-      setPublishCity(vehSaleCountry === "PY" ? "Asunción" : "São Paulo");
-      await refreshVehicles(body.id);
-      setShowNewVehicleForm(false);
-      setStatusMessage("Unidade física registrada e selecionada para o anúncio.");
-    } finally {
-      setBusyAction(null);
+  async function registerInlineVehicle(): Promise<string | null> {
+    const trimmedOdo = vehOdometer.trim();
+    const parsedOdo = Number(trimmedOdo);
+    if (!trimmedOdo || !Number.isInteger(parsedOdo) || parsedOdo < 0 || parsedOdo > 2_000_000) {
+      setErrorMessage("Informe um hodômetro válido em km (inteiro entre 0 e 2.000.000).");
+      return null;
     }
+
+    const res = await fetch("/api/vehicles", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        configurationId: vehConfigId || null,
+        organizationId: effectiveSeller === "dealer" ? dealerOrgId : null,
+        manufactureYear: Number(vehMfgYear),
+        modelYear: Number(vehModelYear),
+        originMarketCode: vehOriginMarket,
+        saleCountryCode: vehSaleCountry,
+        steeringPosition: vehSteering,
+        steeringConversionStatus: vehConversion,
+        identifierType: vehIdType,
+        identifierValue: vehIdValue.trim() || null,
+        exteriorColor: vehColor.trim() || null,
+        currentOdometerKm: parsedOdo
+      })
+    });
+    const body = (await res.json().catch(() => null)) as {
+      id?: string;
+      detail?: { message?: string };
+    } | null;
+    if (!res.ok || !body?.id) {
+      setErrorMessage(body?.detail?.message ?? "Erro ao registrar unidade física.");
+      return null;
+    }
+
+    setVehIdValue("");
+    setVehColor("");
+    setVehOdometer("");
+    setPublishCountry(vehSaleCountry === "PY" ? "PY" : "BR");
+    setPublishCity(vehSaleCountry === "PY" ? "Asunción" : "São Paulo");
+    await refreshVehicles(body.id);
+    setShowNewVehicleForm(false);
+    return body.id;
   }
 
   async function handleCreateDraftAndContinue(event: FormEvent) {
     event.preventDefault();
-    if (!selectedVehicleId || !draftTitle.trim()) return;
+    if (!draftTitle.trim()) {
+      setErrorMessage("Informe o título do anúncio.");
+      return;
+    }
     setBusyAction("create-draft");
     setErrorMessage(null);
     setStatusMessage(null);
     try {
+      let targetVehicleId = selectedVehicleId;
+      if (isCreatingNewVehicle) {
+        const createdId = await registerInlineVehicle();
+        if (!createdId) return;
+        targetVehicleId = createdId;
+      }
+      if (!targetVehicleId) {
+        setErrorMessage("Selecione uma unidade física salva da conta.");
+        return;
+      }
+
       const askingMinor = parsedDraftMinor;
       const res = await fetch("/api/autostudio/drafts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          vehicleId: selectedVehicleId,
+          vehicleId: targetVehicleId,
           title: draftTitle.trim(),
           askingPriceMinor: askingMinor,
           currencyCode: draftCurrency,
@@ -535,13 +664,131 @@ export function SellWizard({
     }
   }
 
+  async function handleSaveStep4Identifier(event: FormEvent) {
+    event.preventDefault();
+    if (!activeDraftVehicle) return;
+    const cleaned = step4IdValue.trim();
+    if (cleaned.length < 6) {
+      setErrorMessage("Informe um VIN / Chassi válido (mínimo de 6 caracteres).");
+      return;
+    }
+    setBusyAction("save-identifier");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch(
+        `/api/vehicles/${encodeURIComponent(activeDraftVehicle.id)}/identifier`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifierType: step4IdType,
+            identifierValue: cleaned
+          })
+        }
+      );
+      const body = (await res.json().catch(() => null)) as {
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(body?.detail?.message ?? "Não foi possível validar o VIN / Chassi.");
+        return;
+      }
+      setStep4IdValue("");
+      await refreshVehicles(activeDraftVehicle.id);
+      setStatusMessage("VIN / Chassi validado com hash e máscara! Publicação liberada.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function persistDraftProgress(nextStep: WizardStep) {
+    if (!activeDetail || activeDetail.draft.status === "published") return;
+    try {
+      const notesJson = serializeWizardState({
+        lastStep: nextStep,
+        publishCountry,
+        publishCity,
+        publishRegion,
+        publishDescription,
+        publishAcceptsExchange,
+        publishPackageCode,
+        publishOrderId,
+        publishBranchId,
+        publishSellerId,
+        publishBackupSellerId,
+        publishStockCode,
+        publishMajorPrice,
+        publishCurrency
+      });
+      const res = await fetch(
+        `/api/autostudio/drafts/${encodeURIComponent(activeDetail.draft.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: draftTitle.trim() || activeDetail.draft.title,
+            askingPriceMinor: parsedDraftMinor,
+            currencyCode: draftCurrency,
+            selectedTemplateId,
+            notes: notesJson
+          })
+        }
+      );
+      if (res.ok) {
+        setAutoSaveNote("Rascunho salvo automaticamente");
+      }
+    } catch {
+      // Falha silenciosa de auto-save não bloqueia a navegação entre etapas
+    }
+  }
+
+  function goToStep(nextStep: WizardStep) {
+    setCurrentStep(nextStep);
+    void persistDraftProgress(nextStep);
+  }
+
   async function handleSelectExistingDraft(draftId: string) {
     setBusyAction("select-draft");
     setQuote(null);
     setPublishedListingId(null);
     setErrorMessage(null);
     try {
+      const detailRes = await fetch(
+        `/api/autostudio/drafts/${encodeURIComponent(draftId)}`,
+        { cache: "no-store" }
+      );
       await refreshDraftState(draftId);
+      if (detailRes.ok) {
+        const detail = (await detailRes.json()) as AutoStudioDraftDetail;
+        const saved = parseWizardState(detail.draft.notes);
+        if (saved) {
+          if (saved.publishCountry) setPublishCountry(saved.publishCountry);
+          if (saved.publishCity !== undefined) setPublishCity(saved.publishCity);
+          if (saved.publishRegion !== undefined) setPublishRegion(saved.publishRegion);
+          if (saved.publishDescription !== undefined) {
+            setPublishDescription(saved.publishDescription);
+          }
+          if (saved.publishAcceptsExchange !== undefined) {
+            setPublishAcceptsExchange(saved.publishAcceptsExchange);
+          }
+          if (saved.publishPackageCode) setPublishPackageCode(saved.publishPackageCode);
+          if (saved.publishOrderId !== undefined) setPublishOrderId(saved.publishOrderId);
+          if (saved.publishBranchId !== undefined) setPublishBranchId(saved.publishBranchId);
+          if (saved.publishSellerId !== undefined) setPublishSellerId(saved.publishSellerId);
+          if (saved.publishBackupSellerId !== undefined) {
+            setPublishBackupSellerId(saved.publishBackupSellerId);
+          }
+          if (saved.publishStockCode !== undefined) setPublishStockCode(saved.publishStockCode);
+          if (saved.publishMajorPrice !== undefined) {
+            setPublishMajorPrice(saved.publishMajorPrice);
+          }
+          if (saved.publishCurrency) setPublishCurrency(saved.publishCurrency);
+          if (saved.lastStep && [1, 2, 3, 4].includes(saved.lastStep)) {
+            setCurrentStep(saved.lastStep);
+          }
+        }
+      }
       const selected = drafts.find((d) => d.id === draftId);
       if (selected?.vehicleId) {
         setSelectedVehicleId(selected.vehicleId);
@@ -780,6 +1027,12 @@ export function SellWizard({
   async function handlePublishListing(event: FormEvent) {
     event.preventDefault();
     if (!activeDetail) return;
+    if (isActiveVehicleMissingIdentifier) {
+      setErrorMessage(
+        "Informe e valide o VIN / Chassi da unidade física antes de concluir e publicar o anúncio."
+      );
+      return;
+    }
     if (!parsedPublishMinor) {
       setErrorMessage("Informe um preço válido maior que zero.");
       return;
@@ -985,7 +1238,7 @@ export function SellWizard({
               <button
                 key={item.step}
                 type="button"
-                onClick={() => setCurrentStep(item.step)}
+                onClick={() => goToStep(item.step)}
                 data-testid={`sell-step-${item.step}`}
                 aria-current={isCurrent ? "step" : undefined}
                 className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] ${
@@ -1145,7 +1398,7 @@ export function SellWizard({
                     }))}
                   />
                 ) : (
-                  <form onSubmit={handleRegisterVehicle} className="space-y-3">
+                  <div className="space-y-3">
                     <Select
                       label={tVeh("configLabel")}
                       value={vehConfigId}
@@ -1228,38 +1481,40 @@ export function SellWizard({
                         { value: "chassis_non_standard", label: "Chassi não padronizado" }
                       ]}
                     />
-                    <Input
-                      label={tVeh("identifierValueLabel")}
-                      required
-                      placeholder="9BWZZZ377VT004251"
-                      value={vehIdValue}
-                      onChange={(e) => setVehIdValue(e.target.value)}
-                      data-testid="sell-veh-id-value-input"
-                    />
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
                       <Input
+                        label={tVeh("identifierValueLabel")}
+                        placeholder="9BWZZZ377VT004251"
+                        value={vehIdValue}
+                        onChange={(e) => setVehIdValue(e.target.value)}
+                        data-testid="sell-veh-id-value-input"
+                      />
+                      <p className="text-[11px] text-[#969DA6]">
+                        {tVeh("identifierOptionalHint")}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <ExteriorColorSelector
                         label={tVeh("colorLabel")}
                         value={vehColor}
-                        onChange={(e) => setVehColor(e.target.value)}
+                        onChange={setVehColor}
+                        locale={locale}
+                        testId="sell-veh-color-select"
                       />
                       <Input
                         label={tVeh("odometerLabel")}
                         type="number"
+                        required
                         min={0}
+                        max={2000000}
+                        step={1}
+                        placeholder="Ex.: 45000"
                         value={vehOdometer}
                         onChange={(e) => setVehOdometer(e.target.value)}
+                        data-testid="sell-veh-odometer-input"
                       />
                     </div>
-                    <Button
-                      type="submit"
-                      variant="secondary"
-                      className="w-full"
-                      loading={busyAction === "create-vehicle"}
-                      data-testid="sell-veh-submit-btn"
-                    >
-                      {tVeh("submitBtn")}
-                    </Button>
-                  </form>
+                  </div>
                 )}
               </CardContent>
             </Card>
@@ -1321,16 +1576,39 @@ export function SellWizard({
                   </p>
                 ) : null}
 
+                {errorMessage && currentStep === 1 ? (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs text-rose-200"
+                  >
+                    {errorMessage}
+                  </p>
+                ) : null}
+
                 <Button
                   type="submit"
                   variant="primary"
                   className="w-full"
-                  disabled={!selectedVehicleId || !draftTitle.trim()}
+                  disabled={!canSubmitDraft}
                   loading={busyAction === "create-draft"}
                   data-testid="sell-create-draft-btn"
                 >
                   Criar rascunho e ir para Fotos →
                 </Button>
+
+                {draftBlockers.length > 0 ? (
+                  <div
+                    data-testid="sell-draft-blocker-hint"
+                    className="rounded-lg border border-amber-500/40 bg-amber-950/20 px-3 py-2 text-xs text-amber-200"
+                  >
+                    <p className="font-semibold">Para avançar, falta:</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                      {draftBlockers.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </form>
 
               {activeDetail ? (
@@ -1339,7 +1617,7 @@ export function SellWizard({
                     type="button"
                     variant="secondary"
                     className="w-full"
-                    onClick={() => setCurrentStep(2)}
+                    onClick={() => goToStep(2)}
                     data-testid="sell-continue-step-2"
                   >
                     Continuar com rascunho selecionado ({activeDetail.draft.title}) →
@@ -1360,7 +1638,7 @@ export function SellWizard({
                 <span className="text-[#969DA6]">
                   Selecione ou crie um rascunho no Passo 1 para iniciar o envio de fotos.
                 </span>
-                <Button type="button" variant="primary" size="sm" onClick={() => setCurrentStep(1)}>
+                <Button type="button" variant="primary" size="sm" onClick={() => goToStep(1)}>
                   Voltar ao Passo 1
                 </Button>
               </CardContent>
@@ -1703,7 +1981,7 @@ export function SellWizard({
                     ) : null}
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#363B42] pt-3">
-                      <Button type="button" variant="outline" onClick={() => setCurrentStep(1)}>
+                      <Button type="button" variant="outline" onClick={() => goToStep(1)}>
                         ← Voltar ao Passo 1
                       </Button>
                       <Button
@@ -1713,7 +1991,7 @@ export function SellWizard({
                           activeDetail.draft.status !== "ready" &&
                           activeDetail.draft.status !== "published"
                         }
-                        onClick={() => setCurrentStep(3)}
+                        onClick={() => goToStep(3)}
                         data-testid="sell-goto-step-3"
                       >
                         Avançar para Pacote / Assinatura →
@@ -1997,13 +2275,13 @@ export function SellWizard({
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#363B42] pt-3">
-                <Button type="button" variant="outline" onClick={() => setCurrentStep(2)}>
+                <Button type="button" variant="outline" onClick={() => goToStep(2)}>
                   ← Voltar para Fotos
                 </Button>
                 <Button
                   type="button"
                   variant="primary"
-                  onClick={() => setCurrentStep(4)}
+                  onClick={() => goToStep(4)}
                   data-testid="sell-goto-step-4"
                 >
                   Avançar para Revisão e Publicação →
@@ -2128,13 +2406,78 @@ export function SellWizard({
                       type="button"
                       size="sm"
                       variant="secondary"
-                      onClick={() => setCurrentStep(2)}
+                      onClick={() => goToStep(2)}
                     >
                       Ir para Passo 2 (Aprovar fotos)
                     </Button>
                   </div>
                 ) : (
-                  <form onSubmit={handlePublishListing} className="space-y-4">
+                  <div className="space-y-4">
+                    {isActiveVehicleMissingIdentifier && activeDraftVehicle ? (
+                      <div
+                        data-testid="sell-publish-vin-blocker"
+                        className="space-y-3 rounded-lg border border-amber-500/50 bg-amber-950/25 p-4 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <p className="flex items-center gap-2 font-semibold text-amber-200">
+                            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            VIN / Chassi obrigatório para concluir e publicar
+                          </p>
+                          <p className="text-amber-100/80">
+                            Você avançou sem informar o VIN / Chassi. Antes de publicar o anúncio no
+                            Marketplace, registre o identificador da unidade física abaixo (salvo
+                            apenas com hash e máscara).
+                          </p>
+                        </div>
+
+                        {errorMessage ? (
+                          <p
+                            role="alert"
+                            className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs text-rose-200"
+                          >
+                            {errorMessage}
+                          </p>
+                        ) : null}
+
+                        <form
+                          onSubmit={handleSaveStep4Identifier}
+                          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                        >
+                          <Select
+                            label={tVeh("identifierTypeLabel")}
+                            value={step4IdType}
+                            onChange={(e) => setStep4IdType(e.target.value)}
+                            data-testid="sell-step4-id-type-select"
+                            options={[
+                              { value: "vin_iso17", label: "VIN ISO-17 (17 chars)" },
+                              { value: "chassis_jdm", label: "Chassi JDM (ex.: NZE161-7012345)" },
+                              { value: "chassis_non_standard", label: "Chassi não padronizado" }
+                            ]}
+                          />
+                          <Input
+                            label={tVeh("identifierValueLabel")}
+                            required
+                            placeholder="9BWZZZ377VT004251"
+                            value={step4IdValue}
+                            onChange={(e) => setStep4IdValue(e.target.value)}
+                            data-testid="sell-step4-id-value-input"
+                          />
+                          <div className="flex items-end">
+                            <Button
+                              type="submit"
+                              variant="secondary"
+                              className="w-full"
+                              loading={busyAction === "save-identifier"}
+                              data-testid="sell-step4-save-id-btn"
+                            >
+                              Validar e liberar publicação
+                            </Button>
+                          </div>
+                        </form>
+                      </div>
+                    ) : null}
+
+                    <form onSubmit={handlePublishListing} className="space-y-4">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Input
                         label="Preço anunciado (valor normal)"
@@ -2275,20 +2618,83 @@ export function SellWizard({
                       onChange={(e) => setPublishAcceptsExchange(e.target.checked)}
                     />
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#363B42] pt-3">
-                      <Button type="button" variant="outline" onClick={() => setCurrentStep(3)}>
-                        ← Voltar ao Pacote / Assinatura
-                      </Button>
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        loading={busyAction === "publish"}
-                        data-testid="sell-publish-btn"
-                      >
-                        Publicar anúncio no Marketplace
-                      </Button>
+                    <div
+                      data-testid="sell-draft-expiry-notice"
+                      className="flex flex-wrap items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-950/20 px-3 py-2.5 text-xs text-amber-200"
+                    >
+                      <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <div className="space-y-0.5">
+                        <p>
+                          <strong>Atenção:</strong> rascunhos não publicados são eliminados
+                          automaticamente após <strong>48 horas (2 dias)</strong> da criação,
+                          incluindo fotos e dados do veículo sem outro anúncio.
+                        </p>
+                        {activeDetail.draft.expiresAt ? (
+                          <p className="text-[11px] text-amber-100/80">
+                            Prazo deste rascunho:{" "}
+                            {new Date(activeDetail.draft.expiresAt).toLocaleString(
+                              isEs ? "es-PY" : "pt-BR"
+                            )}
+                            {autoSaveNote ? ` · ${autoSaveNote}` : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 border-t border-[#363B42] pt-3">
+                      {isActiveVehicleMissingIdentifier ? (
+                        <p className="text-xs text-amber-200">
+                          Publicação bloqueada até que o VIN / Chassi da unidade física seja
+                          validado acima.
+                        </p>
+                      ) : null}
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Button type="button" variant="outline" onClick={() => goToStep(3)}>
+                          ← Voltar ao Pacote / Assinatura
+                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            iconLeft={<Eye className="h-4 w-4" aria-hidden="true" />}
+                            onClick={() => setPreviewOpen(true)}
+                            data-testid="sell-preview-btn"
+                          >
+                            Pré-visualizar anúncio
+                          </Button>
+                          <Button
+                            type="submit"
+                            variant="primary"
+                            disabled={isActiveVehicleMissingIdentifier}
+                            loading={busyAction === "publish"}
+                            data-testid="sell-publish-btn"
+                          >
+                            Publicar anúncio no Marketplace
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   </form>
+                  <ListingPreviewModal
+                    open={previewOpen}
+                    onClose={() => setPreviewOpen(false)}
+                    locale={locale}
+                    title={draftTitle.trim() || activeDetail.draft.title}
+                    amountMinor={parsedPublishMinor}
+                    currencyCode={publishCurrency}
+                    countryCode={publishCountry}
+                    city={publishCity}
+                    regionLabel={publishRegion}
+                    description={publishDescription}
+                    acceptsExchange={publishAcceptsExchange}
+                    sellerType={effectiveSeller}
+                    vehicle={activeDraftVehicle}
+                    approvedMediaVersions={publicVersions.filter(
+                      (v) => v.approvalStatus === "approved"
+                    )}
+                    expiresAt={activeDetail.draft.expiresAt}
+                  />
+                  </div>
                 )}
               </CardContent>
             </Card>

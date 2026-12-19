@@ -7,6 +7,7 @@ import { CarFront, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { SupportedLocale } from "@automotive-platform/types";
 import type { CatalogConfigurationSummary } from "@/components/catalog/catalog-explorer";
+import { ExteriorColorSelector } from "@/components/vehicles/exterior-color-selector";
 import { formatMileageKm } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,8 +27,9 @@ export interface PhysicalVehicleItem {
   steeringConversionStatus: string;
   exteriorColor: string | null;
   currentOdometerKm: number | null;
-  identifierType: string;
+  identifierType: string | null;
   maskedIdentifier: string;
+  hasIdentifier?: boolean;
   isIsoStandard: boolean;
   validationStatus: string;
   createdAt: string;
@@ -62,6 +64,12 @@ export function VehiclesManager({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setErrorMsg(null);
+    const trimmedOdo = odometerKm.trim();
+    const parsedOdo = Number(trimmedOdo);
+    if (!trimmedOdo || !Number.isInteger(parsedOdo) || parsedOdo < 0 || parsedOdo > 2_000_000) {
+      setErrorMsg("Informe um hodômetro válido em km (inteiro entre 0 e 2.000.000).");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/vehicles", {
@@ -76,9 +84,9 @@ export function VehiclesManager({
           steeringPosition,
           steeringConversionStatus: conversionStatus,
           identifierType,
-          identifierValue: identifierValue.trim(),
+          identifierValue: identifierValue.trim() || null,
           exteriorColor: exteriorColor.trim() || null,
-          currentOdometerKm: odometerKm.trim() ? Number(odometerKm) : null
+          currentOdometerKm: parsedOdo
         })
       });
 
@@ -223,27 +231,36 @@ export function VehiclesManager({
                 data-testid="vehicle-id-type-select"
               />
 
-              <Input
-                label={tVeh("identifierValueLabel")}
-                required
-                placeholder="NZE161-7012345"
-                value={identifierValue}
-                onChange={(e) => setIdentifierValue(e.target.value)}
-                data-testid="vehicle-id-value-input"
-              />
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
                 <Input
+                  label={tVeh("identifierValueLabel")}
+                  placeholder="NZE161-7012345"
+                  value={identifierValue}
+                  onChange={(e) => setIdentifierValue(e.target.value)}
+                  data-testid="vehicle-id-value-input"
+                />
+                <p className="text-[11px] text-[#969DA6]">{tVeh("identifierOptionalHint")}</p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <ExteriorColorSelector
                   label={tVeh("colorLabel")}
                   value={exteriorColor}
-                  onChange={(e) => setExteriorColor(e.target.value)}
+                  onChange={setExteriorColor}
+                  locale={locale}
+                  testId="vehicle-color-select"
                 />
                 <Input
                   label={tVeh("odometerLabel")}
                   type="number"
+                  required
                   min={0}
+                  max={2000000}
+                  step={1}
+                  placeholder="Ex.: 45000"
                   value={odometerKm}
                   onChange={(e) => setOdometerKm(e.target.value)}
+                  data-testid="vehicle-odometer-input"
                 />
               </div>
 
@@ -289,10 +306,14 @@ export function VehiclesManager({
                       <CarFront className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
                       {v.configurationSummary ?? "Unidade sem vínculo de catálogo"}
                     </span>
-                    <Badge variant="ok">
-                      <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                      {v.validationStatus}
-                    </Badge>
+                    {v.hasIdentifier === false || v.validationStatus === "pending" ? (
+                      <Badge variant="warning">VIN/Chassi pendente</Badge>
+                    ) : (
+                      <Badge variant="ok">
+                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                        {v.validationStatus}
+                      </Badge>
+                    )}
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[#969DA6] tabular-nums">
                     <span>

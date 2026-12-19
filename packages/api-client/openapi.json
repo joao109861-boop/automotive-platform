@@ -641,6 +641,430 @@
         }
       }
     },
+    "/api/v1/admin/security/status": {
+      "get": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin Security Status",
+        "operationId": "admin_security_status_api_v1_admin_security_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSecurityStatusRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/security/pin/setup": {
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin Setup Pin",
+        "operationId": "admin_setup_pin_api_v1_admin_security_pin_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPinSetupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSecurityStatusRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/security/verify-pin": {
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin Verify Pin",
+        "operationId": "admin_verify_pin_api_v1_admin_security_verify_pin_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPinVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSecurityStatusRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/security/verify-passkey": {
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin Verify Passkey",
+        "operationId": "admin_verify_passkey_api_v1_admin_security_verify_passkey_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSecurityStatusRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/security/lock": {
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin Lock Session",
+        "operationId": "admin_lock_session_api_v1_admin_security_lock_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSecurityStatusRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin List Users",
+        "operationId": "admin_list_users_api_v1_admin_users_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "profileType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profiletype"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserSummaryRead"
+                  },
+                  "title": "Response Admin List Users Api V1 Admin Users Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{target_user_id}/profiles": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin Update User Profile",
+        "operationId": "admin_update_user_profile_api_v1_admin_users__target_user_id__profiles_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Target User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUserProfileUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSummaryRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{target_user_id}/suspend": {
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin Suspend User",
+        "operationId": "admin_suspend_user_api_v1_admin_users__target_user_id__suspend_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Target User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUserSuspendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSummaryRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{target_user_id}/plan": {
+      "post": {
+        "tags": [
+          "foundation",
+          "identity"
+        ],
+        "summary": "Admin Assign User Plan",
+        "operationId": "admin_assign_user_plan_api_v1_admin_users__target_user_id__plan_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Target User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUserPlanAssignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSummaryRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog/markets": {
       "get": {
         "tags": [
@@ -1039,6 +1463,64 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vehicles/{vehicle_id}/identifier": {
+      "patch": {
+        "tags": [
+          "foundation",
+          "vehicle-master"
+        ],
+        "summary": "Update Physical Vehicle Identifier",
+        "operationId": "update_physical_vehicle_identifier_api_v1_vehicles__vehicle_id__identifier_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleIdentifierUpdateRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1864,6 +2346,33 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/autostudio/drafts/cleanup-expired": {
+      "post": {
+        "tags": [
+          "foundation",
+          "autostudio"
+        ],
+        "summary": "Cleanup Expired Autostudio Drafts",
+        "operationId": "cleanup_expired_autostudio_drafts_api_v1_autostudio_drafts_cleanup_expired_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpiredDraftCleanupRead"
                 }
               }
             }
@@ -10744,6 +11253,46 @@
         ],
         "title": "AdminMatrixCellRead"
       },
+      "AdminPinSetupRequest": {
+        "properties": {
+          "pin": {
+            "type": "string",
+            "pattern": "^\\d{4}$",
+            "title": "Pin"
+          },
+          "currentPin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentpin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pin"
+        ],
+        "title": "AdminPinSetupRequest"
+      },
+      "AdminPinVerifyRequest": {
+        "properties": {
+          "pin": {
+            "type": "string",
+            "pattern": "^\\d{4}$",
+            "title": "Pin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pin"
+        ],
+        "title": "AdminPinVerifyRequest"
+      },
       "AdminPlanFeatureCellUpdateRequest": {
         "properties": {
           "accessMode": {
@@ -10855,6 +11404,237 @@
           "recentVersions"
         ],
         "title": "AdminPlanMatrixResponse"
+      },
+      "AdminSecurityStatusRead": {
+        "properties": {
+          "hasPin": {
+            "type": "boolean",
+            "title": "Haspin"
+          },
+          "hasPasskey": {
+            "type": "boolean",
+            "title": "Haspasskey"
+          },
+          "isElevated": {
+            "type": "boolean",
+            "title": "Iselevated"
+          },
+          "elevatedUntil": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevateduntil"
+          },
+          "failedAttempts": {
+            "type": "integer",
+            "title": "Failedattempts"
+          },
+          "lockedUntil": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lockeduntil"
+          },
+          "lastMethod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastmethod"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hasPin",
+          "hasPasskey",
+          "isElevated",
+          "failedAttempts"
+        ],
+        "title": "AdminSecurityStatusRead"
+      },
+      "AdminUserPlanAssignRequest": {
+        "properties": {
+          "planCode": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Plancode"
+          },
+          "durationDays": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Durationdays",
+            "default": 30
+          }
+        },
+        "type": "object",
+        "required": [
+          "planCode"
+        ],
+        "title": "AdminUserPlanAssignRequest"
+      },
+      "AdminUserProfileItemRead": {
+        "properties": {
+          "profileType": {
+            "type": "string",
+            "title": "Profiletype"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "countryCode": {
+            "type": "string",
+            "title": "Countrycode"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profileType",
+          "status",
+          "countryCode",
+          "createdAt"
+        ],
+        "title": "AdminUserProfileItemRead"
+      },
+      "AdminUserProfileUpdateRequest": {
+        "properties": {
+          "profileType": {
+            "type": "string",
+            "enum": [
+              "buyer",
+              "private_seller",
+              "independent_pro",
+              "dealer",
+              "workshop",
+              "parts_supplier",
+              "insurance_broker",
+              "admin"
+            ],
+            "title": "Profiletype"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended",
+              "revoked"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profileType",
+          "status"
+        ],
+        "title": "AdminUserProfileUpdateRequest"
+      },
+      "AdminUserSummaryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "title": "Emailverified"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/AdminUserProfileItemRead"
+            },
+            "type": "array",
+            "title": "Profiles"
+          },
+          "activePlanCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activeplancode"
+          },
+          "passkeyCount": {
+            "type": "integer",
+            "title": "Passkeycount",
+            "default": 0
+          },
+          "isSuspended": {
+            "type": "boolean",
+            "title": "Issuspended",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "emailVerified",
+          "createdAt",
+          "profiles"
+        ],
+        "title": "AdminUserSummaryRead"
+      },
+      "AdminUserSuspendRequest": {
+        "properties": {
+          "suspended": {
+            "type": "boolean",
+            "title": "Suspended"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suspended"
+        ],
+        "title": "AdminUserSuspendRequest"
       },
       "AdminVerificationReviewRequest": {
         "properties": {
@@ -14712,7 +15492,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 1000
+                "maxLength": 4000
               },
               {
                 "type": "null"
@@ -14917,6 +15697,10 @@
           "updatedAt": {
             "type": "string",
             "title": "Updatedat"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
           }
         },
         "type": "object",
@@ -14933,7 +15717,8 @@
           "notes",
           "autoSavedAt",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "expiresAt"
         ],
         "title": "DraftSummaryRead"
       },
@@ -14995,7 +15780,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 1000
+                "maxLength": 4000
               },
               {
                 "type": "null"
@@ -15569,6 +16354,24 @@
           "status"
         ],
         "title": "ExchangeProposalStatusUpdateRequest"
+      },
+      "ExpiredDraftCleanupRead": {
+        "properties": {
+          "purgedDrafts": {
+            "type": "integer",
+            "title": "Purgeddrafts"
+          },
+          "purgedVehicles": {
+            "type": "integer",
+            "title": "Purgedvehicles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "purgedDrafts",
+          "purgedVehicles"
+        ],
+        "title": "ExpiredDraftCleanupRead"
       },
       "FavoriteCreateRequest": {
         "properties": {
@@ -29677,16 +30480,9 @@
             "title": "Exteriorcolor"
           },
           "currentOdometerKm": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 2000000.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
+            "maximum": 2000000.0,
+            "minimum": 0.0,
             "title": "Currentodometerkm"
           },
           "identifierType": {
@@ -29696,12 +30492,19 @@
               "chassis_jdm",
               "chassis_non_standard"
             ],
-            "title": "Identifiertype"
+            "title": "Identifiertype",
+            "default": "vin_iso17"
           },
           "identifierValue": {
-            "type": "string",
-            "maxLength": 32,
-            "minLength": 6,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Identifiervalue"
           }
         },
@@ -29713,8 +30516,7 @@
           "saleCountryCode",
           "steeringPosition",
           "steeringConversionStatus",
-          "identifierType",
-          "identifierValue"
+          "currentOdometerKm"
         ],
         "title": "VehicleCreateRequest"
       },
@@ -29761,6 +30563,31 @@
           "occurredAt"
         ],
         "title": "VehicleHistoryEventRead"
+      },
+      "VehicleIdentifierUpdateRequest": {
+        "properties": {
+          "identifierType": {
+            "type": "string",
+            "enum": [
+              "vin_iso17",
+              "chassis_jdm",
+              "chassis_non_standard"
+            ],
+            "title": "Identifiertype"
+          },
+          "identifierValue": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 6,
+            "title": "Identifiervalue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identifierType",
+          "identifierValue"
+        ],
+        "title": "VehicleIdentifierUpdateRequest"
       },
       "VehicleRead": {
         "properties": {
@@ -29873,17 +30700,29 @@
             "title": "Currentodometerkm"
           },
           "identifierType": {
-            "type": "string",
-            "enum": [
-              "vin_iso17",
-              "chassis_jdm",
-              "chassis_non_standard"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vin_iso17",
+                  "chassis_jdm",
+                  "chassis_non_standard"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Identifiertype"
           },
           "maskedIdentifier": {
             "type": "string",
             "title": "Maskedidentifier"
+          },
+          "hasIdentifier": {
+            "type": "boolean",
+            "title": "Hasidentifier",
+            "default": true
           },
           "isIsoStandard": {
             "type": "boolean",
@@ -29912,7 +30751,6 @@
           "saleCountryCode",
           "steeringPosition",
           "steeringConversionStatus",
-          "identifierType",
           "maskedIdentifier",
           "isIsoStandard",
           "validationStatus",

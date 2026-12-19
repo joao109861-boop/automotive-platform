@@ -114,8 +114,7 @@ test.describe("QR Code, Compartilhamento, Equipe Comercial & WhatsApp", () => {
       .selectOption("cfg-toyota-corolla-br-2023-hybrid");
     await dealerPage.getByTestId("sell-veh-id-type-select").selectOption("chassis_jdm");
     await dealerPage.getByTestId("sell-veh-id-value-input").fill(`ZWE211-Q${suffix}`);
-    await dealerPage.getByTestId("sell-veh-submit-btn").click();
-    await expect(dealerPage.getByTestId("sell-vehicle-select")).toBeVisible();
+    await dealerPage.getByTestId("sell-veh-odometer-input").fill("45000");
 
     await dealerPage.getByTestId("sell-draft-title-input").fill(`Corolla QR ${suffix}`);
     await dealerPage.getByTestId("sell-draft-price-input").fill("154900");

@@ -99,6 +99,7 @@ test.describe("Etapa 05 — AutoStudio E2E", () => {
     await pageA.waitForURL("**/app/vehicles");
     await pageA.getByTestId("vehicle-id-type-select").selectOption("chassis_jdm");
     await pageA.getByTestId("vehicle-id-value-input").fill(`ZRE182-7${suffix}`);
+    await pageA.getByTestId("vehicle-odometer-input").fill("45000");
     await pageA.getByTestId("vehicle-submit-btn").click();
     await expect(pageA.locator('[data-testid^="vehicle-item-"]').first()).toBeVisible();
 

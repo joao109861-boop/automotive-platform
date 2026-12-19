@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 MarketCode = Literal["BR", "PY", "JP", "US", "AR", "EU"]
 CountryCode = Literal["BR", "PY"]
@@ -118,9 +118,28 @@ class VehicleCreateRequest(BaseModel):
     steering_position: SteeringPosition = Field(alias="steeringPosition")
     steering_conversion_status: SteeringConversionStatus = Field(alias="steeringConversionStatus")
     exterior_color: str | None = Field(default=None, alias="exteriorColor", max_length=60)
-    current_odometer_km: int | None = Field(
-        default=None, alias="currentOdometerKm", ge=0, le=2_000_000
-    )
+    current_odometer_km: int = Field(alias="currentOdometerKm", ge=0, le=2_000_000)
+    identifier_type: IdentifierType = Field(default="vin_iso17", alias="identifierType")
+    identifier_value: str | None = Field(default=None, alias="identifierValue", max_length=32)
+
+    @field_validator("identifier_value", mode="before")
+    @classmethod
+    def normalize_optional_identifier(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            cleaned = value.strip()
+            if not cleaned:
+                return None
+            if len(cleaned) < 6:
+                raise ValueError("identifierValue must have at least 6 characters")
+            return cleaned
+        raise ValueError("identifierValue must be a string or null")
+
+    model_config = {"populate_by_name": True}
+
+
+class VehicleIdentifierUpdateRequest(BaseModel):
     identifier_type: IdentifierType = Field(alias="identifierType")
     identifier_value: str = Field(alias="identifierValue", min_length=6, max_length=32)
 
@@ -141,8 +160,9 @@ class VehicleRead(BaseModel):
     steering_conversion_status: SteeringConversionStatus = Field(alias="steeringConversionStatus")
     exterior_color: str | None = Field(default=None, alias="exteriorColor")
     current_odometer_km: int | None = Field(default=None, alias="currentOdometerKm")
-    identifier_type: IdentifierType = Field(alias="identifierType")
+    identifier_type: IdentifierType | None = Field(default=None, alias="identifierType")
     masked_identifier: str = Field(alias="maskedIdentifier")
+    has_identifier: bool = Field(default=True, alias="hasIdentifier")
     is_iso_standard: bool = Field(alias="isIsoStandard")
     validation_status: str = Field(alias="validationStatus")
     status: str

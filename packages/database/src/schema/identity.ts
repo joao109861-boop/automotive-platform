@@ -190,3 +190,15 @@ export const auditLogs = sqliteTable(
     index("idx_audit_logs_org").on(table.organizationId)
   ]
 );
+
+export const adminSecuritySettings = sqliteTable("admin_security_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  pinHash: text("pin_hash"),
+  failedAttempts: integer("failed_attempts").notNull().default(0),
+  lockedUntil: text("locked_until"),
+  elevatedUntil: text("elevated_until"),
+  lastMethod: text("last_method"),
+  updatedAt: text("updated_at").notNull()
+});

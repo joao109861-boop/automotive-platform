@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from datetime import UTC, datetime, timedelta
@@ -132,6 +133,17 @@ def _seed_ready_draft(
             "VALUES (?, 'cfg-toyota-corolla-br-2023-hybrid', ?, ?, 2023, 2023, 'BR', 'BR', "
             "'LHD', 'original', 'Prata', 15000, 'registered', ?, ?)",
             (vehicle_id, owner_user_id, org_id, now_iso, now_iso),
+        )
+        conn.execute(
+            "INSERT INTO vehicle_identifiers (id, vehicle_id, identifier_type, normalized_hash, "
+            "masked_value, is_iso_standard, validation_status, created_at) "
+            "VALUES (?, ?, 'chassis_non_standard', ?, 'QRS****999', 0, 'valid_non_standard', ?)",
+            (
+                f"vid-{vehicle_id}",
+                vehicle_id,
+                hashlib.sha256(vehicle_id.encode("utf-8")).hexdigest(),
+                now_iso,
+            ),
         )
         conn.execute(
             "INSERT INTO listing_drafts (id, vehicle_id, owner_user_id, organization_id, "
