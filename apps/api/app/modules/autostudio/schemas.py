@@ -156,6 +156,13 @@ class ExpiredDraftCleanupRead(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class DraftDeleteRead(BaseModel):
+    deleted_draft_id: str = Field(alias="deletedDraftId")
+    deleted_vehicle: bool = Field(alias="deletedVehicle")
+
+    model_config = {"populate_by_name": True}
+
+
 class UploadSessionCreateRequest(BaseModel):
     draft_id: str = Field(alias="draftId", min_length=1)
     capture_step_code: str = Field(alias="captureStepCode", min_length=2, max_length=60)

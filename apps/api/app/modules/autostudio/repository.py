@@ -33,6 +33,7 @@ from app.modules.autostudio.schemas import (
     CreditAccountRead,
     CreditLedgerEntryRead,
     DraftCreateRequest,
+    DraftDeleteRead,
     DraftDetailRead,
     DraftStatusHistoryRead,
     DraftSummaryRead,
@@ -542,44 +543,16 @@ class AutoStudioRepository:
             expiresAt=_compute_draft_expires_at(created_at_str),
         )
 
-    def purge_expired_drafts(self, owner_user_id: str | None = None) -> tuple[int, int]:
-        cutoff_iso = (
-            (datetime.now(UTC) - timedelta(hours=DRAFT_RETENTION_HOURS))
-            .isoformat()
-            .replace("+00:00", "Z")
-        )
-        if owner_user_id is not None:
-            expired_rows = self.conn.execute(
-                """
-                SELECT d.id, d.vehicle_id
-                FROM listing_drafts d
-                WHERE d.status != 'published'
-                  AND d.created_at < ?
-                  AND d.owner_user_id = ?
-                  AND NOT EXISTS (SELECT 1 FROM listings l WHERE l.draft_id = d.id)
-                """,
-                (cutoff_iso, owner_user_id),
-            ).fetchall()
-        else:
-            expired_rows = self.conn.execute(
-                """
-                SELECT d.id, d.vehicle_id
-                FROM listing_drafts d
-                WHERE d.status != 'published'
-                  AND d.created_at < ?
-                  AND NOT EXISTS (SELECT 1 FROM listings l WHERE l.draft_id = d.id)
-                """,
-                (cutoff_iso,),
-            ).fetchall()
-
-        if not expired_rows:
+    def _delete_drafts_and_orphan_vehicles(
+        self, draft_rows: list[tuple[str, str]]
+    ) -> tuple[int, int]:
+        if not draft_rows:
             return 0, 0
 
-        draft_ids = [str(r[0]) for r in expired_rows]
-        candidate_vehicle_ids = {str(r[1]) for r in expired_rows}
-        purged_vehicles = 0
+        draft_ids = [did for did, _ in draft_rows]
+        candidate_vehicle_ids = {vid for _, vid in draft_rows}
 
-        def _delete_expired() -> int:
+        def _delete() -> int:
             for did in draft_ids:
                 self.conn.execute("DELETE FROM approvals WHERE draft_id = ?", (did,))
                 self.conn.execute("DELETE FROM moderation_cases WHERE draft_id = ?", (did,))
@@ -623,8 +596,64 @@ class AutoStudioRepository:
             self.conn.commit()
             return removed_vehicles
 
-        purged_vehicles = run_with_lock_retry(_delete_expired)
+        purged_vehicles = run_with_lock_retry(_delete)
         return len(draft_ids), purged_vehicles
+
+    def purge_expired_drafts(self, owner_user_id: str | None = None) -> tuple[int, int]:
+        cutoff_iso = (
+            (datetime.now(UTC) - timedelta(hours=DRAFT_RETENTION_HOURS))
+            .isoformat()
+            .replace("+00:00", "Z")
+        )
+        if owner_user_id is not None:
+            expired_rows = self.conn.execute(
+                """
+                SELECT d.id, d.vehicle_id
+                FROM listing_drafts d
+                WHERE d.status != 'published'
+                  AND d.created_at < ?
+                  AND d.owner_user_id = ?
+                  AND NOT EXISTS (SELECT 1 FROM listings l WHERE l.draft_id = d.id)
+                """,
+                (cutoff_iso, owner_user_id),
+            ).fetchall()
+        else:
+            expired_rows = self.conn.execute(
+                """
+                SELECT d.id, d.vehicle_id
+                FROM listing_drafts d
+                WHERE d.status != 'published'
+                  AND d.created_at < ?
+                  AND NOT EXISTS (SELECT 1 FROM listings l WHERE l.draft_id = d.id)
+                """,
+                (cutoff_iso,),
+            ).fetchall()
+
+        if not expired_rows:
+            return 0, 0
+
+        return self._delete_drafts_and_orphan_vehicles(
+            [(str(r[0]), str(r[1])) for r in expired_rows]
+        )
+
+    def delete_draft(self, user_id: str, draft_id: str) -> DraftDeleteRead:
+        draft_row = self._assert_draft_access(draft_id, user_id)
+        if str(draft_row[5]) == "published":
+            raise BusinessRuleError("Não é possível apagar um rascunho já publicado.")
+        listing_row = self.conn.execute(
+            "SELECT 1 FROM listings WHERE draft_id = ? LIMIT 1",
+            (draft_id,),
+        ).fetchone()
+        if listing_row is not None:
+            raise BusinessRuleError("Não é possível apagar um rascunho já publicado.")
+
+        _, purged_vehicles = self._delete_drafts_and_orphan_vehicles(
+            [(str(draft_row[0]), str(draft_row[1]))]
+        )
+        return DraftDeleteRead(
+            deletedDraftId=draft_id,
+            deletedVehicle=purged_vehicles > 0,
+        )
 
     def create_draft(self, user_id: str, payload: DraftCreateRequest) -> DraftSummaryRead:
         self.ensure_catalog_seeded()

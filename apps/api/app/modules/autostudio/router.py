@@ -25,6 +25,7 @@ from app.modules.autostudio.schemas import (
     ApprovalRecordRead,
     CreditAccountRead,
     DraftCreateRequest,
+    DraftDeleteRead,
     DraftDetailRead,
     DraftSummaryRead,
     DraftUpdateRequest,
@@ -190,6 +191,19 @@ def update_autostudio_draft(
     with get_db_connection(settings) as conn:
         try:
             return AutoStudioRepository(conn).update_draft(user.user_id, draft_id, payload)
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _map_error(exc) from exc
+
+
+@router.delete("/autostudio/drafts/{draft_id}", response_model=DraftDeleteRead)
+def delete_autostudio_draft(
+    draft_id: str,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> DraftDeleteRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return AutoStudioRepository(conn).delete_draft(user.user_id, draft_id)
         except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
             raise _map_error(exc) from exc
 
