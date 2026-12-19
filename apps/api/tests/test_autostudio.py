@@ -231,6 +231,24 @@ def test_autostudio_upload_credits_idempotency_refund_and_preservation(studio_ha
     )
     assert anon_ver["plateAnonymized"] is True
 
+    # Ajuste manual posterior da tarja da placa salva bbox e regenera versão anonimizada
+    plate_patch = client.patch(
+        f"/api/v1/autostudio/media/assets/{asset['id']}/plate",
+        headers=headers_a,
+        json={"plateDetected": True, "plateBbox": [0.22, 0.55, 0.42, 0.65]},
+    )
+    assert plate_patch.status_code == 200
+    assert plate_patch.json()["plateBbox"] == [0.22, 0.55, 0.42, 0.65]
+    # IDOR: usuário B não pode alterar a tarja da foto do usuário A
+    assert (
+        client.patch(
+            f"/api/v1/autostudio/media/assets/{asset['id']}/plate",
+            headers=headers_b,
+            json={"plateDetected": False, "plateBbox": None},
+        ).status_code
+        == 403
+    )
+
     # EXIF foi removido no cofre privado e usuário B (IDOR) não pode acessar nem original nem draft
     priv_bytes = client.get(priv_ver["contentUrl"], headers=headers_a)
     assert priv_bytes.status_code == 200
