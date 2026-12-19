@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Building2, CheckCircle2, PlusCircle, Repeat, ShieldAlert, ShieldCheck, Trash2, UserCheck } from "lucide-react";
+import { Building2, Check, CheckCircle2, Pencil, Repeat, ShieldAlert, ShieldCheck, Trash2, UserCheck, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { CurrencyCode, OrganizationType, ProfileType, SupportedLocale } from "@automotive-platform/types";
 import { PROFILE_TO_AREA_SLUG } from "@/lib/areas";
@@ -119,6 +119,66 @@ export interface TradeInItem {
   createdAt: string;
 }
 
+interface ProfileCardMeta {
+  type: Exclude<ProfileType, "buyer" | "admin">;
+  group: "seller" | "business";
+  titlePt: string;
+  descPt: string;
+  titleEs: string;
+  descEs: string;
+}
+
+const PROFILE_CARD_OPTIONS: readonly ProfileCardMeta[] = [
+  {
+    type: "private_seller",
+    group: "seller",
+    titlePt: "Vendedor Particular",
+    descPt: "Pacote por anúncio com vigência a partir da publicação; endereço residencial oculto.",
+    titleEs: "Vendedor Particular",
+    descEs: "Paquete por anuncio con vigencia desde la publicación; dirección oculta."
+  },
+  {
+    type: "independent_pro",
+    group: "seller",
+    titlePt: "Independente PRO",
+    descPt: "Anúncios ilimitados na assinatura ativa (IA por créditos) e perfil profissional.",
+    titleEs: "Independiente PRO",
+    descEs: "Anuncios ilimitados en la suscripción activa (IA por créditos) y perfil profesional."
+  },
+  {
+    type: "dealer",
+    group: "seller",
+    titlePt: "Loja Física / Concessionária",
+    descPt: "Assinatura modular com showroom próprio, filiais e rede B2B de permutas.",
+    titleEs: "Tienda Física / Concesionaria",
+    descEs: "Suscripción modular con showroom propio, sucursales y red B2B de permutas."
+  },
+  {
+    type: "workshop",
+    group: "business",
+    titlePt: "Oficina / Serviços",
+    descPt: "Receba pedidos de manutenção, envie orçamentos e gerencie agendamentos.",
+    titleEs: "Taller / Servicios",
+    descEs: "Recibe solicitudes de mantenimiento, envía presupuestos y gestiona turnos."
+  },
+  {
+    type: "parts_supplier",
+    group: "business",
+    titlePt: "Fornecedor de Peças",
+    descPt: "Catálogo de peças automotivas, cotações de compradores e relatórios de vendas.",
+    titleEs: "Proveedor de Repuestos",
+    descEs: "Catálogo de repuestos automotrices, cotizaciones y reportes de ventas."
+  },
+  {
+    type: "insurance_broker",
+    group: "business",
+    titlePt: "Corretora de Seguros",
+    descPt: "Atendimento e cotações de seguro para compradores e frotas.",
+    titleEs: "Corredora de Seguros",
+    descEs: "Atención y cotizaciones de seguro para compradores y flotas."
+  }
+];
+
 const ACTIVATABLE_PROFILES: readonly Exclude<ProfileType, "admin">[] = [
   "private_seller",
   "independent_pro",
@@ -145,10 +205,12 @@ export function AccountHub({
   const locale = useLocale() as SupportedLocale;
   const router = useRouter();
 
-  const [selectedProfile, setSelectedProfile] = useState<string>("dealer");
-  const [profileCountry, setProfileCountry] = useState<"BR" | "PY">("BR");
-  const [regionLabel, setRegionLabel] = useState("");
-  const [activatingProfile, setActivatingProfile] = useState(false);
+  const [busyProfileType, setBusyProfileType] = useState<string | null>(null);
+  const [editingProfileType, setEditingProfileType] = useState<string | null>(null);
+  const [editProfileDisplayName, setEditProfileDisplayName] = useState("");
+  const [editProfileCountry, setEditProfileCountry] = useState<"BR" | "PY">("BR");
+  const [editProfileRegion, setEditProfileRegion] = useState("");
+  const isEs = locale === "es-PY";
 
   const [orgType, setOrgType] = useState<OrganizationType>("dealer");
   const [orgName, setOrgName] = useState("");
@@ -379,29 +441,74 @@ export function AccountHub({
     }
   }
 
-  async function handleActivateProfile(event: FormEvent) {
-    event.preventDefault();
-    setActivatingProfile(true);
+  async function handleQuickActivateProfile(profileType: Exclude<ProfileType, "buyer" | "admin">) {
+    setBusyProfileType(profileType);
     setFeedback(null);
     try {
       const res = await fetch("/api/identity/profiles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          profileType: selectedProfile,
-          countryCode: profileCountry,
-          preferredLocale: locale === "es-PY" ? "es-PY" : "pt-BR",
-          regionLabel: regionLabel.trim() || undefined
+          profileType,
+          countryCode: "BR",
+          preferredLocale: isEs ? "es-PY" : "pt-BR"
         })
       });
       if (!res.ok) {
-        setFeedback("Error activating profile");
+        setFeedback("Não foi possível ativar o perfil.");
         return;
       }
-      setRegionLabel("");
+      setFeedback("Perfil ativado e travado com sucesso. Use o ícone de lápis para editar.");
       router.refresh();
     } finally {
-      setActivatingProfile(false);
+      setBusyProfileType(null);
+    }
+  }
+
+  function handleStartEditProfile(profileType: Exclude<ProfileType, "buyer" | "admin">) {
+    const existing = initialData.profiles.find((p) => p.profileType === profileType);
+    if (!existing) return;
+    setEditingProfileType(profileType);
+    setEditProfileDisplayName(existing.displayName);
+    setEditProfileCountry(existing.countryCode);
+    setEditProfileRegion(existing.regionLabel ?? "");
+    setFeedback(null);
+  }
+
+  function handleCancelEditProfile() {
+    setEditingProfileType(null);
+    setEditProfileDisplayName("");
+    setEditProfileRegion("");
+  }
+
+  async function handleSaveEditedProfile(
+    event: FormEvent,
+    profileType: Exclude<ProfileType, "buyer" | "admin">
+  ) {
+    event.preventDefault();
+    setBusyProfileType(profileType);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/identity/profiles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profileType,
+          displayName: editProfileDisplayName.trim() || undefined,
+          countryCode: editProfileCountry,
+          preferredLocale: isEs ? "es-PY" : "pt-BR",
+          regionLabel: editProfileRegion.trim() || undefined
+        })
+      });
+      if (!res.ok) {
+        setFeedback("Não foi possível salvar as alterações do perfil.");
+        return;
+      }
+      setEditingProfileType(null);
+      setFeedback("Perfil atualizado e travado novamente.");
+      router.refresh();
+    } finally {
+      setBusyProfileType(null);
     }
   }
 
@@ -582,47 +689,156 @@ export function AccountHub({
           </CardContent>
         </Card>
 
-        {/* Ativar Novo Perfil */}
+        {/* Perfis de Vendedor & Negócios (Ativação em 1 clique + travado com edição via lápis) */}
         <Card>
           <CardHeader>
-            <CardTitle>{tPortal("activateProfileTitle")}</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <UserCheck className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+              Perfis de Vendedor &amp; Negócios
+            </CardTitle>
+            <CardDescription>
+              Todo usuário já inicia como Comprador e Vendedor Particular. Ative novos papéis em 1
+              clique; perfis ativos ficam travados e podem ser editados pelo ícone de lápis.
+            </CardDescription>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleActivateProfile} className="space-y-4">
-              <Select
-                label={tPortal("activeProfilesTitle")}
-                value={selectedProfile}
-                onChange={(e) => setSelectedProfile(e.target.value)}
-                options={ACTIVATABLE_PROFILES.map((p) => ({
-                  value: p,
-                  label: tPortal(`profiles.${p}`)
-                }))}
-                data-testid="activate-profile-select"
-              />
-              <Select
-                label={tCommon("languageLabel")}
-                value={profileCountry}
-                onChange={(e) => setProfileCountry(e.target.value as "BR" | "PY")}
-                options={[
-                  { value: "BR", label: "Brasil (BR)" },
-                  { value: "PY", label: "Paraguay (PY)" }
-                ]}
-              />
-              <Input
-                label="Região (opcional, ex.: Grande Curitiba / Asunción)"
-                value={regionLabel}
-                onChange={(e) => setRegionLabel(e.target.value)}
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                loading={activatingProfile}
-                data-testid="activate-profile-submit"
-                iconLeft={<PlusCircle className="h-4 w-4" aria-hidden="true" />}
-              >
-                {tPortal("activateProfileBtn")}
-              </Button>
-            </form>
+          <CardContent className="space-y-5">
+            {(["seller", "business"] as const).map((groupKey) => {
+              const groupItems = PROFILE_CARD_OPTIONS.filter((opt) => opt.group === groupKey);
+              return (
+                <div key={groupKey} className="space-y-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#969DA6]">
+                    {groupKey === "seller" ? "Perfis de Vendedor" : "Outros Perfis Comerciais"}
+                  </p>
+                  <div className="grid grid-cols-1 gap-2.5">
+                    {groupItems.map((opt) => {
+                      const existing = initialData.profiles.find(
+                        (p) => p.profileType === opt.type && p.status === "active"
+                      );
+                      const isEditing = editingProfileType === opt.type;
+
+                      return (
+                        <div
+                          key={opt.type}
+                          data-testid={`profile-card-${opt.type}`}
+                          className={`rounded-lg border p-3 transition-colors ${
+                            existing
+                              ? "border-[#FF6B00]/60 bg-[#282C31]"
+                              : "border-[#363B42] bg-[#1C1F23]"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <p className="text-xs font-semibold text-[#F4F5F7]">
+                                {isEs ? opt.titleEs : opt.titlePt}
+                              </p>
+                              <p className="text-[11px] text-[#969DA6]">
+                                {isEs ? opt.descEs : opt.descPt}
+                              </p>
+                              {existing && !isEditing ? (
+                                <p className="pt-1 text-[11px] text-[#D1D5DB]">
+                                  <span>{existing.displayName}</span>
+                                  <span className="mx-1.5 text-[#525866]">·</span>
+                                  <span>{existing.countryCode}</span>
+                                  {existing.regionLabel ? (
+                                    <>
+                                      <span className="mx-1.5 text-[#525866]">·</span>
+                                      <span>{existing.regionLabel}</span>
+                                    </>
+                                  ) : null}
+                                </p>
+                              ) : null}
+                            </div>
+
+                            {existing ? (
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <Badge variant="ok">Ativo</Badge>
+                                {!isEditing ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStartEditProfile(opt.type)}
+                                    aria-label={`Editar perfil ${isEs ? opt.titleEs : opt.titlePt}`}
+                                    title="Editar dados do perfil"
+                                    data-testid={`edit-profile-${opt.type}`}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#363B42] bg-transparent text-[#969DA6] transition-colors hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                ) : null}
+                              </div>
+                            ) : (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                loading={busyProfileType === opt.type}
+                                onClick={() => void handleQuickActivateProfile(opt.type)}
+                                data-testid={`activate-profile-${opt.type}`}
+                              >
+                                Ativar
+                              </Button>
+                            )}
+                          </div>
+
+                          {existing && isEditing ? (
+                            <form
+                              onSubmit={(e) => void handleSaveEditedProfile(e, opt.type)}
+                              className="mt-3 space-y-3 border-t border-[#363B42] pt-3"
+                            >
+                              <Input
+                                label="Nome de exibição"
+                                value={editProfileDisplayName}
+                                onChange={(e) => setEditProfileDisplayName(e.target.value)}
+                                data-testid={`edit-profile-name-${opt.type}`}
+                              />
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <Select
+                                  label="País"
+                                  value={editProfileCountry}
+                                  onChange={(e) =>
+                                    setEditProfileCountry(e.target.value as "BR" | "PY")
+                                  }
+                                  options={[
+                                    { value: "BR", label: "Brasil (BR)" },
+                                    { value: "PY", label: "Paraguay (PY)" }
+                                  ]}
+                                />
+                                <Input
+                                  label="Região (opcional)"
+                                  value={editProfileRegion}
+                                  onChange={(e) => setEditProfileRegion(e.target.value)}
+                                  placeholder="Ex.: Grande Curitiba / Asunción"
+                                />
+                              </div>
+                              <div className="flex flex-wrap items-center justify-end gap-2">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={handleCancelEditProfile}
+                                  iconLeft={<X className="h-3.5 w-3.5" aria-hidden="true" />}
+                                >
+                                  Cancelar
+                                </Button>
+                                <Button
+                                  type="submit"
+                                  size="sm"
+                                  variant="primary"
+                                  loading={busyProfileType === opt.type}
+                                  data-testid={`save-profile-${opt.type}`}
+                                  iconLeft={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                                >
+                                  Salvar
+                                </Button>
+                              </div>
+                            </form>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
       </section>

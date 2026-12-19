@@ -23,7 +23,6 @@ import {
   Tag,
   Trash2,
   UploadCloud,
-  UserCheck,
   X
 } from "lucide-react";
 import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
@@ -201,7 +200,7 @@ export function SellWizard({
   const locale = useLocale() as SupportedLocale;
   const isEs = locale === "es-PY";
 
-  const [identity, setIdentity] = useState<IdentityMePayload>(initialIdentity);
+  const [identity] = useState<IdentityMePayload>(initialIdentity);
   const [vehicles, setVehicles] = useState<PhysicalVehicleItem[]>([...initialVehicles]);
   const [drafts, setDrafts] = useState<AutoStudioDraftSummary[]>([...initialDrafts]);
   const [activeDetail, setActiveDetail] = useState<AutoStudioDraftDetail | null>(initialDetail);
@@ -454,14 +453,6 @@ export function SellWizard({
     ? activeSubscriptions.length > 0
     : myListings.freePrivateQuotaRemaining > 0 || paidOrders.length > 0;
 
-  async function refreshIdentity() {
-    const res = await fetch("/api/identity/me", { cache: "no-store" });
-    if (res.ok) {
-      const payload = (await res.json()) as IdentityMePayload;
-      setIdentity(payload);
-    }
-  }
-
   async function refreshVehicles(selectId?: string) {
     const res = await fetch("/api/vehicles", { cache: "no-store" });
     if (res.ok) {
@@ -557,31 +548,6 @@ export function SellWizard({
     }
     if (draftsRes.ok) {
       setDrafts((await draftsRes.json()) as AutoStudioDraftSummary[]);
-    }
-  }
-
-  async function handleActivateSellerProfile(profileType: SellerProfileChoice) {
-    setBusyAction(`profile-${profileType}`);
-    setErrorMessage(null);
-    setStatusMessage(null);
-    try {
-      const res = await fetch("/api/identity/profiles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          profileType,
-          countryCode: defaultCountry,
-          preferredLocale: isEs ? "es-PY" : "pt-BR"
-        })
-      });
-      if (!res.ok) {
-        setErrorMessage("Não foi possível ativar o perfil de vendedor.");
-        return;
-      }
-      await refreshIdentity();
-      setStatusMessage("Perfil de vendedor ativado na sua conta.");
-    } finally {
-      setBusyAction(null);
     }
   }
 
@@ -1309,6 +1275,25 @@ export function SellWizard({
           </div>
           <div className="flex flex-col items-start gap-2 sm:items-end">
             <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span
+                data-testid="sell-active-profile-pill"
+                className="text-[#969DA6]"
+              >
+                Anunciando como:{" "}
+                <strong className="text-[#F4F5F7]">
+                  {(() => {
+                    const opt = SELLER_PROFILE_OPTIONS.find(
+                      (o) => o.type === (effectiveSeller ?? "private_seller")
+                    );
+                    return isEs ? opt?.titleEs : opt?.titlePt;
+                  })()}
+                </strong>
+              </span>
+              <span className="text-[#363B42]">|</span>
+              <Link href="/app" className="text-[#FF9140] hover:underline">
+                Gerenciar perfis em Minha Conta →
+              </Link>
+              <span className="text-[#363B42]">|</span>
               <Link href="/app/autostudio" className="text-[#FF9140] hover:underline">
                 {tSell("advancedStudioLink")}
               </Link>
@@ -1452,86 +1437,10 @@ export function SellWizard({
         ) : null}
       </section>
 
-      {/* PASSO 1 — Perfil de Vendedor, Veículo Físico e Rascunho */}
+      {/* PASSO 1 — Veículo Físico e Rascunho */}
       {currentStep === 1 ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <UserCheck className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
-                  Perfil de Vendedor
-                </CardTitle>
-                <CardDescription>
-                  Cadastro progressivo: não exige documentos empresariais para começar a anunciar.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {effectiveSeller ? (
-                  <div
-                    data-testid="sell-active-profile"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-3 text-xs"
-                  >
-                    <span className="text-emerald-200">
-                      Perfil ativo:{" "}
-                      <strong>
-                        {SELLER_PROFILE_OPTIONS.find((o) => o.type === effectiveSeller)?.titlePt}
-                      </strong>
-                    </span>
-                    <Link href="/app" className="text-[#FF9140] hover:underline">
-                      Gerenciar perfis/lojas em Minha Conta →
-                    </Link>
-                  </div>
-                ) : (
-                  <p className="text-xs text-amber-200">
-                    Sua conta ainda possui apenas o perfil Comprador. Escolha abaixo como deseja
-                    anunciar (ativação instantânea):
-                  </p>
-                )}
-
-                <div className="grid grid-cols-1 gap-2.5">
-                  {SELLER_PROFILE_OPTIONS.map((opt) => {
-                    const isAlreadyActive = identity.profiles.some(
-                      (p) => p.profileType === opt.type && p.status === "active"
-                    );
-                    return (
-                      <div
-                        key={opt.type}
-                        className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 ${
-                          isAlreadyActive
-                            ? "border-[#FF6B00]/60 bg-[#282C31]"
-                            : "border-[#363B42] bg-[#1C1F23]"
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <p className="text-xs font-semibold text-[#F4F5F7]">
-                            {isEs ? opt.titleEs : opt.titlePt}
-                          </p>
-                          <p className="text-[11px] text-[#969DA6]">
-                            {isEs ? opt.descEs : opt.descPt}
-                          </p>
-                        </div>
-                        {isAlreadyActive ? (
-                          <Badge variant="ok">Ativo</Badge>
-                        ) : (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            loading={busyAction === `profile-${opt.type}`}
-                            onClick={() => void handleActivateSellerProfile(opt.type)}
-                            data-testid={`sell-activate-${opt.type}`}
-                          >
-                            Ativar
-                          </Button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-
             <Card>
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
