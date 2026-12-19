@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ScanFace } from "lucide-react";
+import { KeyRound, ScanFace } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { createPlatformAuthClient } from "@automotive-platform/authentication/client";
+import { FaceCameraModal } from "@/components/auth/face-camera-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +21,7 @@ export function LoginForm({ nextPath = "/app" }: { nextPath?: string }) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const [faceModalOpen, setFaceModalOpen] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -42,6 +44,32 @@ export function LoginForm({ nextPath = "/app" }: { nextPath?: string }) {
       setErrorMsg(tAuth("genericError"));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleFaceCaptured(
+    descriptor: number[]
+  ): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const res = await fetch("/api/auth/face/sign-in", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ descriptor })
+      });
+      const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      if (!res.ok) {
+        return {
+          ok: false,
+          error:
+            body?.message ||
+            "Rosto não reconhecido. Tente novamente em boa iluminação ou entre com e-mail e senha."
+        };
+      }
+      router.push(nextPath);
+      router.refresh();
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Erro ao validar reconhecimento facial." };
     }
   }
 
@@ -133,12 +161,27 @@ export function LoginForm({ nextPath = "/app" }: { nextPath?: string }) {
               variant="secondary"
               className="w-full"
               iconLeft={<ScanFace className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />}
+              disabled={loading || passkeyLoading}
+              onClick={() => {
+                setErrorMsg(null);
+                setFaceModalOpen(true);
+              }}
+              data-testid="login-face-camera-btn"
+            >
+              Entrar com Reconhecimento Facial (Câmera)
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              iconLeft={<KeyRound className="h-4 w-4 text-[#969DA6]" aria-hidden="true" />}
               loading={passkeyLoading}
               disabled={loading}
               onClick={() => void handlePasskeySignIn()}
               data-testid="login-passkey-btn"
             >
-              {tAuth("passkeyLoginBtn")}
+              Passkey / Face ID do dispositivo
             </Button>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-[#969DA6]">
@@ -159,6 +202,15 @@ export function LoginForm({ nextPath = "/app" }: { nextPath?: string }) {
           </form>
         </CardContent>
       </Card>
+
+      <FaceCameraModal
+        open={faceModalOpen}
+        mode="login"
+        title="Entrar com Reconhecimento Facial"
+        description="A câmera lê seu rosto localmente e identifica sua conta automaticamente — sem precisar digitar e-mail ou senha."
+        onClose={() => setFaceModalOpen(false)}
+        onCaptured={handleFaceCaptured}
+      />
     </div>
   );
 }

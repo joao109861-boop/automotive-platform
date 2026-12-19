@@ -646,6 +646,8 @@ export function AccountHub({
         ) : null}
       </section>
 
+      <PasskeyManagerCard />
+
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Perfis Ativos */}
         <Card>
@@ -843,6 +845,8 @@ export function AccountHub({
         </Card>
       </section>
 
+      <PasskeyManagerCard />
+
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Organizações & Filiais */}
         <Card>
@@ -998,6 +1002,8 @@ export function AccountHub({
           </CardContent>
         </Card>
       </section>
+
+      <PasskeyManagerCard />
 
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Verificações Pessoais, OTP Sandbox e Selos (sem verificação empresarial) */}
@@ -1406,7 +1412,6 @@ export function AccountHub({
           </div>
         </div>
       </section>
-      <PasskeyManagerCard />
     </div>
   );
 }

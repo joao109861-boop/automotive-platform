@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { KeyRound, Lock, ScanFace, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { createPlatformAuthClient } from "@automotive-platform/authentication/client";
+import { FaceCameraModal } from "@/components/auth/face-camera-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +32,7 @@ export function AdminStepupGate({
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [busy, setBusy] = useState<"pin" | "passkey" | null>(null);
+  const [faceModalOpen, setFaceModalOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const isLocked = Boolean(status.lockedUntil && status.lockedUntil > new Date().toISOString());
@@ -98,6 +100,28 @@ export function AdminStepupGate({
     } finally {
       setBusy(null);
     }
+  }
+
+  async function handleAdminFaceCaptured(
+    descriptor: number[]
+  ): Promise<{ ok: boolean; error?: string }> {
+    const res = await fetch("/api/admin/security/verify-face", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ descriptor })
+    });
+    const body = (await res.json().catch(() => null)) as
+      | (AdminSecurityStatus & { detail?: { message?: string } })
+      | null;
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: body?.detail?.message ?? "Rosto não corresponde à conta administradora."
+      };
+    }
+    if (body) setStatus(body);
+    router.refresh();
+    return { ok: true };
   }
 
   async function handlePasskeyUnlock() {
@@ -247,22 +271,46 @@ export function AdminStepupGate({
             variant="secondary"
             className="w-full"
             iconLeft={<ScanFace className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />}
+            disabled={busy === "pin" || busy === "passkey"}
+            onClick={() => {
+              setErrorMsg(null);
+              setFaceModalOpen(true);
+            }}
+            data-testid="admin-face-verify-btn"
+          >
+            Desbloquear com Reconhecimento Facial (Câmera)
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            iconLeft={<KeyRound className="h-4 w-4 text-[#969DA6]" aria-hidden="true" />}
             loading={busy === "passkey"}
             disabled={busy === "pin"}
             onClick={() => void handlePasskeyUnlock()}
             data-testid="admin-passkey-verify-btn"
           >
-            Desbloquear com Reconhecimento Facial (Passkey)
+            Passkey / Face ID do dispositivo
           </Button>
 
           {!status.hasPasskey ? (
             <p className="text-center text-[11px] text-[#969DA6]">
-              Após entrar com o PIN, você pode vincular seu Reconhecimento Facial (Passkey) na aba
-              Segurança Admin.
+              Cadastre seu rosto pela câmera em Minha Conta (/app) para desbloquear o console sem
+              digitar o PIN.
             </p>
           ) : null}
         </CardContent>
       </Card>
+
+      <FaceCameraModal
+        open={faceModalOpen}
+        mode="admin-verify"
+        title="Verificação Facial Admin"
+        description="Olhe para a câmera para confirmar sua identidade e desbloquear o Console Admin por 30 minutos."
+        onClose={() => setFaceModalOpen(false)}
+        onCaptured={handleAdminFaceCaptured}
+      />
     </div>
   );
 }

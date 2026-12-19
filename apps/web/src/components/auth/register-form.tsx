@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, ScanFace } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { createPlatformAuthClient } from "@automotive-platform/authentication/client";
+import { FaceCameraModal } from "@/components/auth/face-camera-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +31,7 @@ export function RegisterForm({ nextPath = "/app" }: { nextPath?: string }) {
   const [showPasskeyStep, setShowPasskeyStep] = useState(false);
   const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [passkeySuccess, setPasskeySuccess] = useState(false);
+  const [faceModalOpen, setFaceModalOpen] = useState(false);
 
   async function createAccount(): Promise<boolean> {
     const signUpRes = await fetch("/api/auth/sign-up/email", {
@@ -100,6 +102,43 @@ export function RegisterForm({ nextPath = "/app" }: { nextPath?: string }) {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleRegisterWithFaceCamera() {
+    setErrorMsg(null);
+    if (name.trim().length < 2 || !email.trim() || password.length < 8 || !acceptTerms) {
+      setErrorMsg(tAuth("passkeyFillFormFirst"));
+      return;
+    }
+
+    setPasskeyLoading(true);
+    try {
+      const created = await createAccount();
+      if (!created) return;
+      setFaceModalOpen(true);
+    } finally {
+      setPasskeyLoading(false);
+    }
+  }
+
+  async function handleFaceEnrollCaptured(
+    descriptor: number[]
+  ): Promise<{ ok: boolean; error?: string }> {
+    const res = await fetch("/api/auth/face/enroll", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        descriptor,
+        label: name.trim() ? `Rosto de ${name.trim()}` : "Rosto principal"
+      })
+    });
+    const body = (await res.json().catch(() => null)) as { message?: string } | null;
+    if (!res.ok) {
+      return { ok: false, error: body?.message || "Erro ao cadastrar rosto." };
+    }
+    router.push(nextPath);
+    router.refresh();
+    return { ok: true };
   }
 
   async function handleRegisterWithPasskey() {
@@ -334,10 +373,21 @@ export function RegisterForm({ nextPath = "/app" }: { nextPath?: string }) {
               iconLeft={<ScanFace className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />}
               loading={passkeyLoading}
               disabled={loading}
-              onClick={() => void handleRegisterWithPasskey()}
+              onClick={() => void handleRegisterWithFaceCamera()}
               data-testid="register-with-passkey-btn"
             >
-              {tAuth("passkeyRegisterOptionalBtn")}
+              Cadastrar com Reconhecimento Facial (opcional)
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={loading || passkeyLoading}
+              onClick={() => void handleRegisterWithPasskey()}
+              data-testid="register-with-webauthn-btn"
+            >
+              Ou vincular Passkey / Face ID do dispositivo
             </Button>
 
             <div className="pt-2 text-center text-xs text-[#969DA6]">
@@ -355,6 +405,19 @@ export function RegisterForm({ nextPath = "/app" }: { nextPath?: string }) {
           </form>
         </CardContent>
       </Card>
+
+      <FaceCameraModal
+        open={faceModalOpen}
+        mode="enroll"
+        title="Cadastrar Reconhecimento Facial"
+        description="Sua conta foi criada! Agora posicione seu rosto para ativar o login rápido pela câmera (opcional)."
+        onClose={() => {
+          setFaceModalOpen(false);
+          router.push(nextPath);
+          router.refresh();
+        }}
+        onCaptured={handleFaceEnrollCaptured}
+      />
     </div>
   );
 }
