@@ -25,6 +25,7 @@ from app.modules.vehicle_master.schemas import (
     MarketRead,
     SpecificationOverrideRequest,
     VehicleCreateRequest,
+    VehicleIdentifierUpdateRequest,
     VehicleRead,
 )
 
@@ -163,4 +164,25 @@ def get_physical_vehicle(
         try:
             return VehicleMasterRepository(conn).get_vehicle_for_user(user.user_id, vehicle_id)
         except (PermissionDeniedError, ResourceNotFoundError) as exc:
+            raise _map_error(exc) from exc
+
+
+@router.patch("/vehicles/{vehicle_id}/identifier", response_model=VehicleRead)
+def update_physical_vehicle_identifier(
+    vehicle_id: str,
+    payload: VehicleIdentifierUpdateRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> VehicleRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return VehicleMasterRepository(conn).set_vehicle_identifier(
+                user.user_id, vehicle_id, payload
+            )
+        except (
+            PermissionDeniedError,
+            ResourceNotFoundError,
+            DuplicateIdentifierError,
+            BusinessRuleError,
+        ) as exc:
             raise _map_error(exc) from exc

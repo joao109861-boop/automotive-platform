@@ -29,6 +29,7 @@ from app.modules.marketplace.schemas import (
     ListingDetailRead,
     ListingPackageRead,
     ListingPublishRequest,
+    ListingSellerBadgeRead,
     ListingStatusUpdateRequest,
     ListingSummaryRead,
     MyListingsResponse,
@@ -46,6 +47,7 @@ from app.modules.marketplace.scoring import (
     calculate_vehicle_match_score,
 )
 from app.modules.org_hierarchy.repository import haversine_km
+from app.modules.qr_sellers.constants import generate_public_listing_id, generate_share_token
 from app.modules.vehicle_master.repository import VehicleMasterRepository
 from app.modules.vehicle_master.schemas import SpecificationProvenanceRead
 from app.modules.verifications.repository import VerificationsRepository
@@ -200,8 +202,47 @@ class MarketplaceRepository:
                 "At least one approved public image version (non-private) is required."
             )
 
-        org_id = str(draft[3]) if draft[3] is not None else None
+        veh_row = self.conn.execute(
+            "SELECT id, configuration_id, organization_id FROM vehicles WHERE id = ?",
+            (str(draft[1]),),
+        ).fetchone()
+        if veh_row is None:
+            raise ResourceNotFoundError("Physical vehicle not found.")
+
+        ident_row = self.conn.execute(
+            """
+            SELECT id FROM vehicle_identifiers
+            WHERE vehicle_id = ? AND validation_status IN ('valid_iso17', 'valid_non_standard')
+            LIMIT 1
+            """,
+            (str(draft[1]),),
+        ).fetchone()
+        if ident_row is None:
+            raise BusinessRuleError(
+                "Informe e valide o VIN / Chassi da unidade física "
+                "antes de concluir e publicar o anúncio."
+            )
+
+        org_id = (
+            str(draft[3])
+            if draft[3] is not None
+            else (str(veh_row[2]) if veh_row[2] is not None else None)
+        )
         seller_profile_type = self._resolve_seller_profile_type(user_id, org_id)
+        if org_id is None and seller_profile_type == "dealer":
+            org_mem_row = self.conn.execute(
+                """
+                SELECT m.organization_id
+                FROM memberships m
+                JOIN organizations o ON o.id = m.organization_id
+                WHERE m.user_id = ? AND m.status = 'active' AND o.org_type = 'dealer'
+                ORDER BY o.created_at ASC
+                LIMIT 1
+                """,
+                (user_id,),
+            ).fetchone()
+            if org_mem_row is not None:
+                org_id = str(org_mem_row[0])
         approx_location = seller_profile_type == "private_seller"
 
         now_dt = datetime.now(UTC)
@@ -275,15 +316,83 @@ class MarketplaceRepository:
                     "para anúncio adicional ou ative um perfil profissional."
                 )
 
-        veh_row = self.conn.execute(
-            "SELECT id, configuration_id FROM vehicles WHERE id = ?",
-            (str(draft[1]),),
-        ).fetchone()
-        if veh_row is None:
-            raise ResourceNotFoundError("Physical vehicle not found.")
+        branch_id = payload.branch_id
+        responsible_seller_id = payload.responsible_seller_id
+        backup_seller_id = payload.backup_seller_id
+        if org_id is not None:
+            if branch_id is not None:
+                br_row = self.conn.execute(
+                    "SELECT id FROM branches WHERE id = ? AND organization_id = ?",
+                    (branch_id, org_id),
+                ).fetchone()
+                if br_row is None:
+                    raise BusinessRuleError("Filial selecionada não pertence à loja do anúncio.")
+            else:
+                hq_row = self.conn.execute(
+                    """
+                    SELECT id FROM branches WHERE organization_id = ?
+                    ORDER BY is_headquarters DESC, created_at ASC LIMIT 1
+                    """,
+                    (org_id,),
+                ).fetchone()
+                branch_id = str(hq_row[0]) if hq_row else None
+
+            if responsible_seller_id is None:
+                org_def_row = self.conn.execute(
+                    "SELECT default_seller_id FROM organizations WHERE id = ?",
+                    (org_id,),
+                ).fetchone()
+                if org_def_row and org_def_row[0] is not None:
+                    responsible_seller_id = str(org_def_row[0])
+
+            for label, sid in (
+                ("Vendedor responsável", responsible_seller_id),
+                ("Vendedor substituto", backup_seller_id),
+            ):
+                if sid is None:
+                    continue
+                s_row = self.conn.execute(
+                    "SELECT organization_id, status FROM store_sellers WHERE id = ?",
+                    (sid,),
+                ).fetchone()
+                if s_row is None:
+                    raise ResourceNotFoundError(f"{label} não encontrado.")
+                if str(s_row[0]) != org_id:
+                    raise PermissionDeniedError(
+                        f"{label} pertence a outra loja e não pode ser vinculado."
+                    )
+                if str(s_row[1]) != "active":
+                    raise BusinessRuleError(
+                        f"{label} está inativo e não pode receber novas atribuições."
+                    )
+            if (
+                responsible_seller_id is not None
+                and backup_seller_id is not None
+                and responsible_seller_id == backup_seller_id
+            ):
+                raise BusinessRuleError(
+                    "O vendedor substituto deve ser diferente do vendedor responsável."
+                )
+        else:
+            branch_id = None
+            responsible_seller_id = None
+            backup_seller_id = None
+
+        public_id = generate_public_listing_id()
+        while (
+            self.conn.execute(
+                "SELECT 1 FROM listings WHERE public_id = ?", (public_id,)
+            ).fetchone()
+            is not None
+        ):
+            public_id = generate_public_listing_id()
 
         listing_id = str(uuid4())
         slug = f"{_slugify(str(draft[4]))}-{listing_id[:8]}"
+        qr_share_id = str(uuid4())
+        qr_share_token = generate_share_token()
+        qr_code_id = str(uuid4())
+        stock_code = payload.stock_code.strip() if payload.stock_code else None
         expires_at = (
             (now_dt + timedelta(days=int(pkg_row[1]))).isoformat().replace("+00:00", "Z")
         )
@@ -306,10 +415,14 @@ class MarketplaceRepository:
                 """
                 INSERT INTO listings (
                     id, draft_id, vehicle_id, configuration_id, owner_user_id, organization_id,
+                    branch_id, public_id, responsible_seller_id, backup_seller_id, stock_code,
                     seller_profile_type, slug, title, description, status, country_code,
                     region_label, city, approximate_location_only, accepts_exchange,
                     exchange_notes, published_at, expires_at, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                )
                 """,
                 (
                     listing_id,
@@ -318,6 +431,11 @@ class MarketplaceRepository:
                     str(veh_row[1]) if veh_row[1] is not None else None,
                     user_id,
                     org_id,
+                    branch_id,
+                    public_id,
+                    responsible_seller_id,
+                    backup_seller_id,
+                    stock_code,
                     seller_profile_type,
                     slug,
                     str(draft[4]),
@@ -334,6 +452,42 @@ class MarketplaceRepository:
                     now,
                 ),
             )
+            self.conn.execute(
+                """
+                INSERT INTO listing_share_links (
+                    id, listing_id, public_token, source, seller_id,
+                    created_by_user_id, status, created_at
+                ) VALUES (?, ?, ?, 'qr_vehicle', ?, ?, 'active', ?)
+                """,
+                (qr_share_id, listing_id, qr_share_token, responsible_seller_id, user_id, now),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO listing_qr_codes (
+                    id, listing_id, share_link_id, qr_type, status, created_at, updated_at
+                ) VALUES (?, ?, ?, 'vehicle_windshield', 'active', ?, ?)
+                """,
+                (qr_code_id, listing_id, qr_share_id, now, now),
+            )
+            if responsible_seller_id is not None or backup_seller_id is not None:
+                self.conn.execute(
+                    """
+                    INSERT INTO seller_assignment_history (
+                        id, listing_id, organization_id, previous_seller_id, new_seller_id,
+                        previous_backup_seller_id, new_backup_seller_id,
+                        changed_by_user_id, change_reason, assigned_at
+                    ) VALUES (?, ?, ?, NULL, ?, NULL, ?, ?, 'initial_publish', ?)
+                    """,
+                    (
+                        str(uuid4()),
+                        listing_id,
+                        org_id,
+                        responsible_seller_id,
+                        backup_seller_id,
+                        user_id,
+                        now,
+                    ),
+                )
             self.conn.execute(
                 """
                 INSERT INTO listing_prices (
@@ -456,10 +610,32 @@ class MarketplaceRepository:
                     ORDER BY lm.is_cover DESC, lm.sort_order ASC LIMIT 1),
                    (SELECT lm.is_virtual_environment FROM listing_media lm
                     WHERE lm.listing_id = l.id
-                    ORDER BY lm.is_cover DESC, lm.sort_order ASC LIMIT 1)
+                    ORDER BY lm.is_cover DESC, lm.sort_order ASC LIMIT 1),
+                   l.public_id,
+                   l.organization_id,
+                   o.name,
+                   o.logo_url,
+                   l.branch_id,
+                   b.name,
+                   l.stock_code,
+                   l.sheet_generated_at,
+                   l.sheet_generated_count,
+                   rs.id, rs.display_name, rs.job_title, rs.profile_photo_url,
+                   rs.availability_status, rs.status,
+                   bs.id, bs.display_name, bs.job_title, bs.profile_photo_url,
+                   bs.availability_status, bs.status,
+                   (SELECT lsl.public_token FROM listing_share_links lsl
+                    WHERE lsl.listing_id = l.id
+                      AND lsl.source = 'qr_vehicle'
+                      AND lsl.status = 'active'
+                    ORDER BY lsl.created_at ASC LIMIT 1)
             FROM listings l
             JOIN listing_prices p ON p.listing_id = l.id AND p.is_current = 1
             JOIN vehicles v ON v.id = l.vehicle_id
+            LEFT JOIN organizations o ON o.id = l.organization_id
+            LEFT JOIN branches b ON b.id = l.branch_id
+            LEFT JOIN store_sellers rs ON rs.id = l.responsible_seller_id
+            LEFT JOIN store_sellers bs ON bs.id = l.backup_seller_id
             LEFT JOIN vehicle_configurations vc ON vc.id = l.configuration_id
             LEFT JOIN trims tr ON tr.id = vc.trim_id
             LEFT JOIN model_years my ON my.id = tr.model_year_id
@@ -507,6 +683,40 @@ class MarketplaceRepository:
             else None
         )
 
+        public_id = str(row[35]) if row[35] is not None else None
+        identifier_for_path = public_id or str(row[0])
+        qr_token = str(row[56]) if row[56] is not None else None
+        public_path = f"/v/{identifier_for_path}"
+        qr_target_path = (
+            f"{public_path}?src=qr_vehicle&st={qr_token}"
+            if qr_token
+            else f"{public_path}?src=qr_vehicle"
+        )
+        responsible_seller = (
+            ListingSellerBadgeRead(
+                id=str(row[44]),
+                displayName=str(row[45]),
+                jobTitle=str(row[46]),
+                profilePhotoUrl=str(row[47]) if row[47] is not None else None,
+                availabilityStatus=str(row[48]),
+                status=str(row[49]),
+            )
+            if row[44] is not None
+            else None
+        )
+        backup_seller = (
+            ListingSellerBadgeRead(
+                id=str(row[50]),
+                displayName=str(row[51]),
+                jobTitle=str(row[52]),
+                profilePhotoUrl=str(row[53]) if row[53] is not None else None,
+                availabilityStatus=str(row[54]),
+                status=str(row[55]),
+            )
+            if row[50] is not None
+            else None
+        )
+
         return ListingSummaryRead(
             id=str(row[0]),
             draftId=str(row[1]),
@@ -540,6 +750,19 @@ class MarketplaceRepository:
             coverIsVirtualEnvironment=bool(row[34]),
             matchScore=match_score,
             publishedAt=str(row[13]),
+            publicId=public_id,
+            publicPath=public_path,
+            qrTargetPath=qr_target_path,
+            organizationId=str(row[36]) if row[36] is not None else None,
+            organizationName=str(row[37]) if row[37] is not None else None,
+            organizationLogoUrl=str(row[38]) if row[38] is not None else None,
+            branchId=str(row[39]) if row[39] is not None else None,
+            branchName=str(row[40]) if row[40] is not None else None,
+            stockCode=str(row[41]) if row[41] is not None else None,
+            sheetGeneratedAt=str(row[42]) if row[42] is not None else None,
+            sheetGeneratedCount=int(row[43]) if row[43] is not None else 0,
+            responsibleSeller=responsible_seller,
+            backupSeller=backup_seller,
         )
 
     def search_listings(
