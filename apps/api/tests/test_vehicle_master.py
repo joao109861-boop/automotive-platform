@@ -257,6 +257,7 @@ def test_physical_vehicle_registration_separation_and_idor(vm_harness) -> None:
             "saleCountryCode": "PY",
             "steeringPosition": "RHD",
             "steeringConversionStatus": "original",
+            "currentOdometerKm": 52000,
             "identifierType": "chassis_jdm",
             "identifierValue": raw_jdm,
         },
@@ -266,3 +267,105 @@ def test_physical_vehicle_registration_separation_and_idor(vm_harness) -> None:
     # IDOR: Bob cannot list or view Alice's vehicle
     assert client.get("/api/v1/vehicles", headers=headers_b).json() == []
     assert client.get(f"/api/v1/vehicles/{vehicle['id']}", headers=headers_b).status_code == 403
+
+
+def test_vehicle_odometer_required_and_optional_identifier_update(vm_harness) -> None:
+    client, db_path, make_jwt = vm_harness
+    _seed_user(db_path, "owner-c", "Carol", "carol@example.com")
+    _seed_user(db_path, "owner-d", "Dave", "dave@example.com")
+
+    conn = libsql.connect(str(db_path))
+    try:
+        VehicleMasterRepository(conn).import_authorized_fixture()
+    finally:
+        conn.close()
+
+    headers_c = {"Authorization": f"Bearer {make_jwt('owner-c')}"}
+    headers_d = {"Authorization": f"Bearer {make_jwt('owner-d')}"}
+
+    # Missing currentOdometerKm must return 422
+    missing_odo = client.post(
+        "/api/v1/vehicles",
+        headers=headers_c,
+        json={
+            "manufactureYear": 2022,
+            "modelYear": 2023,
+            "originMarketCode": "BR",
+            "saleCountryCode": "BR",
+            "steeringPosition": "LHD",
+            "steeringConversionStatus": "original",
+        },
+    )
+    assert missing_odo.status_code == 422
+
+    # Registering without identifierValue succeeds with pending status
+    create_res = client.post(
+        "/api/v1/vehicles",
+        headers=headers_c,
+        json={
+            "manufactureYear": 2022,
+            "modelYear": 2023,
+            "originMarketCode": "BR",
+            "saleCountryCode": "BR",
+            "steeringPosition": "LHD",
+            "steeringConversionStatus": "original",
+            "exteriorColor": "Branco",
+            "currentOdometerKm": 18500,
+        },
+    )
+    assert create_res.status_code == 201
+    pending_vehicle = create_res.json()
+    assert pending_vehicle["hasIdentifier"] is False
+    assert pending_vehicle["identifierType"] is None
+    assert pending_vehicle["validationStatus"] == "pending"
+    assert pending_vehicle["maskedIdentifier"] == "VIN/chassi pendente"
+
+    listed = client.get("/api/v1/vehicles", headers=headers_c).json()
+    assert any(v["id"] == pending_vehicle["id"] for v in listed)
+    assert (
+        client.get(
+            f"/api/v1/vehicles/{pending_vehicle['id']}", headers=headers_c
+        ).status_code
+        == 200
+    )
+
+    # IDOR: Dave cannot update Carol's vehicle identifier
+    idor_res = client.patch(
+        f"/api/v1/vehicles/{pending_vehicle['id']}/identifier",
+        headers=headers_d,
+        json={"identifierType": "chassis_jdm", "identifierValue": "ZWE211-9001122"},
+    )
+    assert idor_res.status_code == 403
+
+    # Carol attaches identifier successfully
+    patch_res = client.patch(
+        f"/api/v1/vehicles/{pending_vehicle['id']}/identifier",
+        headers=headers_c,
+        json={"identifierType": "chassis_jdm", "identifierValue": "ZWE211-9001122"},
+    )
+    assert patch_res.status_code == 200
+    updated = patch_res.json()
+    assert updated["hasIdentifier"] is True
+    assert updated["validationStatus"] == "valid_non_standard"
+    assert updated["maskedIdentifier"] == "ZWE211-****122"
+
+    # Duplicate hash rejected with 409 on PATCH
+    other_veh = client.post(
+        "/api/v1/vehicles",
+        headers=headers_d,
+        json={
+            "manufactureYear": 2022,
+            "modelYear": 2023,
+            "originMarketCode": "BR",
+            "saleCountryCode": "BR",
+            "steeringPosition": "LHD",
+            "steeringConversionStatus": "original",
+            "currentOdometerKm": 12000,
+        },
+    ).json()
+    dup_patch = client.patch(
+        f"/api/v1/vehicles/{other_veh['id']}/identifier",
+        headers=headers_d,
+        json={"identifierType": "chassis_jdm", "identifierValue": "ZWE211-9001122"},
+    )
+    assert dup_patch.status_code == 409

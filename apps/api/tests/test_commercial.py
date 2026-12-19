@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from datetime import UTC, datetime, timedelta
@@ -100,6 +101,18 @@ def _seed_user(
                 " VALUES (?, 'cfg-toyota-corolla-br-2023-hybrid', ?, ?, 2023, 2023, 'BR', 'BR',"
                 " 'LHD', 'original', 'Cinza Grafite', 18000, 'registered', ?, ?)",
                 (veh_id, user_id, org_id, now_iso, now_iso),
+            )
+            conn.execute(
+                "INSERT INTO vehicle_identifiers (id, vehicle_id, identifier_type, normalized_hash,"
+                " masked_value, is_iso_standard, validation_status, created_at)"
+                " VALUES (?, ?, 'chassis_non_standard', ?, 'COM****999',"
+                " 0, 'valid_non_standard', ?)",
+                (
+                    f"vid-{veh_id}",
+                    veh_id,
+                    hashlib.sha256(veh_id.encode("utf-8")).hexdigest(),
+                    now_iso,
+                ),
             )
         conn.commit()
     finally:
