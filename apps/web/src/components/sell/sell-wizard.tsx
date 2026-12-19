@@ -39,6 +39,8 @@ import type {
 } from "@/components/commercial/commercial-hub";
 import type { MarketplaceListingSummary } from "@/components/marketplace/marketplace-explorer";
 import type { IdentityMePayload } from "@/components/portal/account-hub";
+import { ListingSharePanel } from "@/components/qr-sellers/listing-share-panel";
+import type { StoreBranchSettingsItem, StoreSellerItem } from "@/components/qr-sellers/types";
 
 export interface MyListingsPayload {
   items: MarketplaceListingSummary[];
@@ -46,6 +48,7 @@ export interface MyListingsPayload {
   freePrivateQuotaRemaining: number;
 }
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import { ExteriorColorSelector } from "@/components/vehicles/exterior-color-selector";
 import {
   formatMinorCurrency,
   formatMinorToMajorInput,
@@ -130,7 +133,9 @@ export function SellWizard({
     items: [],
     activePrivateCount: 0,
     freePrivateQuotaRemaining: 1
-  }
+  },
+  initialStoreSellers = [],
+  initialStoreBranches = []
 }: {
   initialIdentity: IdentityMePayload;
   initialVehicles: readonly PhysicalVehicleItem[];
@@ -144,6 +149,8 @@ export function SellWizard({
   catalog: CommercialCatalogPayload;
   initialCommercialSummary: CommercialSummaryPayload;
   initialMyListings?: MyListingsPayload;
+  initialStoreSellers?: readonly StoreSellerItem[];
+  initialStoreBranches?: readonly StoreBranchSettingsItem[];
 }) {
   const tSell = useTranslations("sell");
   const tStudio = useTranslations("autostudio");
@@ -169,6 +176,8 @@ export function SellWizard({
 
   // Passo 1 — Perfil, Veículo Inline & Rascunho
   const effectiveSeller = resolveEffectiveSellerProfile(identity.profiles);
+  const dealerOrgId =
+    identity.organizations.find((o) => o.orgType === "dealer")?.id ?? null;
   const defaultCountry: "BR" | "PY" =
     identity.profiles[0]?.countryCode === "PY" ? "PY" : "BR";
 
@@ -260,7 +269,18 @@ export function SellWizard({
     "Veículo preparado no AutoStudio com fotos públicas anonimizadas e histórico transparente."
   );
   const [publishAcceptsExchange, setPublishAcceptsExchange] = useState<boolean>(true);
+  const [publishBranchId, setPublishBranchId] = useState<string>(
+    initialStoreBranches[0]?.id ?? ""
+  );
+  const [publishSellerId, setPublishSellerId] = useState<string>(
+    initialStoreSellers.find((s) => s.status === "active")?.id ?? ""
+  );
+  const [publishBackupSellerId, setPublishBackupSellerId] = useState<string>("");
+  const [publishStockCode, setPublishStockCode] = useState<string>("");
+  const [activeShareListingId, setActiveShareListingId] = useState<string | null>(null);
   const [publishedListingId, setPublishedListingId] = useState<string | null>(null);
+  const [step4IdType, setStep4IdType] = useState<string>("vin_iso17");
+  const [step4IdValue, setStep4IdValue] = useState<string>("");
 
   // Mesa de Negócios pós-publicação
   const [offersEnabled, setOffersEnabled] = useState<boolean>(true);
@@ -273,6 +293,61 @@ export function SellWizard({
 
   const parsedDraftMinor = parseMajorToMinorCurrency(draftMajorPrice, draftCurrency);
   const parsedPublishMinor = parseMajorToMinorCurrency(publishMajorPrice, publishCurrency);
+
+  const isCreatingNewVehicle = vehicles.length === 0 || showNewVehicleForm;
+
+  const isInlineOdometerValid = useMemo(() => {
+    const trimmed = vehOdometer.trim();
+    if (!trimmed) return false;
+    const num = Number(trimmed);
+    return Number.isInteger(num) && num >= 0 && num <= 2_000_000;
+  }, [vehOdometer]);
+
+  const canAutoRegisterInlineVehicle =
+    isCreatingNewVehicle &&
+    Boolean(vehMfgYear.trim()) &&
+    Boolean(vehModelYear.trim()) &&
+    isInlineOdometerValid;
+
+  const canSubmitDraft =
+    Boolean(draftTitle.trim()) &&
+    (isCreatingNewVehicle ? canAutoRegisterInlineVehicle : Boolean(selectedVehicleId));
+
+  const draftBlockers = useMemo(() => {
+    const reasons: string[] = [];
+    if (!draftTitle.trim()) {
+      reasons.push("Informe o título do anúncio.");
+    }
+    if (isCreatingNewVehicle) {
+      if (!vehMfgYear.trim() || !vehModelYear.trim()) {
+        reasons.push("Informe o ano de fabricação e o ano-modelo do veículo.");
+      }
+      if (!isInlineOdometerValid) {
+        reasons.push("Informe o hodômetro em km na seção Unidade Física do Veículo.");
+      }
+    } else if (!selectedVehicleId) {
+      reasons.push("Selecione uma unidade física salva da conta.");
+    }
+    return reasons;
+  }, [
+    draftTitle,
+    isCreatingNewVehicle,
+    selectedVehicleId,
+    vehMfgYear,
+    vehModelYear,
+    isInlineOdometerValid
+  ]);
+
+  const activeDraftVehicle = useMemo(() => {
+    if (!activeDetail) return null;
+    return vehicles.find((v) => v.id === activeDetail.draft.vehicleId) ?? null;
+  }, [activeDetail, vehicles]);
+
+  const isActiveVehicleMissingIdentifier = Boolean(
+    activeDraftVehicle &&
+      (activeDraftVehicle.hasIdentifier === false ||
+        activeDraftVehicle.validationStatus === "pending")
+  );
 
   const publicVersions = useMemo(
     () =>
@@ -430,65 +505,78 @@ export function SellWizard({
     }
   }
 
-  async function handleRegisterVehicle(event: FormEvent) {
-    event.preventDefault();
-    if (!vehIdValue.trim()) return;
-    setBusyAction("create-vehicle");
-    setErrorMessage(null);
-    setStatusMessage(null);
-    try {
-      const res = await fetch("/api/vehicles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          configurationId: vehConfigId || null,
-          manufactureYear: Number(vehMfgYear),
-          modelYear: Number(vehModelYear),
-          originMarketCode: vehOriginMarket,
-          saleCountryCode: vehSaleCountry,
-          steeringPosition: vehSteering,
-          steeringConversionStatus: vehConversion,
-          identifierType: vehIdType,
-          identifierValue: vehIdValue.trim(),
-          exteriorColor: vehColor.trim() || null,
-          currentOdometerKm: vehOdometer.trim() ? Number(vehOdometer) : null
-        })
-      });
-      const body = (await res.json().catch(() => null)) as {
-        id?: string;
-        detail?: { message?: string };
-      } | null;
-      if (!res.ok || !body?.id) {
-        setErrorMessage(body?.detail?.message ?? "Erro ao registrar unidade física.");
-        return;
-      }
-
-      setVehIdValue("");
-      setVehColor("");
-      setVehOdometer("");
-      setPublishCountry(vehSaleCountry === "PY" ? "PY" : "BR");
-      setPublishCity(vehSaleCountry === "PY" ? "Asunción" : "São Paulo");
-      await refreshVehicles(body.id);
-      setShowNewVehicleForm(false);
-      setStatusMessage("Unidade física registrada e selecionada para o anúncio.");
-    } finally {
-      setBusyAction(null);
+  async function registerInlineVehicle(): Promise<string | null> {
+    const trimmedOdo = vehOdometer.trim();
+    const parsedOdo = Number(trimmedOdo);
+    if (!trimmedOdo || !Number.isInteger(parsedOdo) || parsedOdo < 0 || parsedOdo > 2_000_000) {
+      setErrorMessage("Informe um hodômetro válido em km (inteiro entre 0 e 2.000.000).");
+      return null;
     }
+
+    const res = await fetch("/api/vehicles", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        configurationId: vehConfigId || null,
+        organizationId: effectiveSeller === "dealer" ? dealerOrgId : null,
+        manufactureYear: Number(vehMfgYear),
+        modelYear: Number(vehModelYear),
+        originMarketCode: vehOriginMarket,
+        saleCountryCode: vehSaleCountry,
+        steeringPosition: vehSteering,
+        steeringConversionStatus: vehConversion,
+        identifierType: vehIdType,
+        identifierValue: vehIdValue.trim() || null,
+        exteriorColor: vehColor.trim() || null,
+        currentOdometerKm: parsedOdo
+      })
+    });
+    const body = (await res.json().catch(() => null)) as {
+      id?: string;
+      detail?: { message?: string };
+    } | null;
+    if (!res.ok || !body?.id) {
+      setErrorMessage(body?.detail?.message ?? "Erro ao registrar unidade física.");
+      return null;
+    }
+
+    setVehIdValue("");
+    setVehColor("");
+    setVehOdometer("");
+    setPublishCountry(vehSaleCountry === "PY" ? "PY" : "BR");
+    setPublishCity(vehSaleCountry === "PY" ? "Asunción" : "São Paulo");
+    await refreshVehicles(body.id);
+    setShowNewVehicleForm(false);
+    return body.id;
   }
 
   async function handleCreateDraftAndContinue(event: FormEvent) {
     event.preventDefault();
-    if (!selectedVehicleId || !draftTitle.trim()) return;
+    if (!draftTitle.trim()) {
+      setErrorMessage("Informe o título do anúncio.");
+      return;
+    }
     setBusyAction("create-draft");
     setErrorMessage(null);
     setStatusMessage(null);
     try {
+      let targetVehicleId = selectedVehicleId;
+      if (isCreatingNewVehicle) {
+        const createdId = await registerInlineVehicle();
+        if (!createdId) return;
+        targetVehicleId = createdId;
+      }
+      if (!targetVehicleId) {
+        setErrorMessage("Selecione uma unidade física salva da conta.");
+        return;
+      }
+
       const askingMinor = parsedDraftMinor;
       const res = await fetch("/api/autostudio/drafts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          vehicleId: selectedVehicleId,
+          vehicleId: targetVehicleId,
           title: draftTitle.trim(),
           askingPriceMinor: askingMinor,
           currencyCode: draftCurrency,
@@ -512,6 +600,44 @@ export function SellWizard({
       await refreshDraftState(body.id);
       setCurrentStep(2);
       setStatusMessage("Rascunho salvo! Envie agora as fotos do veículo.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleSaveStep4Identifier(event: FormEvent) {
+    event.preventDefault();
+    if (!activeDraftVehicle) return;
+    const cleaned = step4IdValue.trim();
+    if (cleaned.length < 6) {
+      setErrorMessage("Informe um VIN / Chassi válido (mínimo de 6 caracteres).");
+      return;
+    }
+    setBusyAction("save-identifier");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch(
+        `/api/vehicles/${encodeURIComponent(activeDraftVehicle.id)}/identifier`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifierType: step4IdType,
+            identifierValue: cleaned
+          })
+        }
+      );
+      const body = (await res.json().catch(() => null)) as {
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(body?.detail?.message ?? "Não foi possível validar o VIN / Chassi.");
+        return;
+      }
+      setStep4IdValue("");
+      await refreshVehicles(activeDraftVehicle.id);
+      setStatusMessage("VIN / Chassi validado com hash e máscara! Publicação liberada.");
     } finally {
       setBusyAction(null);
     }
@@ -762,6 +888,12 @@ export function SellWizard({
   async function handlePublishListing(event: FormEvent) {
     event.preventDefault();
     if (!activeDetail) return;
+    if (isActiveVehicleMissingIdentifier) {
+      setErrorMessage(
+        "Informe e valide o VIN / Chassi da unidade física antes de concluir e publicar o anúncio."
+      );
+      return;
+    }
     if (!parsedPublishMinor) {
       setErrorMessage("Informe um preço válido maior que zero.");
       return;
@@ -784,7 +916,11 @@ export function SellWizard({
           regionLabel: publishRegion.trim() || "Centro",
           city: publishCity.trim() || "São Paulo",
           description: publishDescription.trim(),
-          acceptsExchange: publishAcceptsExchange
+          acceptsExchange: publishAcceptsExchange,
+          branchId: publishBranchId || null,
+          responsibleSellerId: publishSellerId || null,
+          backupSellerId: publishBackupSellerId || null,
+          stockCode: publishStockCode.trim() || null
         })
       });
       const body = (await res.json().catch(() => null)) as {
@@ -1123,7 +1259,7 @@ export function SellWizard({
                     }))}
                   />
                 ) : (
-                  <form onSubmit={handleRegisterVehicle} className="space-y-3">
+                  <div className="space-y-3">
                     <Select
                       label={tVeh("configLabel")}
                       value={vehConfigId}
@@ -1206,38 +1342,40 @@ export function SellWizard({
                         { value: "chassis_non_standard", label: "Chassi não padronizado" }
                       ]}
                     />
-                    <Input
-                      label={tVeh("identifierValueLabel")}
-                      required
-                      placeholder="9BWZZZ377VT004251"
-                      value={vehIdValue}
-                      onChange={(e) => setVehIdValue(e.target.value)}
-                      data-testid="sell-veh-id-value-input"
-                    />
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
                       <Input
+                        label={tVeh("identifierValueLabel")}
+                        placeholder="9BWZZZ377VT004251"
+                        value={vehIdValue}
+                        onChange={(e) => setVehIdValue(e.target.value)}
+                        data-testid="sell-veh-id-value-input"
+                      />
+                      <p className="text-[11px] text-[#969DA6]">
+                        {tVeh("identifierOptionalHint")}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <ExteriorColorSelector
                         label={tVeh("colorLabel")}
                         value={vehColor}
-                        onChange={(e) => setVehColor(e.target.value)}
+                        onChange={setVehColor}
+                        locale={locale}
+                        testId="sell-veh-color-select"
                       />
                       <Input
                         label={tVeh("odometerLabel")}
                         type="number"
+                        required
                         min={0}
+                        max={2000000}
+                        step={1}
+                        placeholder="Ex.: 45000"
                         value={vehOdometer}
                         onChange={(e) => setVehOdometer(e.target.value)}
+                        data-testid="sell-veh-odometer-input"
                       />
                     </div>
-                    <Button
-                      type="submit"
-                      variant="secondary"
-                      className="w-full"
-                      loading={busyAction === "create-vehicle"}
-                      data-testid="sell-veh-submit-btn"
-                    >
-                      {tVeh("submitBtn")}
-                    </Button>
-                  </form>
+                  </div>
                 )}
               </CardContent>
             </Card>
@@ -1299,16 +1437,39 @@ export function SellWizard({
                   </p>
                 ) : null}
 
+                {errorMessage && currentStep === 1 ? (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs text-rose-200"
+                  >
+                    {errorMessage}
+                  </p>
+                ) : null}
+
                 <Button
                   type="submit"
                   variant="primary"
                   className="w-full"
-                  disabled={!selectedVehicleId || !draftTitle.trim()}
+                  disabled={!canSubmitDraft}
                   loading={busyAction === "create-draft"}
                   data-testid="sell-create-draft-btn"
                 >
                   Criar rascunho e ir para Fotos →
                 </Button>
+
+                {draftBlockers.length > 0 ? (
+                  <div
+                    data-testid="sell-draft-blocker-hint"
+                    className="rounded-lg border border-amber-500/40 bg-amber-950/20 px-3 py-2 text-xs text-amber-200"
+                  >
+                    <p className="font-semibold">Para avançar, falta:</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                      {draftBlockers.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </form>
 
               {activeDetail ? (
@@ -1767,6 +1928,66 @@ export function SellWizard({
                       ))}
                     </div>
                   )}
+
+                  {myListings.items.length > 0 ? (
+                    <div
+                      data-testid="sell-my-listings-card"
+                      className="space-y-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-4 text-xs"
+                    >
+                      <p className="font-semibold text-[#F4F5F7]">
+                        Meus Anúncios & Kits QR ({myListings.items.length})
+                      </p>
+                      {myListings.items.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#363B42] bg-[#282C31] p-2.5"
+                        >
+                          <div>
+                            <p className="font-semibold text-[#F4F5F7]">
+                              {item.title} {item.publicId ? `(${item.publicId})` : ""}
+                            </p>
+                            <p className="text-[11px] text-[#969DA6]">
+                              Status: <strong>{item.status}</strong> ·{" "}
+                              {formatMinorCurrency(item.amountMinor, item.currencyCode, locale)}
+                              {item.responsibleSeller
+                                ? ` · Vendedor: ${item.responsibleSeller.displayName}`
+                                : ""}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setActiveShareListingId((prev) =>
+                                  prev === item.id ? null : item.id
+                                )
+                              }
+                            >
+                              QR & Ficha
+                            </Button>
+                            {item.status === "published" ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                loading={busyAction === `close-${item.id}`}
+                                onClick={() => void handleCloseListing(item.id, "sold")}
+                              >
+                                Marcar vendido
+                              </Button>
+                            ) : null}
+                          </div>
+                        </div>
+                      ))}
+                      {activeShareListingId ? (
+                        <div className="pt-2">
+                          <ListingSharePanel listingId={activeShareListingId} />
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -1936,7 +2157,9 @@ export function SellWizard({
       {currentStep === 4 ? (
         <div className="space-y-6">
           {publishedListingId ? (
-            <Card className="border-emerald-500/40 bg-emerald-950/15">
+            <div className="space-y-6">
+              <ListingSharePanel listingId={publishedListingId} showPublishConfirmation />
+              <Card className="border-emerald-500/40 bg-emerald-950/15">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
@@ -2014,7 +2237,8 @@ export function SellWizard({
                   </Button>
                 </div>
               </CardContent>
-            </Card>
+              </Card>
+            </div>
           ) : (
             <Card>
               <CardHeader>
@@ -2049,7 +2273,72 @@ export function SellWizard({
                     </Button>
                   </div>
                 ) : (
-                  <form onSubmit={handlePublishListing} className="space-y-4">
+                  <div className="space-y-4">
+                    {isActiveVehicleMissingIdentifier && activeDraftVehicle ? (
+                      <div
+                        data-testid="sell-publish-vin-blocker"
+                        className="space-y-3 rounded-lg border border-amber-500/50 bg-amber-950/25 p-4 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <p className="flex items-center gap-2 font-semibold text-amber-200">
+                            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            VIN / Chassi obrigatório para concluir e publicar
+                          </p>
+                          <p className="text-amber-100/80">
+                            Você avançou sem informar o VIN / Chassi. Antes de publicar o anúncio no
+                            Marketplace, registre o identificador da unidade física abaixo (salvo
+                            apenas com hash e máscara).
+                          </p>
+                        </div>
+
+                        {errorMessage ? (
+                          <p
+                            role="alert"
+                            className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-xs text-rose-200"
+                          >
+                            {errorMessage}
+                          </p>
+                        ) : null}
+
+                        <form
+                          onSubmit={handleSaveStep4Identifier}
+                          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                        >
+                          <Select
+                            label={tVeh("identifierTypeLabel")}
+                            value={step4IdType}
+                            onChange={(e) => setStep4IdType(e.target.value)}
+                            data-testid="sell-step4-id-type-select"
+                            options={[
+                              { value: "vin_iso17", label: "VIN ISO-17 (17 chars)" },
+                              { value: "chassis_jdm", label: "Chassi JDM (ex.: NZE161-7012345)" },
+                              { value: "chassis_non_standard", label: "Chassi não padronizado" }
+                            ]}
+                          />
+                          <Input
+                            label={tVeh("identifierValueLabel")}
+                            required
+                            placeholder="9BWZZZ377VT004251"
+                            value={step4IdValue}
+                            onChange={(e) => setStep4IdValue(e.target.value)}
+                            data-testid="sell-step4-id-value-input"
+                          />
+                          <div className="flex items-end">
+                            <Button
+                              type="submit"
+                              variant="secondary"
+                              className="w-full"
+                              loading={busyAction === "save-identifier"}
+                              data-testid="sell-step4-save-id-btn"
+                            >
+                              Validar e liberar publicação
+                            </Button>
+                          </div>
+                        </form>
+                      </div>
+                    ) : null}
+
+                    <form onSubmit={handlePublishListing} className="space-y-4">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Input
                         label="Preço anunciado (valor normal)"
@@ -2116,6 +2405,65 @@ export function SellWizard({
                       </p>
                     ) : null}
 
+                    {effectiveSeller === "dealer" ? (
+                      <div className="grid grid-cols-1 gap-3 rounded-lg border border-[#363B42] bg-[#282C31] p-3 sm:grid-cols-2">
+                        <Select
+                          label="Vendedor responsável pelo anúncio"
+                          value={publishSellerId}
+                          onChange={(e) => setPublishSellerId(e.target.value)}
+                          data-testid="sell-responsible-seller-select"
+                          options={[
+                            { value: "", label: "Usar padrão da loja / WhatsApp comercial" },
+                            ...initialStoreSellers
+                              .filter((s) => s.status === "active")
+                              .map((s) => ({
+                                value: s.id,
+                                label: `${s.displayName} (${s.jobTitle})`
+                              }))
+                          ]}
+                        />
+                        <Select
+                          label="Vendedor substituto (opcional)"
+                          value={publishBackupSellerId}
+                          onChange={(e) => setPublishBackupSellerId(e.target.value)}
+                          data-testid="sell-backup-seller-select"
+                          options={[
+                            { value: "", label: "Nenhum substituto" },
+                            ...initialStoreSellers
+                              .filter((s) => s.status === "active" && s.id !== publishSellerId)
+                              .map((s) => ({
+                                value: s.id,
+                                label: `${s.displayName}`
+                              }))
+                          ]}
+                        />
+                        <Select
+                          label="Filial do anúncio"
+                          value={publishBranchId}
+                          onChange={(e) => setPublishBranchId(e.target.value)}
+                          options={[
+                            { value: "", label: "Matriz / Padrão" },
+                            ...initialStoreBranches.map((b) => ({
+                              value: b.id,
+                              label: `${b.name} (${b.city})`
+                            }))
+                          ]}
+                        />
+                        <Input
+                          label="Código interno em estoque (opcional)"
+                          value={publishStockCode}
+                          onChange={(e) => setPublishStockCode(e.target.value)}
+                          placeholder="Ex: EST-2026-01"
+                          data-testid="sell-stock-code-input"
+                        />
+                      </div>
+                    ) : (
+                      <p className="rounded-lg border border-[#363B42] bg-[#282C31] px-3 py-2 text-xs text-[#969DA6]">
+                        Anúncio particular: você mesmo será o responsável comercial direto, com
+                        QR Code e link permanente gerados automaticamente na publicação.
+                      </p>
+                    )}
+
                     <Input
                       label="Descrição comercial transparente"
                       required
@@ -2131,20 +2479,30 @@ export function SellWizard({
                       onChange={(e) => setPublishAcceptsExchange(e.target.checked)}
                     />
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#363B42] pt-3">
-                      <Button type="button" variant="outline" onClick={() => setCurrentStep(3)}>
-                        ← Voltar ao Pacote / Assinatura
-                      </Button>
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        loading={busyAction === "publish"}
-                        data-testid="sell-publish-btn"
-                      >
-                        Publicar anúncio no Marketplace
-                      </Button>
+                    <div className="space-y-2 border-t border-[#363B42] pt-3">
+                      {isActiveVehicleMissingIdentifier ? (
+                        <p className="text-xs text-amber-200">
+                          Publicação bloqueada até que o VIN / Chassi da unidade física seja
+                          validado acima.
+                        </p>
+                      ) : null}
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Button type="button" variant="outline" onClick={() => setCurrentStep(3)}>
+                          ← Voltar ao Pacote / Assinatura
+                        </Button>
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          disabled={isActiveVehicleMissingIdentifier}
+                          loading={busyAction === "publish"}
+                          data-testid="sell-publish-btn"
+                        >
+                          Publicar anúncio no Marketplace
+                        </Button>
+                      </div>
                     </div>
                   </form>
+                  </div>
                 )}
               </CardContent>
             </Card>
