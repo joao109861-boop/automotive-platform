@@ -9,6 +9,7 @@ allowBuilds:
   "@swc/core": true
   core-js: false
   esbuild: true
+  protobufjs: false
 
 minimumReleaseAgeExclude:
   - lucide-react@1.90.0
