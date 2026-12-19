@@ -47,7 +47,18 @@
     "noAccountLink": "¿Aún no tienes cuenta? Regístrate",
     "hasAccountLink": "¿Ya tienes cuenta? Ingresar",
     "sandboxResetSent": "Solicitud registrada en el buzón sandbox local (sin envío de correo real).",
-    "genericError": "No fue posible completar la operación. Verifica los datos ingresados."
+    "genericError": "No fue posible completar la operación. Verifica los datos ingresados.",
+    "orDivider": "o",
+    "passkeyLoginBtn": "Reconocimiento Facial (Passkey)",
+    "passkeyUnsupported": "Este navegador o dispositivo no admite Passkey / biometría nativa.",
+    "passkeyError": "No fue posible autenticar con Reconocimiento Facial / Passkey. Intenta de nuevo o usa correo y contraseña.",
+    "passkeyRegisterTitle": "Activar Reconocimiento Facial (Passkey)",
+    "passkeyRegisterSubtitle": "Vincula la biometría de este dispositivo (Face ID, Windows Hello o Android) a tu cuenta para ingresar sin escribir contraseña. Ningún dato facial se envía al servidor.",
+    "passkeyRegisterBtn": "Activar Reconocimiento Facial",
+    "passkeySkipBtn": "Omitir por ahora",
+    "passkeySuccess": "¡Reconocimiento Facial / Passkey vinculado con éxito!",
+    "passkeyRegisterOptionalBtn": "Hacer reconocimiento Facial (opcional)",
+    "passkeyFillFormFirst": "Completa nombre, correo, contraseña (mín. 8 caracteres) y acepta los términos para crear la cuenta y vincular el reconocimiento facial."
   },
   "portal": {
     "hubBadge": "Área de la Cuenta · Multi-Perfil",

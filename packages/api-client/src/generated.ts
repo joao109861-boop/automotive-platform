@@ -177,6 +177,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/security/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Security Status */
+        get: operations["admin_security_status_api_v1_admin_security_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/security/pin/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Setup Pin */
+        post: operations["admin_setup_pin_api_v1_admin_security_pin_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/security/verify-pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Verify Pin */
+        post: operations["admin_verify_pin_api_v1_admin_security_verify_pin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/security/verify-passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Verify Passkey */
+        post: operations["admin_verify_passkey_api_v1_admin_security_verify_passkey_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/security/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Lock Session */
+        post: operations["admin_lock_session_api_v1_admin_security_lock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin List Users */
+        get: operations["admin_list_users_api_v1_admin_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{target_user_id}/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin Update User Profile */
+        patch: operations["admin_update_user_profile_api_v1_admin_users__target_user_id__profiles_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/{target_user_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Suspend User */
+        post: operations["admin_suspend_user_api_v1_admin_users__target_user_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{target_user_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Assign User Plan */
+        post: operations["admin_assign_user_plan_api_v1_admin_users__target_user_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/markets": {
         parameters: {
             query?: never;
@@ -566,6 +719,23 @@ export interface paths {
         put?: never;
         /** Create Autostudio Draft */
         post: operations["create_autostudio_draft_api_v1_autostudio_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/autostudio/drafts/cleanup-expired": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cleanup Expired Autostudio Drafts */
+        post: operations["cleanup_expired_autostudio_drafts_api_v1_autostudio_drafts_cleanup_expired_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3142,6 +3312,18 @@ export interface components {
             /** Updatedat */
             updatedAt: string;
         };
+        /** AdminPinSetupRequest */
+        AdminPinSetupRequest: {
+            /** Pin */
+            pin: string;
+            /** Currentpin */
+            currentPin?: string | null;
+        };
+        /** AdminPinVerifyRequest */
+        AdminPinVerifyRequest: {
+            /** Pin */
+            pin: string;
+        };
         /** AdminPlanFeatureCellUpdateRequest */
         AdminPlanFeatureCellUpdateRequest: {
             /**
@@ -3177,6 +3359,91 @@ export interface components {
             addOns: components["schemas"]["AddOnProductRead"][];
             /** Recentversions */
             recentVersions: components["schemas"]["PlanFeatureVersionRead"][];
+        };
+        /** AdminSecurityStatusRead */
+        AdminSecurityStatusRead: {
+            /** Haspin */
+            hasPin: boolean;
+            /** Haspasskey */
+            hasPasskey: boolean;
+            /** Iselevated */
+            isElevated: boolean;
+            /** Elevateduntil */
+            elevatedUntil?: string | null;
+            /** Failedattempts */
+            failedAttempts: number;
+            /** Lockeduntil */
+            lockedUntil?: string | null;
+            /** Lastmethod */
+            lastMethod?: string | null;
+        };
+        /** AdminUserPlanAssignRequest */
+        AdminUserPlanAssignRequest: {
+            /** Plancode */
+            planCode: string;
+            /**
+             * Durationdays
+             * @default 30
+             */
+            durationDays: number;
+        };
+        /** AdminUserProfileItemRead */
+        AdminUserProfileItemRead: {
+            /** Profiletype */
+            profileType: string;
+            /** Status */
+            status: string;
+            /** Countrycode */
+            countryCode: string;
+            /** Createdat */
+            createdAt: string;
+        };
+        /** AdminUserProfileUpdateRequest */
+        AdminUserProfileUpdateRequest: {
+            /**
+             * Profiletype
+             * @enum {string}
+             */
+            profileType: "buyer" | "private_seller" | "independent_pro" | "dealer" | "workshop" | "parts_supplier" | "insurance_broker" | "admin";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended" | "revoked";
+        };
+        /** AdminUserSummaryRead */
+        AdminUserSummaryRead: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Emailverified */
+            emailVerified: boolean;
+            /** Createdat */
+            createdAt: string;
+            /** Profiles */
+            profiles: components["schemas"]["AdminUserProfileItemRead"][];
+            /** Activeplancode */
+            activePlanCode?: string | null;
+            /**
+             * Passkeycount
+             * @default 0
+             */
+            passkeyCount: number;
+            /**
+             * Issuspended
+             * @default false
+             */
+            isSuspended: boolean;
+        };
+        /** AdminUserSuspendRequest */
+        AdminUserSuspendRequest: {
+            /** Suspended */
+            suspended: boolean;
+            /** Reason */
+            reason?: string | null;
         };
         /** AdminVerificationReviewRequest */
         AdminVerificationReviewRequest: {
@@ -4463,6 +4730,8 @@ export interface components {
             createdAt: string;
             /** Updatedat */
             updatedAt: string;
+            /** Expiresat */
+            expiresAt: string;
         };
         /** DraftUpdateRequest */
         DraftUpdateRequest: {
@@ -4659,6 +4928,13 @@ export interface components {
              * @enum {string}
              */
             status: "viewed" | "archived";
+        };
+        /** ExpiredDraftCleanupRead */
+        ExpiredDraftCleanupRead: {
+            /** Purgeddrafts */
+            purgedDrafts: number;
+            /** Purgedvehicles */
+            purgedVehicles: number;
         };
         /** FavoriteCreateRequest */
         FavoriteCreateRequest: {
@@ -9891,6 +10167,269 @@ export interface operations {
             };
         };
     };
+    admin_security_status_api_v1_admin_security_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSecurityStatusRead"];
+                };
+            };
+        };
+    };
+    admin_setup_pin_api_v1_admin_security_pin_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPinSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSecurityStatusRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_verify_pin_api_v1_admin_security_verify_pin_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPinVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSecurityStatusRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_verify_passkey_api_v1_admin_security_verify_passkey_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSecurityStatusRead"];
+                };
+            };
+        };
+    };
+    admin_lock_session_api_v1_admin_security_lock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSecurityStatusRead"];
+                };
+            };
+        };
+    };
+    admin_list_users_api_v1_admin_users_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                profileType?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserSummaryRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_user_profile_api_v1_admin_users__target_user_id__profiles_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUserProfileUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserSummaryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_suspend_user_api_v1_admin_users__target_user_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUserSuspendRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserSummaryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_assign_user_plan_api_v1_admin_users__target_user_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUserPlanAssignRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserSummaryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_catalog_markets_api_v1_catalog_markets_get: {
         parameters: {
             query?: never;
@@ -10674,6 +11213,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cleanup_expired_autostudio_drafts_api_v1_autostudio_drafts_cleanup_expired_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpiredDraftCleanupRead"];
                 };
             };
         };
