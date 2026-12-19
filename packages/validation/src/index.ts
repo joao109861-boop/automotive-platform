@@ -82,7 +82,12 @@ export const vehicleCreateSchema = z.object({
   steeringPosition: steeringPositionSchema,
   steeringConversionStatus: steeringConversionSchema,
   exteriorColor: z.string().trim().max(60).optional(),
-  currentOdometerKm: z.number().int().nonnegative().max(2_000_000).nullable().optional(),
+  currentOdometerKm: z.number().int().nonnegative().max(2_000_000),
+  identifierType: vehicleIdentifierTypeSchema.default("vin_iso17"),
+  identifierValue: z.union([z.string().trim().min(6).max(32), z.literal(""), z.null()]).optional()
+});
+
+export const vehicleIdentifierUpdateSchema = z.object({
   identifierType: vehicleIdentifierTypeSchema,
   identifierValue: z.string().trim().min(6).max(32)
 });

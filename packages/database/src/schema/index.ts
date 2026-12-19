@@ -10,4 +10,5 @@ export * from "./marco2-org-plans";
 export * from "./marco3-inventory-crm";
 export * from "./marco4-intelligence-radar";
 export * from "./marketplace";
+export * from "./qr-sellers";
 export * from "./vehicle-master";

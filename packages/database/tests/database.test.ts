@@ -36,6 +36,8 @@ import {
   listingEvents,
   listingPackages,
   listingPublications,
+  listingQrCodes,
+  listingShareLinks,
   listings,
   makes,
   manufacturers,
@@ -60,15 +62,18 @@ import {
   planFeatureVersions,
   planFeatures,
   plans,
+  platformMessageTemplates,
   profiles,
   roles,
   runMigrations,
   salesRecords,
   scheduledJobs,
   searchEvents,
+  sellerAssignmentHistory,
   sellerReviews,
   showroomTemplates,
   storeEvents,
+  storeSellers,
   subscriptionAddOns,
   subscriptions,
   transmissions,
@@ -368,6 +373,7 @@ describe("@automotive-platform/database", () => {
         createdAt: nowIso,
         updatedAt: nowIso
       });
+
       await db.insert(vehicles).values({
         id: "veh-1",
         configurationId: "cfg-jp-2019",
@@ -433,6 +439,7 @@ describe("@automotive-platform/database", () => {
         defaultSteering: "LHD",
         unitSystem: "metric"
       });
+
       await db.insert(vehicles).values({
         id: "studio-veh-1",
         configurationId: null,
@@ -1486,6 +1493,178 @@ describe("@automotive-platform/database", () => {
         .where(eq(opportunityResults.beneficiaryUserId, "m4-owner"));
       expect(savedOffers).toHaveLength(1);
       expect(savedResults).toHaveLength(1);
+    } finally {
+      client.close();
+    }
+  });
+
+  it("enforces QR Code, share links, store sellers, assignment history, and message templates", async () => {
+    const dbUrl = makeTempDbUrl();
+    await runMigrations(dbUrl);
+    const { client, db } = await createDatabaseBundle({ url: dbUrl });
+    try {
+      const nowIso = "2026-12-12T18:00:00.000Z";
+      await db.insert(user).values({
+        id: "qr-owner",
+        name: "Owner QR",
+        email: "owner-qr@example.com",
+        emailVerified: true,
+        createdAt: new Date(nowIso),
+        updatedAt: new Date(nowIso)
+      });
+      await db.insert(organizations).values({
+        id: "qr-org-1",
+        slug: "qr-org-1",
+        orgType: "dealer",
+        name: "Auto QR Store",
+        countryCode: "BR",
+        commercialWhatsapp: "+5511999990000",
+        createdByUserId: "qr-owner",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(branches).values({
+        id: "qr-branch-1",
+        organizationId: "qr-org-1",
+        name: "Matriz SP",
+        countryCode: "BR",
+        city: "São Paulo",
+        commercialWhatsapp: "+5511988880000",
+        status: "active",
+        isHeadquarters: true,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(storeSellers).values({
+        id: "qr-seller-1",
+        organizationId: "qr-org-1",
+        branchId: "qr-branch-1",
+        fullName: "Carlos Silva",
+        displayName: "Carlos Vendas",
+        email: "carlos@autoqr.test",
+        phoneCountryCode: "+55",
+        phoneE164: "+5511977771111",
+        whatsappE164: "+5511977771111",
+        jobTitle: "Consultor Comercial",
+        invitationStatus: "not_invited",
+        status: "active",
+        availabilityStatus: "available",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(markets).values({
+        code: "BR",
+        name: "Brasil",
+        defaultSteering: "left",
+        unitSystem: "metric"
+      });
+
+      await db.insert(vehicles).values({
+        id: "qr-veh-1",
+        ownerUserId: "qr-owner",
+        organizationId: "qr-org-1",
+        originMarketCode: "BR",
+        saleCountryCode: "BR",
+        manufactureYear: 2023,
+        modelYear: 2024,
+        steeringPosition: "left",
+        steeringConversionStatus: "original",
+        currentOdometerKm: 18500,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(listingDrafts).values({
+        id: "qr-draft-1",
+        vehicleId: "qr-veh-1",
+        ownerUserId: "qr-owner",
+        organizationId: "qr-org-1",
+        title: "Corolla XEi 2024",
+        status: "ready",
+        autoSavedAt: nowIso,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(listings).values({
+        id: "qr-lst-1",
+        draftId: "qr-draft-1",
+        vehicleId: "qr-veh-1",
+        ownerUserId: "qr-owner",
+        organizationId: "qr-org-1",
+        branchId: "qr-branch-1",
+        publicId: "AF-QR2024A",
+        responsibleSellerId: "qr-seller-1",
+        stockCode: "STK-01",
+        sellerProfileType: "dealer",
+        slug: "corolla-xei-2024-afqr",
+        title: "Corolla XEi 2024",
+        description: "Veículo revisado com garantia de procedência.",
+        status: "published",
+        countryCode: "BR",
+        regionLabel: "São Paulo",
+        city: "São Paulo",
+        publishedAt: nowIso,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      await db.insert(listingShareLinks).values({
+        id: "qr-share-1",
+        listingId: "qr-lst-1",
+        publicToken: "tok_qr_001",
+        source: "qr_vehicle",
+        sellerId: "qr-seller-1",
+        createdByUserId: "qr-owner",
+        status: "active",
+        createdAt: nowIso
+      });
+      await db.insert(listingQrCodes).values({
+        id: "qr-code-1",
+        listingId: "qr-lst-1",
+        shareLinkId: "qr-share-1",
+        qrType: "vehicle_windshield",
+        status: "active",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      await db.insert(sellerAssignmentHistory).values({
+        id: "qr-hist-1",
+        listingId: "qr-lst-1",
+        organizationId: "qr-org-1",
+        newSellerId: "qr-seller-1",
+        changedByUserId: "qr-owner",
+        changeReason: "initial_publish",
+        assignedAt: nowIso
+      });
+      await db.insert(platformMessageTemplates).values({
+        id: "qr-tpl-1",
+        templateKey: "whatsapp_listing_contact",
+        locale: "pt-BR",
+        bodyTemplate: "Olá, [Nome do vendedor]! Tenho interesse no [Marca] [Modelo].",
+        updatedAt: nowIso
+      });
+
+      // Unique publicToken constraint
+      await expect(
+        db.insert(listingShareLinks).values({
+          id: "qr-share-dup",
+          listingId: "qr-lst-1",
+          publicToken: "tok_qr_001",
+          source: "whatsapp",
+          createdAt: nowIso
+        })
+      ).rejects.toThrow();
+
+      const sellers = await db
+        .select()
+        .from(storeSellers)
+        .where(eq(storeSellers.organizationId, "qr-org-1"));
+      const qrs = await db
+        .select()
+        .from(listingQrCodes)
+        .where(eq(listingQrCodes.listingId, "qr-lst-1"));
+      expect(sellers).toHaveLength(1);
+      expect(qrs).toHaveLength(1);
     } finally {
       client.close();
     }

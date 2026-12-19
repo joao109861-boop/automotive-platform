@@ -85,6 +85,13 @@
       "when": 1797121779898,
       "tag": "0011_loose_moonstone",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797127882886,
+      "tag": "0012_curious_susan_delgado",
+      "breakpoints": true
     }
   ]
 }

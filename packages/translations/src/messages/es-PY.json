@@ -143,8 +143,9 @@
     "conversionUnverified": "Convertida sin comprobación",
     "identifierTypeLabel": "Tipo de identificador",
     "identifierValueLabel": "VIN / Chasis (guardado con hash y máscara)",
-    "colorLabel": "Color exterior (opcional)",
-    "odometerLabel": "Odómetro en km (opcional)",
+    "identifierOptionalHint": "Opcional para avanzar al borrador y fotos; obligatorio antes de concluir y publicar el anuncio.",
+    "colorLabel": "Color exterior",
+    "odometerLabel": "Odómetro en km *",
     "submitBtn": "Registrar unidad física",
     "listTitle": "Unidades Registradas en la Cuenta",
     "maskedIdLabel": "Identificador enmascarado",
@@ -477,5 +478,19 @@
     "b2bSubtitle": "Traspasos entre profesionales con identidad verificada, aislamiento por organización y precios B2B protegidos.",
     "intelligenceTitle": "Inteligencia de Mercado (IPD), Adquisición y Agentes IA",
     "intelligenceSubtitle": "Consulte demanda vs oferta (IPD), calcule margen real de adquisición, accione agentes consultivos con cuota server-side y consulte Trust Score."
+  },
+  "qrSellers": {
+    "teamTitle": "Equipo Comercial y Vendedores",
+    "shareTitle": "Compartido y Código QR Permanente",
+    "sheetCta": "Escanea el código QR y conoce todos los detalles de este vehículo.",
+    "copyLink": "Copiar enlace",
+    "nativeShare": "Compartir",
+    "whatsappShare": "Compartir vía WhatsApp",
+    "downloadQr": "Descargar código QR",
+    "printSheet": "Imprimir ficha del vehículo",
+    "batchPrint": "Imprimir fichas en lote",
+    "talkToSeller": "Hablar con vendedor",
+    "unavailableTitle": "Vehículo no disponible",
+    "similarStoreVehicles": "Otros vehículos disponibles en esta tienda"
   }
 }

@@ -129,17 +129,29 @@ export const listingEvents = sqliteTable(
     listingId: text("listing_id")
       .notNull()
       .references(() => listings.id, { onDelete: "cascade" }),
+    organizationId: text("organization_id"),
+    branchId: text("branch_id"),
+    sellerId: text("seller_id"),
+    shareLinkId: text("share_link_id"),
     actorUserId: text("actor_user_id").references(() => user.id, { onDelete: "set null" }),
+    anonymousSessionId: text("anonymous_session_id"),
     visitorFingerprintHash: text("visitor_fingerprint_hash"),
     eventType: text("event_type").notNull(),
     sourceChannel: text("source_channel").notNull().default("web"),
     countryCode: text("country_code"),
+    isBotFiltered: integer("is_bot_filtered", { mode: "boolean" }).notNull().default(false),
     metadataJson: text("metadata_json"),
     createdAt: text("created_at").notNull()
   },
   (table) => [
     index("idx_listing_events_listing_type").on(table.listingId, table.eventType, table.createdAt),
-    index("idx_listing_events_actor").on(table.actorUserId)
+    index("idx_listing_events_actor").on(table.actorUserId),
+    index("idx_listing_events_org_source").on(
+      table.organizationId,
+      table.sourceChannel,
+      table.createdAt
+    ),
+    index("idx_listing_events_seller").on(table.sellerId, table.createdAt)
   ]
 );
 

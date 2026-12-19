@@ -122,6 +122,11 @@ export const crmLeads = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     assignedUserId: text("assigned_user_id").references(() => user.id, { onDelete: "set null" }),
+    sellerId: text("seller_id"),
+    customerUserId: text("customer_user_id"),
+    source: text("source").notNull().default("direct"),
+    qualificationRule: text("qualification_rule"),
+    closedAt: text("closed_at"),
     contactId: text("contact_id")
       .notNull()
       .references(() => crmContacts.id, { onDelete: "cascade" }),
@@ -179,6 +184,8 @@ export const salesRecords = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     sellerUserId: text("seller_user_id").references(() => user.id, { onDelete: "set null" }),
+    sellerId: text("seller_id"),
+    listingId: text("listing_id"),
     periodId: text("period_id").references(() => inventoryPeriods.id, { onDelete: "set null" }),
     leadId: text("lead_id").references(() => crmLeads.id, { onDelete: "set null" }),
     vehicleId: text("vehicle_id")
