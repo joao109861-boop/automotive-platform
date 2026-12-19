@@ -30,6 +30,7 @@ from app.modules.autostudio.pipeline import (
 )
 from app.modules.autostudio.schemas import (
     ApprovalRecordRead,
+    AssetPlateUpdateRequest,
     CreditAccountRead,
     CreditLedgerEntryRead,
     DraftCreateRequest,
@@ -1079,13 +1080,150 @@ class AutoStudioRepository:
         run_with_lock_retry(_commit_upload)
         return self._load_media_asset(asset_id)
 
+    def update_asset_plate_mask(
+        self,
+        user_id: str,
+        asset_id: str,
+        payload: AssetPlateUpdateRequest,
+    ) -> MediaAssetRead:
+        asset_row = self.conn.execute(
+            """
+            SELECT id, draft_id, upload_status
+            FROM media_assets
+            WHERE id = ?
+            """,
+            (asset_id,),
+        ).fetchone()
+        if asset_row is None:
+            raise ResourceNotFoundError("Media asset not found.")
+        draft_id = str(asset_row[1])
+        self._assert_draft_access(draft_id, user_id)
+        if str(asset_row[2]) != "uploaded":
+            raise BusinessRuleError("Asset upload must be completed before adjusting plate mask.")
+
+        bbox_tuple: tuple[float, float, float, float] | None = None
+        if payload.plate_detected and payload.plate_bbox is not None:
+            if len(payload.plate_bbox) != 4:
+                raise BusinessRuleError("plateBbox must contain exactly 4 coordinates.")
+            coords = [float(v) for v in payload.plate_bbox]
+            if any(v < 0.0 or v > 1.0 for v in coords):
+                raise BusinessRuleError("plateBbox coordinates must be normalized in [0.0, 1.0].")
+            if coords[2] <= coords[0] or coords[3] <= coords[1]:
+                raise BusinessRuleError("plateBbox must have positive width and height.")
+            bbox_tuple = (coords[0], coords[1], coords[2], coords[3])
+
+        raw_ver_row = self.conn.execute(
+            """
+            SELECT storage_key
+            FROM media_versions
+            WHERE media_asset_id = ? AND version_kind = 'original_private'
+            ORDER BY created_at ASC, rowid ASC
+            LIMIT 1
+            """,
+            (asset_id,),
+        ).fetchone()
+        if raw_ver_row is None:
+            raise ResourceNotFoundError("Original private media version not found.")
+        raw_bytes = self.storage.get_bytes(str(raw_ver_row[0]))
+        if raw_bytes is None:
+            raise ResourceNotFoundError("Stored original media binary not found.")
+
+        anon_res = create_public_anonymized_original(
+            raw_bytes,
+            plate_detected=payload.plate_detected,
+            plate_bbox=bbox_tuple,
+        )
+        now = _utc_now()
+        bbox_json = (
+            json.dumps(list(bbox_tuple)) if (payload.plate_detected and bbox_tuple) else None
+        )
+        anon_key = f"private/drafts/{draft_id}/{asset_id}/public_anonymized.webp"
+        self.storage.put_bytes(
+            storage_key=anon_key,
+            storage_scope="private",
+            mime_type=anon_res.mime_type,
+            content=anon_res.output_bytes,
+        )
+
+        existing_anon = self.conn.execute(
+            """
+            SELECT id
+            FROM media_versions
+            WHERE media_asset_id = ? AND version_kind = 'public_original_anonymized'
+            ORDER BY created_at DESC, rowid DESC
+            LIMIT 1
+            """,
+            (asset_id,),
+        ).fetchone()
+
+        def _commit_plate() -> None:
+            self.conn.execute(
+                """
+                UPDATE media_assets
+                SET plate_detected = ?, plate_bbox_json = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (1 if payload.plate_detected else 0, bbox_json, now, asset_id),
+            )
+            if existing_anon is not None:
+                self.conn.execute(
+                    """
+                    UPDATE media_versions
+                    SET storage_key = ?, mime_type = ?, byte_size = ?, width_px = ?,
+                        height_px = ?, sha256_hash = ?, plate_anonymized = ?,
+                        vehicle_preservation_score = ?, approval_status = 'pending_approval',
+                        approved_by_user_id = NULL, approved_at = NULL
+                    WHERE id = ?
+                    """,
+                    (
+                        anon_key,
+                        anon_res.mime_type,
+                        anon_res.byte_size,
+                        anon_res.width_px,
+                        anon_res.height_px,
+                        anon_res.sha256_hash,
+                        1 if payload.plate_detected else 0,
+                        anon_res.vehicle_preservation_score,
+                        str(existing_anon[0]),
+                    ),
+                )
+            else:
+                self.conn.execute(
+                    """
+                    INSERT INTO media_versions (
+                        id, media_asset_id, version_kind, template_id, job_id, storage_scope,
+                        storage_key, mime_type, byte_size, width_px, height_px, sha256_hash,
+                        is_virtual_environment, plate_anonymized, vehicle_preservation_score,
+                        approval_status, approved_by_user_id, approved_at, created_at
+                    ) VALUES (?, ?, 'public_original_anonymized', NULL, NULL, 'private',
+                              ?, ?, ?, ?, ?, ?, 0, ?, ?, 'pending_approval', NULL, NULL, ?)
+                    """,
+                    (
+                        str(uuid4()),
+                        asset_id,
+                        anon_key,
+                        anon_res.mime_type,
+                        anon_res.byte_size,
+                        anon_res.width_px,
+                        anon_res.height_px,
+                        anon_res.sha256_hash,
+                        1 if payload.plate_detected else 0,
+                        anon_res.vehicle_preservation_score,
+                        now,
+                    ),
+                )
+            self.conn.commit()
+
+        run_with_lock_retry(_commit_plate)
+        return self._load_media_asset(asset_id)
+
     def _load_media_asset(self, asset_id: str) -> MediaAssetRead:
         row = self.conn.execute(
             """
             SELECT id, draft_id, vehicle_id, capture_step_code, storage_scope,
                    storage_backend, original_filename, mime_type, byte_size,
                    width_px, height_px, exif_stripped, upload_status, moderation_status,
-                   detected_vehicle_count, plate_detected, created_at
+                   detected_vehicle_count, plate_detected, plate_bbox_json, created_at
             FROM media_assets
             WHERE id = ?
             """,
@@ -1125,6 +1263,14 @@ class AutoStudioRepository:
             )
             for v in version_rows
         ]
+        parsed_bbox: list[float] | None = None
+        if row[16]:
+            try:
+                raw_bbox = json.loads(str(row[16]))
+                if isinstance(raw_bbox, list) and len(raw_bbox) == 4:
+                    parsed_bbox = [float(v) for v in raw_bbox]
+            except (ValueError, TypeError):
+                parsed_bbox = None
         return MediaAssetRead(
             id=str(row[0]),
             draftId=str(row[1]),
@@ -1142,8 +1288,9 @@ class AutoStudioRepository:
             moderationStatus=str(row[13]),
             detectedVehicleCount=int(row[14]),
             plateDetected=bool(row[15]),
+            plateBbox=parsed_bbox,
             versions=versions,
-            createdAt=str(row[16]),
+            createdAt=str(row[17]),
         )
 
     def read_version_content(self, user_id: str, version_id: str) -> tuple[bytes, str]:

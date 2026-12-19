@@ -23,6 +23,7 @@ from app.core.security import ActiveUserContext, require_active_user
 from app.modules.autostudio.repository import AutoStudioRepository
 from app.modules.autostudio.schemas import (
     ApprovalRecordRead,
+    AssetPlateUpdateRequest,
     CreditAccountRead,
     DraftCreateRequest,
     DraftDeleteRead,
@@ -266,6 +267,22 @@ async def upload_media_binary(
                 plate_detected=plate_detected,
                 plate_bbox=plate_bbox,
                 vehicles_offered_for_sale=vehicles_offered_for_sale,
+            )
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _map_error(exc) from exc
+
+
+@router.patch("/autostudio/media/assets/{asset_id}/plate", response_model=MediaAssetRead)
+def update_media_asset_plate(
+    asset_id: str,
+    payload: AssetPlateUpdateRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> MediaAssetRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return AutoStudioRepository(conn).update_asset_plate_mask(
+                user.user_id, asset_id, payload
             )
         except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
             raise _map_error(exc) from exc

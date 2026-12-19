@@ -222,8 +222,16 @@ class MediaAssetRead(BaseModel):
     moderation_status: str = Field(alias="moderationStatus")
     detected_vehicle_count: int = Field(alias="detectedVehicleCount")
     plate_detected: bool = Field(alias="plateDetected")
+    plate_bbox: list[float] | None = Field(default=None, alias="plateBbox")
     versions: list[MediaVersionRead]
     created_at: str = Field(alias="createdAt")
+
+    model_config = {"populate_by_name": True}
+
+
+class AssetPlateUpdateRequest(BaseModel):
+    plate_detected: bool = Field(alias="plateDetected")
+    plate_bbox: list[float] | None = Field(default=None, alias="plateBbox")
 
     model_config = {"populate_by_name": True}
 
