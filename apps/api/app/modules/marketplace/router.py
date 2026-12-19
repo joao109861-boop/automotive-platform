@@ -218,13 +218,13 @@ def compare_marketplace_items(
     settings: SettingsDep,
     subject: OptionalSubjectDep,
 ) -> CompareResponse:
-    if subject is None and len(payload.items) > 3:
+    if subject is None and len(payload.items) > 2:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
                 "code": "guest_compare_limit",
                 "message": (
-                    "Visitantes podem comparar até 3 veículos. Faça login para comparar mais."
+                    "Visitantes podem comparar até 2 veículos. Faça login para comparar até 6."
                 ),
             },
         )
