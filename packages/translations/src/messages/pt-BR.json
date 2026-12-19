@@ -428,7 +428,7 @@
     "whatsappBtn": "Contato WhatsApp (link rastreado)"
   },
   "cadastros": {
-    "guestCompareLimit": "Visitantes podem comparar até 3 veículos. Entre na conta para comparar mais.",
+    "guestCompareLimit": "Visitantes podem comparar até 2 veículos. Faça login para comparar até 6.",
     "guestAiBlocked": "Assistente IA de busca por texto ou voz é exclusivo para usuários cadastrados.",
     "guestListingNotice": "Entre ou cadastre-se para liberar contato via WhatsApp, simulação de financiamento e proposta formal.",
     "freeQuotaTitle": "1º anúncio ativo gratuito disponível",
