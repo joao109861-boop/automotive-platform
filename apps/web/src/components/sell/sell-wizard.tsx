@@ -19,13 +19,14 @@ import {
   Image as ImageIcon,
   Plus,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Tag,
   Trash2,
   UploadCloud,
   X
 } from "lucide-react";
-import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ProfileType, SupportedLocale } from "@automotive-platform/types";
 import type {
   AutoStudioCaptureStep,
@@ -33,8 +34,14 @@ import type {
   AutoStudioDraftDetail,
   AutoStudioDraftSummary,
   AutoStudioListingPackage,
+  AutoStudioMediaAsset,
   AutoStudioTemplate
 } from "@/components/autostudio/autostudio-workspace";
+import { PlateMaskEditor } from "@/components/autostudio/plate-mask-editor";
+import {
+  detectLicensePlateInBrowser,
+  type NormalizedBBox
+} from "@/lib/plate-detector";
 import type { CatalogConfigurationSummary } from "@/components/catalog/catalog-explorer";
 import type {
   CommercialCatalogPayload,
@@ -273,7 +280,27 @@ export function SellWizard({
     captureSteps[0]?.code ?? "front_left_34"
   );
   const [plateDetected, setPlateDetected] = useState<boolean>(true);
+  const [plateBbox, setPlateBbox] = useState<NormalizedBBox | null>(null);
+  const [plateDetecting, setPlateDetecting] = useState<boolean>(false);
+  const [plateConfidence, setPlateConfidence] = useState<number | null>(null);
+  const [plateManual, setPlateManual] = useState<boolean>(false);
+  const [selectedPreviewUrl, setSelectedPreviewUrl] = useState<string | null>(null);
+  const [adjustingAsset, setAdjustingAsset] = useState<AutoStudioMediaAsset | null>(null);
+  const [adjustPlateDetected, setAdjustPlateDetected] = useState<boolean>(true);
+  const [adjustBbox, setAdjustBbox] = useState<NormalizedBBox | null>(null);
+  const [adjustDetecting, setAdjustDetecting] = useState<boolean>(false);
+  const [adjustConfidence, setAdjustConfidence] = useState<number | null>(null);
+  const [adjustManual, setAdjustManual] = useState<boolean>(false);
+  const [mediaBust, setMediaBust] = useState<number>(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (selectedPreviewUrl) {
+        URL.revokeObjectURL(selectedPreviewUrl);
+      }
+    };
+  }, [selectedPreviewUrl]);
   const [quote, setQuote] = useState<QuotePreview | null>(null);
   const [showPresaleDrawer, setShowPresaleDrawer] = useState<boolean>(false);
 
@@ -867,8 +894,124 @@ export function SellWizard({
     }
   }
 
+  async function runAutoDetectForFile(file: File) {
+    setPlateDetecting(true);
+    setPlateConfidence(null);
+    setPlateManual(false);
+    try {
+      const res = await detectLicensePlateInBrowser(file);
+      if (res.detected && res.bbox) {
+        setPlateDetected(true);
+        setPlateBbox(res.bbox);
+        setPlateConfidence(res.confidence);
+      } else {
+        setPlateDetected(false);
+        setPlateBbox(null);
+        setPlateConfidence(0);
+      }
+    } catch {
+      setPlateDetected(true);
+      setPlateBbox([0.32, 0.56, 0.56, 0.66]);
+      setPlateConfidence(0);
+    } finally {
+      setPlateDetecting(false);
+    }
+  }
+
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    setSelectedFile(event.target.files?.[0] ?? null);
+    const file = event.target.files?.[0] ?? null;
+    if (selectedPreviewUrl) {
+      URL.revokeObjectURL(selectedPreviewUrl);
+    }
+    setSelectedFile(file);
+    setPlateBbox(null);
+    setPlateConfidence(null);
+    setPlateManual(false);
+    if (file) {
+      setSelectedPreviewUrl(URL.createObjectURL(file));
+      void runAutoDetectForFile(file);
+    } else {
+      setSelectedPreviewUrl(null);
+    }
+  }
+
+  async function runAutoDetectForAsset(asset: AutoStudioMediaAsset) {
+    const rawVer = asset.versions.find((v) => v.versionKind === "original_private");
+    if (!rawVer) return;
+    setAdjustDetecting(true);
+    setAdjustConfidence(null);
+    setAdjustManual(false);
+    try {
+      const res = await detectLicensePlateInBrowser(
+        `/api/autostudio/media/${encodeURIComponent(rawVer.id)}`
+      );
+      if (res.detected && res.bbox) {
+        setAdjustPlateDetected(true);
+        setAdjustBbox(res.bbox);
+        setAdjustConfidence(res.confidence);
+      } else {
+        setAdjustPlateDetected(false);
+        setAdjustBbox(null);
+        setAdjustConfidence(0);
+      }
+    } catch {
+      setAdjustPlateDetected(true);
+      setAdjustBbox([0.32, 0.56, 0.56, 0.66]);
+    } finally {
+      setAdjustDetecting(false);
+    }
+  }
+
+  function handleOpenAdjustPlate(asset: AutoStudioMediaAsset) {
+    setAdjustingAsset(asset);
+    setAdjustPlateDetected(asset.plateDetected);
+    setAdjustConfidence(null);
+    if (asset.plateBbox && asset.plateBbox.length === 4) {
+      setAdjustBbox([
+        asset.plateBbox[0] ?? 0.32,
+        asset.plateBbox[1] ?? 0.56,
+        asset.plateBbox[2] ?? 0.56,
+        asset.plateBbox[3] ?? 0.66
+      ]);
+      setAdjustManual(true);
+    } else {
+      setAdjustBbox(null);
+      setAdjustManual(false);
+      void runAutoDetectForAsset(asset);
+    }
+  }
+
+  async function handleSaveAdjustedPlate() {
+    if (!activeDetail || !adjustingAsset) return;
+    setBusyAction("adjust-plate");
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch(
+        `/api/autostudio/assets/${encodeURIComponent(adjustingAsset.id)}/plate`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            plateDetected: adjustPlateDetected,
+            plateBbox: adjustPlateDetected && adjustBbox ? adjustBbox : null
+          })
+        }
+      );
+      const body = (await res.json().catch(() => null)) as {
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(body?.detail?.message ?? "Falha ao atualizar tarja da placa.");
+        return;
+      }
+      setAdjustingAsset(null);
+      setMediaBust(Date.now());
+      await refreshDraftState(activeDetail.draft.id);
+      setStatusMessage("Tarja atualizada e foto anonimizada regenerada com sucesso.");
+    } finally {
+      setBusyAction(null);
+    }
   }
 
   async function handleUploadPhoto(event: FormEvent) {
@@ -883,6 +1026,9 @@ export function SellWizard({
       form.append("draftId", activeDetail.draft.id);
       form.append("captureStepCode", captureStepCode);
       form.append("plateDetected", plateDetected ? "true" : "false");
+      if (plateDetected && plateBbox) {
+        form.append("plateBboxJson", JSON.stringify(plateBbox));
+      }
       form.append("vehiclesOfferedForSale", "1");
 
       const res = await fetch("/api/autostudio/upload", {
@@ -896,7 +1042,14 @@ export function SellWizard({
         setErrorMessage(body?.detail?.message ?? "Falha ao enviar foto validada.");
         return;
       }
+      if (selectedPreviewUrl) {
+        URL.revokeObjectURL(selectedPreviewUrl);
+      }
+      setSelectedPreviewUrl(null);
       setSelectedFile(null);
+      setPlateBbox(null);
+      setPlateConfidence(null);
+      setPlateManual(false);
       await refreshDraftState(activeDetail.draft.id);
       setStatusMessage(
         "Foto validada sem EXIF no cofre privado e versão pública anonimizada gerada."
@@ -1777,12 +1930,31 @@ export function SellWizard({
                         className="block w-full max-w-full min-w-0 rounded-lg border border-[#363B42] bg-[#1C1F23] px-3 py-2 text-xs text-[#F4F5F7] file:mr-3 file:rounded file:border-0 file:bg-[#FF6B00] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#121416]"
                       />
                     </div>
-                    <Checkbox
-                      id="sell-plate-check"
-                      label={tStudio("plateToggle")}
-                      checked={plateDetected}
-                      onChange={(e) => setPlateDetected(e.target.checked)}
-                    />
+                    {selectedPreviewUrl ? (
+                      <PlateMaskEditor
+                        imageUrl={selectedPreviewUrl}
+                        plateDetected={plateDetected}
+                        bbox={plateBbox}
+                        detecting={plateDetecting}
+                        confidence={plateConfidence}
+                        manuallyAdjusted={plateManual}
+                        onChange={(next) => {
+                          setPlateDetected(next.plateDetected);
+                          setPlateBbox(next.bbox);
+                          setPlateManual(next.manual);
+                        }}
+                        onRunAutoDetect={
+                          selectedFile ? () => void runAutoDetectForFile(selectedFile) : undefined
+                        }
+                      />
+                    ) : (
+                      <Checkbox
+                        id="sell-plate-check"
+                        label={tStudio("plateToggle")}
+                        checked={plateDetected}
+                        onChange={(e) => setPlateDetected(e.target.checked)}
+                      />
+                    )}
                     <Button
                       type="submit"
                       variant="primary"
@@ -1938,7 +2110,7 @@ export function SellWizard({
                             </div>
                             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-[#121416]">
                               <Image
-                                src={`/api/autostudio/media/${encodeURIComponent(ver.id)}`}
+                                src={`/api/autostudio/media/${encodeURIComponent(ver.id)}${mediaBust ? `?t=${mediaBust}` : ""}`}
                                 alt={
                                   ver.isVirtualEnvironment
                                     ? "Showroom virtual do veículo"
@@ -1980,6 +2152,23 @@ export function SellWizard({
                               >
                                 {tStudio("rejectBtn")}
                               </Button>
+                              {!ver.isVirtualEnvironment ? (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    const parent = activeDetail?.assets.find(
+                                      (a) => a.id === ver.mediaAssetId
+                                    );
+                                    if (parent) handleOpenAdjustPlate(parent);
+                                  }}
+                                  data-testid={`sell-adjust-plate-${ver.mediaAssetId}`}
+                                >
+                                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Ajustar tarja
+                                </Button>
+                              ) : null}
                             </div>
                           </div>
                         ))}
@@ -2821,6 +3010,64 @@ export function SellWizard({
             Confirmar exclusão
           </Button>
         </div>
+      </Dialog>
+      <Dialog
+        open={Boolean(adjustingAsset)}
+        onClose={() => setAdjustingAsset(null)}
+        title="Ajustar tarja da placa"
+        description="Arraste ou redimensione a tarja sobre a foto original privada e clique em salvar para regenerar a versão pública."
+        closeLabel="Fechar"
+      >
+        {adjustingAsset ? (() => {
+          const rawVer = adjustingAsset.versions.find(
+            (v) => v.versionKind === "original_private"
+          );
+          if (!rawVer) {
+            return (
+              <p className="text-xs text-[#969DA6]">
+                Original privada não encontrada para este ativo.
+              </p>
+            );
+          }
+          return (
+            <div className="space-y-4">
+              <PlateMaskEditor
+                imageUrl={`/api/autostudio/media/${encodeURIComponent(rawVer.id)}`}
+                plateDetected={adjustPlateDetected}
+                bbox={adjustBbox}
+                detecting={adjustDetecting}
+                confidence={adjustConfidence}
+                manuallyAdjusted={adjustManual}
+                onChange={(next) => {
+                  setAdjustPlateDetected(next.plateDetected);
+                  setAdjustBbox(next.bbox);
+                  setAdjustManual(next.manual);
+                }}
+                onRunAutoDetect={() => void runAutoDetectForAsset(adjustingAsset)}
+              />
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setAdjustingAsset(null)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  loading={busyAction === "adjust-plate"}
+                  onClick={() => void handleSaveAdjustedPlate()}
+                  data-testid="sell-save-adjusted-plate-btn"
+                >
+                  Salvar e re-gerar foto
+                </Button>
+              </div>
+            </div>
+          );
+        })() : null}
       </Dialog>
     </div>
   );
