@@ -94,6 +94,7 @@ export interface AutoStudioDraftSummary {
   autoSavedAt: string;
   createdAt: string;
   updatedAt: string;
+  expiresAt?: string;
 }
 
 export interface AutoStudioMediaVersion {

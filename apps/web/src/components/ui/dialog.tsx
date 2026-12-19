@@ -10,6 +10,7 @@ export interface DialogProps {
   description?: string;
   children: ReactNode;
   closeLabel?: string;
+  maxWidthClass?: string;
 }
 
 export function Dialog({
@@ -18,7 +19,8 @@ export function Dialog({
   title,
   description,
   children,
-  closeLabel = "Fechar"
+  closeLabel = "Fechar",
+  maxWidthClass = "max-w-lg"
 }: DialogProps) {
   const titleId = useId();
   const descId = useId();
@@ -53,7 +55,7 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="w-full max-w-lg rounded-xl border border-[#363B42] bg-[#1C1F23] p-6 shadow-[0_12px_32px_-4px_rgba(0,0,0,0.65)]"
+        className={`w-full rounded-xl border border-[#363B42] bg-[#1C1F23] p-6 shadow-[0_12px_32px_-4px_rgba(0,0,0,0.65)] ${maxWidthClass}`}
       >
         <div className="flex items-start justify-between gap-4">
           <div>

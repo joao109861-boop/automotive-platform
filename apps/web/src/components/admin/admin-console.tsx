@@ -1,17 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import type { CurrencyCode } from "@automotive-platform/types";
 import {
   CheckCircle2,
   History,
+  KeyRound,
   Layers,
+  Lock,
   MapPin,
+  MessageSquare,
   ShieldCheck,
+  Users,
   XCircle
 } from "lucide-react";
+import type { AdminSecurityStatus } from "@/components/admin/admin-stepup-gate";
+import type { PendingIdentityVerificationItem } from "@/components/portal/account-hub";
+import { PasskeyManagerCard } from "@/components/portal/passkey-manager-card";
 import { formatMinorCurrency } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -116,6 +124,43 @@ export interface AdminBranchPhysicalVerificationItem {
   createdAt: string;
 }
 
+export interface AdminUserProfileItem {
+  profileType: string;
+  status: string;
+  countryCode: string;
+  createdAt: string;
+}
+
+export interface AdminUserSummaryItem {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  createdAt: string;
+  profiles: AdminUserProfileItem[];
+  activePlanCode: string | null;
+  passkeyCount: number;
+  isSuspended: boolean;
+}
+
+export interface AdminWhatsAppTemplateItem {
+  templateKey: string;
+  bodyPt: string;
+  bodyEs: string;
+  updatedAt?: string;
+}
+
+const ALL_PROFILE_TYPES = [
+  "buyer",
+  "private_seller",
+  "independent_pro",
+  "dealer",
+  "workshop",
+  "parts_supplier",
+  "insurance_broker",
+  "admin"
+] as const;
+
 const ACCESS_MODE_LABELS: Record<AdminMatrixCellItem["accessMode"], string> = {
   included: "Incluído",
   excluded: "Excluído",
@@ -130,17 +175,46 @@ const ACCESS_MODE_LABELS: Record<AdminMatrixCellItem["accessMode"], string> = {
 
 export function AdminConsole({
   initialMatrix,
-  initialPhysicalVerifications
+  initialPhysicalVerifications,
+  initialUsers = [],
+  initialIdentityVerifications = [],
+  initialWhatsAppTemplates = [],
+  initialSecurityStatus,
+  currentAdminUserId
 }: {
   initialMatrix: AdminPlanMatrixPayload;
   initialPhysicalVerifications: AdminBranchPhysicalVerificationItem[];
+  initialUsers?: AdminUserSummaryItem[];
+  initialIdentityVerifications?: PendingIdentityVerificationItem[];
+  initialWhatsAppTemplates?: AdminWhatsAppTemplateItem[];
+  initialSecurityStatus?: AdminSecurityStatus;
+  currentAdminUserId?: string;
 }) {
+  const router = useRouter();
   const tM2 = useTranslations("marco2");
-  const [tab, setTab] = useState<"matrix" | "physical">("matrix");
+  const [tab, setTab] = useState<"users" | "matrix" | "physical" | "security">("matrix");
   const [matrix, setMatrix] = useState<AdminPlanMatrixPayload>(initialMatrix);
   const [physicalQueue, setPhysicalQueue] = useState<AdminBranchPhysicalVerificationItem[]>(
     initialPhysicalVerifications
   );
+  const [usersList, setUsersList] = useState<AdminUserSummaryItem[]>(initialUsers);
+  const [identityQueue, setIdentityQueue] = useState<PendingIdentityVerificationItem[]>(
+    initialIdentityVerifications
+  );
+  const [waTemplates, setWaTemplates] = useState<AdminWhatsAppTemplateItem[]>(
+    initialWhatsAppTemplates
+  );
+  const [securityStatus, setSecurityStatus] = useState<AdminSecurityStatus | null>(
+    initialSecurityStatus ?? null
+  );
+  const [userSearch, setUserSearch] = useState("");
+  const [userProfileFilter, setUserProfileFilter] = useState("all");
+  const [selectedPlanByUser, setSelectedPlanByUser] = useState<Record<string, string>>({});
+  const [selectedProfileToAdd, setSelectedProfileToAdd] = useState<Record<string, string>>({});
+  const [newPin, setNewPin] = useState("");
+  const [confirmNewPin, setConfirmNewPin] = useState("");
+  const [waBodyPt, setWaBodyPt] = useState(initialWhatsAppTemplates[0]?.bodyPt ?? "");
+  const [waBodyEs, setWaBodyEs] = useState(initialWhatsAppTemplates[0]?.bodyEs ?? "");
 
   // Filters
   const [profileFilter, setProfileFilter] = useState("all");
@@ -183,6 +257,198 @@ export function AdminConsole({
       setEditQuota(cell.quotaLimit != null ? String(cell.quotaLimit) : "");
       setEditPublic(cell.isPublicVisible);
       setEditPolicy(cell.effectivePolicy);
+    }
+  }
+
+  async function handleRefreshUsers(query = userSearch, profileType = userProfileFilter) {
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (profileType !== "all") params.set("profileType", profileType);
+    const qs = params.toString();
+    const res = await fetch(`/api/admin/users${qs ? `?${qs}` : ""}`, { cache: "no-store" });
+    if (res.ok) {
+      setUsersList((await res.json()) as AdminUserSummaryItem[]);
+    }
+  }
+
+  async function handleUpdateUserProfile(
+    userId: string,
+    profileType: string,
+    status: "active" | "suspended" | "revoked"
+  ) {
+    setBusyKey(`prof-${userId}-${profileType}`);
+    setErrorMsg(null);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/profiles`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileType, status })
+      });
+      const data = (await res.json().catch(() => null)) as
+        | (AdminUserSummaryItem & { detail?: { message?: string } })
+        | null;
+      if (!res.ok || !data?.id) {
+        setErrorMsg(data?.detail?.message ?? "Falha ao atualizar perfil do usuário.");
+        return;
+      }
+      setUsersList((prev) => prev.map((u) => (u.id === data.id ? data : u)));
+      setFeedback(`Perfil ${profileType} atualizado para ${status}.`);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleToggleUserSuspend(userId: string, suspended: boolean) {
+    setBusyKey(`susp-${userId}`);
+    setErrorMsg(null);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/suspend`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          suspended,
+          reason: suspended ? "Suspenso via Console Admin" : "Reativado via Console Admin"
+        })
+      });
+      const data = (await res.json().catch(() => null)) as
+        | (AdminUserSummaryItem & { detail?: { message?: string } })
+        | null;
+      if (!res.ok || !data?.id) {
+        setErrorMsg(data?.detail?.message ?? "Falha ao alterar suspensão da conta.");
+        return;
+      }
+      setUsersList((prev) => prev.map((u) => (u.id === data.id ? data : u)));
+      setFeedback(suspended ? "Conta suspensa e sessões revogadas." : "Conta reativada.");
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleAssignUserPlan(userId: string) {
+    const planCode = selectedPlanByUser[userId] || matrix.plans[0]?.code;
+    if (!planCode) return;
+    setBusyKey(`plan-${userId}`);
+    setErrorMsg(null);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/plan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planCode, durationDays: 30 })
+      });
+      const data = (await res.json().catch(() => null)) as
+        | (AdminUserSummaryItem & { detail?: { message?: string } })
+        | null;
+      if (!res.ok || !data?.id) {
+        setErrorMsg(data?.detail?.message ?? "Falha ao atribuir plano.");
+        return;
+      }
+      setUsersList((prev) => prev.map((u) => (u.id === data.id ? data : u)));
+      setFeedback(`Plano ${planCode} atribuído com sucesso (30 dias).`);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleReviewIdentity(verificationId: string, decision: "approved" | "rejected") {
+    setBusyKey(`idver-${verificationId}-${decision}`);
+    setErrorMsg(null);
+    setFeedback(null);
+    try {
+      const res = await fetch(
+        `/api/admin/verifications/${encodeURIComponent(verificationId)}/review`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            decision,
+            reason:
+              decision === "approved"
+                ? "Identidade validada pelo Console Admin"
+                : "Documento divergente ou ilegível"
+          })
+        }
+      );
+      if (!res.ok) {
+        setErrorMsg("Falha ao revisar verificação de identidade.");
+        return;
+      }
+      setIdentityQueue((prev) => prev.filter((item) => item.id !== verificationId));
+      setFeedback(`Verificação de identidade ${decision === "approved" ? "aprovada" : "rejeitada"}.`);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleSaveWhatsAppTemplate(event: FormEvent) {
+    event.preventDefault();
+    setBusyKey("wa-template");
+    setErrorMsg(null);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/whatsapp-templates", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bodyPt: waBodyPt, bodyEs: waBodyEs })
+      });
+      if (!res.ok) {
+        setErrorMsg("Falha ao salvar template WhatsApp.");
+        return;
+      }
+      const nextRes = await fetch("/api/admin/whatsapp-templates", { cache: "no-store" });
+      if (nextRes.ok) {
+        setWaTemplates((await nextRes.json()) as AdminWhatsAppTemplateItem[]);
+      }
+      setFeedback("Template WhatsApp atualizado com sucesso.");
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleChangeAdminPin(event: FormEvent) {
+    event.preventDefault();
+    setErrorMsg(null);
+    setFeedback(null);
+    if (!/^\d{4}$/.test(newPin)) {
+      setErrorMsg("O novo PIN deve conter exatamente 4 dígitos.");
+      return;
+    }
+    if (newPin !== confirmNewPin) {
+      setErrorMsg("A confirmação do novo PIN não coincide.");
+      return;
+    }
+    setBusyKey("change-pin");
+    try {
+      const res = await fetch("/api/admin/security/pin/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: newPin })
+      });
+      const body = (await res.json().catch(() => null)) as
+        | (AdminSecurityStatus & { detail?: { message?: string } })
+        | null;
+      if (!res.ok) {
+        setErrorMsg(body?.detail?.message ?? "Não foi possível atualizar o PIN.");
+        return;
+      }
+      if (body) setSecurityStatus(body);
+      setNewPin("");
+      setConfirmNewPin("");
+      setFeedback("PIN Admin de 4 dígitos atualizado com hash PBKDF2.");
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleLockAdminSession() {
+    setBusyKey("lock-admin");
+    try {
+      await fetch("/api/admin/security/lock", { method: "POST" });
+      router.refresh();
+    } finally {
+      setBusyKey(null);
     }
   }
 
@@ -312,27 +578,62 @@ export function AdminConsole({
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={tab === "matrix" ? "primary" : "secondary"}
-            onClick={() => setTab("matrix")}
-            iconLeft={<Layers className="h-3.5 w-3.5" aria-hidden="true" />}
-            data-testid="admin-tab-matrix"
-          >
-            Matriz Editável de Planos × Funcionalidades
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={tab === "physical" ? "primary" : "secondary"}
-            onClick={() => setTab("physical")}
-            iconLeft={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
-            data-testid="admin-tab-physical"
-          >
-            Verificação Física por Filial ({physicalQueue.length})
-          </Button>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={tab === "users" ? "primary" : "secondary"}
+              onClick={() => setTab("users")}
+              iconLeft={<Users className="h-3.5 w-3.5" aria-hidden="true" />}
+              data-testid="admin-tab-users"
+            >
+              Usuários & Níveis ({usersList.length})
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={tab === "matrix" ? "primary" : "secondary"}
+              onClick={() => setTab("matrix")}
+              iconLeft={<Layers className="h-3.5 w-3.5" aria-hidden="true" />}
+              data-testid="admin-tab-matrix"
+            >
+              Matriz Editável de Planos × Funcionalidades
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={tab === "physical" ? "primary" : "secondary"}
+              onClick={() => setTab("physical")}
+              iconLeft={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
+              data-testid="admin-tab-physical"
+            >
+              Verificações ({physicalQueue.length + identityQueue.length})
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={tab === "security" ? "primary" : "secondary"}
+              onClick={() => setTab("security")}
+              iconLeft={<KeyRound className="h-3.5 w-3.5" aria-hidden="true" />}
+              data-testid="admin-tab-security"
+            >
+              Templates & Segurança Admin
+            </Button>
+          </div>
+          {securityStatus?.isElevated ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              loading={busyKey === "lock-admin"}
+              onClick={() => void handleLockAdminSession()}
+              iconLeft={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+              data-testid="admin-lock-session-btn"
+            >
+              Bloquear Sessão Admin
+            </Button>
+          ) : null}
         </div>
       </section>
 
@@ -353,6 +654,284 @@ export function AdminConsole({
           className="rounded-lg border border-emerald-500/40 bg-emerald-950/20 px-4 py-3 text-xs text-emerald-300"
         >
           {feedback}
+        </div>
+      ) : null}
+
+      {tab === "users" ? (
+        <div className="space-y-4" data-testid="admin-users-panel">
+          <Card>
+            <CardHeader>
+              <CardTitle>Gestão de Usuários, Níveis e Planos</CardTitle>
+              <CardDescription>
+                Busque contas, ative/revogue perfis, atribua planos manualmente ou suspenda contas
+                com trilha de auditoria.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="min-w-[220px] flex-1">
+                  <Input
+                    label="Buscar por nome ou e-mail"
+                    placeholder="Ex.: joao@..."
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    data-testid="admin-users-search-input"
+                  />
+                </div>
+                <div className="w-52">
+                  <Select
+                    label="Filtrar por perfil"
+                    value={userProfileFilter}
+                    onChange={(e) => {
+                      setUserProfileFilter(e.target.value);
+                      void handleRefreshUsers(userSearch, e.target.value);
+                    }}
+                    options={[
+                      { value: "all", label: "Todos os perfis" },
+                      ...ALL_PROFILE_TYPES.map((pt) => ({ value: pt, label: pt }))
+                    ]}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void handleRefreshUsers()}
+                  data-testid="admin-users-search-btn"
+                >
+                  Filtrar
+                </Button>
+              </div>
+
+              {usersList.length === 0 ? (
+                <p className="text-xs text-[#969DA6]">Nenhum usuário encontrado.</p>
+              ) : (
+                <div className="space-y-3">
+                  {usersList.map((u) => {
+                    const isSelf = currentAdminUserId === u.id;
+                    return (
+                      <div
+                        key={u.id}
+                        data-testid={`admin-user-row-${u.id}`}
+                        className="space-y-3 rounded-lg border border-[#363B42] bg-[#1C1F23] p-4 text-xs"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-semibold text-[#F4F5F7]">
+                              {u.name} {isSelf ? "(Você)" : ""}
+                            </p>
+                            <p className="text-[#969DA6]">
+                              {u.email} · Passkeys: {u.passkeyCount} · Plano ativo:{" "}
+                              <strong className="text-[#FF9140]">
+                                {u.activePlanCode ?? "Nenhum"}
+                              </strong>
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {u.isSuspended ? (
+                              <Badge variant="error">Suspenso</Badge>
+                            ) : (
+                              <Badge variant="ok">Ativo</Badge>
+                            )}
+                            {!isSelf ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={u.isSuspended ? "secondary" : "outline"}
+                                loading={busyKey === `susp-${u.id}`}
+                                onClick={() => void handleToggleUserSuspend(u.id, !u.isSuspended)}
+                              >
+                                {u.isSuspended ? "Reativar conta" : "Suspender conta"}
+                              </Button>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {u.profiles.map((p) => (
+                            <span
+                              key={`${u.id}-${p.profileType}`}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#363B42] bg-[#282C31] px-2.5 py-0.5 text-[11px]"
+                            >
+                              <span className="font-semibold text-[#F4F5F7]">{p.profileType}</span>
+                              <span className="text-[#969DA6]">({p.status})</span>
+                              {!(isSelf && p.profileType === "admin") ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleUpdateUserProfile(
+                                      u.id,
+                                      p.profileType,
+                                      p.status === "active" ? "revoked" : "active"
+                                    )
+                                  }
+                                  className="text-[#FF9140] hover:underline"
+                                >
+                                  {p.status === "active" ? "revogar" : "ativar"}
+                                </button>
+                              ) : null}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 border-t border-[#363B42] pt-3 sm:grid-cols-2">
+                          <div className="flex items-end gap-2">
+                            <div className="flex-1">
+                              <Select
+                                label="Adicionar / ativar perfil"
+                                value={selectedProfileToAdd[u.id] ?? "private_seller"}
+                                onChange={(e) =>
+                                  setSelectedProfileToAdd((prev) => ({
+                                    ...prev,
+                                    [u.id]: e.target.value
+                                  }))
+                                }
+                                options={ALL_PROFILE_TYPES.map((pt) => ({ value: pt, label: pt }))}
+                              />
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              loading={
+                                busyKey ===
+                                `prof-${u.id}-${selectedProfileToAdd[u.id] ?? "private_seller"}`
+                              }
+                              onClick={() =>
+                                void handleUpdateUserProfile(
+                                  u.id,
+                                  selectedProfileToAdd[u.id] ?? "private_seller",
+                                  "active"
+                                )
+                              }
+                            >
+                              Ativar
+                            </Button>
+                          </div>
+
+                          <div className="flex items-end gap-2">
+                            <div className="flex-1">
+                              <Select
+                                label="Atribuir plano (30 dias)"
+                                value={
+                                  selectedPlanByUser[u.id] ??
+                                  u.activePlanCode ??
+                                  matrix.plans[0]?.code ??
+                                  ""
+                                }
+                                onChange={(e) =>
+                                  setSelectedPlanByUser((prev) => ({
+                                    ...prev,
+                                    [u.id]: e.target.value
+                                  }))
+                                }
+                                options={matrix.plans.map((pl) => ({
+                                  value: pl.code,
+                                  label: `${pl.name} (${formatMinorCurrency(pl.amountMinor, pl.currencyCode, "pt-BR")})`
+                                }))}
+                              />
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="primary"
+                              loading={busyKey === `plan-${u.id}`}
+                              onClick={() => void handleAssignUserPlan(u.id)}
+                            >
+                              Aplicar
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
+
+      {tab === "security" ? (
+        <div className="space-y-6" data-testid="admin-security-panel">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                PIN Admin de 4 Dígitos
+              </CardTitle>
+              <CardDescription>
+                {securityStatus?.elevatedUntil
+                  ? `Sessão admin elevada via ${securityStatus.lastMethod ?? "2FA"} até ${new Date(securityStatus.elevatedUntil).toLocaleTimeString("pt-BR")}.`
+                  : "Altere ou redefina seu PIN numérico de 4 dígitos (hash PBKDF2-SHA256)."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={handleChangeAdminPin}
+                className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end"
+              >
+                <Input
+                  label="Novo PIN (4 dígitos)"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  pattern="\d{4}"
+                  required
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                />
+                <Input
+                  label="Confirmar novo PIN"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  pattern="\d{4}"
+                  required
+                  value={confirmNewPin}
+                  onChange={(e) => setConfirmNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                />
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={busyKey === "change-pin"}
+                  data-testid="admin-change-pin-btn"
+                >
+                  Atualizar PIN Admin
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <PasskeyManagerCard />
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                Templates WhatsApp ({waTemplates.length})
+              </CardTitle>
+              <CardDescription>
+                Texto padrão de contato utilizado no compartilhamento de anúncios (PT-BR e ES-PY).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSaveWhatsAppTemplate} className="space-y-3">
+                <Input
+                  label="Mensagem padrão (pt-BR)"
+                  value={waBodyPt}
+                  onChange={(e) => setWaBodyPt(e.target.value)}
+                />
+                <Input
+                  label="Mensaje estándar (es-PY)"
+                  value={waBodyEs}
+                  onChange={(e) => setWaBodyEs(e.target.value)}
+                />
+                <Button type="submit" variant="secondary" loading={busyKey === "wa-template"}>
+                  Salvar templates WhatsApp
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       ) : null}
 
@@ -574,8 +1153,56 @@ export function AdminConsole({
             </CardContent>
           </Card>
         </div>
-      ) : (
-        <div className="space-y-4" data-testid="admin-physical-queue">
+      ) : null}
+      {tab === "physical" ? (
+        <div className="space-y-6" data-testid="admin-physical-queue">
+          {identityQueue.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Verificações de Identidade Pendentes ({identityQueue.length})</CardTitle>
+                <CardDescription>
+                  Aprove ou rejeite solicitações de selo de identidade pessoal.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                {identityQueue.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#F4F5F7]">{item.userName}</p>
+                      <p className="text-[#969DA6]">
+                        {item.userEmail} · {item.targetValue ?? "Sem documento"}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="primary"
+                        loading={busyKey === `idver-${item.id}-approved`}
+                        onClick={() => void handleReviewIdentity(item.id, "approved")}
+                      >
+                        Aprovar
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        loading={busyKey === `idver-${item.id}-rejected`}
+                        onClick={() => void handleReviewIdentity(item.id, "rejected")}
+                      >
+                        Rejeitar
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          ) : null}
+
+          <div className="space-y-4">
           {physicalQueue.length === 0 ? (
             <Card>
               <CardContent className="p-6 text-xs text-[#969DA6]">
@@ -690,8 +1317,9 @@ export function AdminConsole({
               </Card>
             ))
           )}
+          </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

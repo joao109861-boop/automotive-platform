@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ScanFace } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { createPlatformAuthClient } from "@automotive-platform/authentication/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +19,7 @@ export function LoginForm({ nextPath = "/app" }: { nextPath?: string }) {
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -39,6 +42,29 @@ export function LoginForm({ nextPath = "/app" }: { nextPath?: string }) {
       setErrorMsg(tAuth("genericError"));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handlePasskeySignIn() {
+    setErrorMsg(null);
+    if (typeof window === "undefined" || !("PublicKeyCredential" in window)) {
+      setErrorMsg(tAuth("passkeyUnsupported"));
+      return;
+    }
+    setPasskeyLoading(true);
+    try {
+      const authClient = createPlatformAuthClient();
+      const result = await authClient.signIn.passkey();
+      if (result?.error) {
+        setErrorMsg(result.error.message || tAuth("passkeyError"));
+        return;
+      }
+      router.push(nextPath);
+      router.refresh();
+    } catch {
+      setErrorMsg(tAuth("passkeyError"));
+    } finally {
+      setPasskeyLoading(false);
     }
   }
 
@@ -88,9 +114,31 @@ export function LoginForm({ nextPath = "/app" }: { nextPath?: string }) {
               variant="primary"
               className="w-full"
               loading={loading}
+              disabled={passkeyLoading}
               data-testid="login-submit-btn"
             >
               {tAuth("submitLogin")}
+            </Button>
+
+            <div className="relative flex items-center py-1" aria-hidden="true">
+              <div className="flex-1 border-t border-[#363B42]" />
+              <span className="px-3 text-[11px] uppercase tracking-wider text-[#969DA6]">
+                {tAuth("orDivider")}
+              </span>
+              <div className="flex-1 border-t border-[#363B42]" />
+            </div>
+
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              iconLeft={<ScanFace className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />}
+              loading={passkeyLoading}
+              disabled={loading}
+              onClick={() => void handlePasskeySignIn()}
+              data-testid="login-passkey-btn"
+            >
+              {tAuth("passkeyLoginBtn")}
             </Button>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-[#969DA6]">

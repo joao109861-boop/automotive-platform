@@ -10,8 +10,10 @@ import {
   CarFront,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Coins,
   CreditCard,
+  Eye,
   FileCheck2,
   Handshake,
   Image as ImageIcon,
@@ -48,6 +50,7 @@ export interface MyListingsPayload {
   freePrivateQuotaRemaining: number;
 }
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import { ListingPreviewModal } from "@/components/sell/listing-preview-modal";
 import { ExteriorColorSelector } from "@/components/vehicles/exterior-color-selector";
 import {
   formatMinorCurrency,
@@ -117,6 +120,40 @@ function resolveEffectiveSellerProfile(profiles: IdentityMePayload["profiles"]):
   return null;
 }
 
+interface WizardPersistedState {
+  lastStep?: WizardStep;
+  publishCountry?: "BR" | "PY";
+  publishCity?: string;
+  publishRegion?: string;
+  publishDescription?: string;
+  publishAcceptsExchange?: boolean;
+  publishPackageCode?: string;
+  publishOrderId?: string;
+  publishBranchId?: string;
+  publishSellerId?: string;
+  publishBackupSellerId?: string;
+  publishStockCode?: string;
+  publishMajorPrice?: string;
+  publishCurrency?: "BRL" | "PYG" | "USD";
+}
+
+function parseWizardState(rawNotes: string | null | undefined): WizardPersistedState | null {
+  if (!rawNotes) return null;
+  try {
+    const parsed = JSON.parse(rawNotes) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const obj = parsed as Record<string, unknown>;
+    if (obj._kind !== "sell_wizard_v1") return null;
+    return obj as WizardPersistedState;
+  } catch {
+    return null;
+  }
+}
+
+function serializeWizardState(state: WizardPersistedState): string {
+  return JSON.stringify({ _kind: "sell_wizard_v1", ...state });
+}
+
 export function SellWizard({
   initialIdentity,
   initialVehicles,
@@ -168,8 +205,16 @@ export function SellWizard({
     useState<CommercialSummaryPayload>(initialCommercialSummary);
   const [myListings, setMyListings] = useState<MyListingsPayload>(initialMyListings);
 
+  const initialSavedState = parseWizardState(initialDetail?.draft.notes);
+
   const [currentStep, setCurrentStep] = useState<WizardStep>(() => {
     if (!initialDetail) return 1;
+    if (
+      initialSavedState?.lastStep &&
+      [1, 2, 3, 4].includes(initialSavedState.lastStep)
+    ) {
+      return initialSavedState.lastStep;
+    }
     if (initialDetail.draft.status === "ready") return 3;
     return 2;
   });
@@ -250,37 +295,51 @@ export function SellWizard({
 
   // Passo 4 — Revisão, Publicação e Mesa de Negócios
   const [publishMajorPrice, setPublishMajorPrice] = useState<string>(() =>
+    initialSavedState?.publishMajorPrice ??
     formatMinorToMajorInput(
       initialDetail?.draft.askingPriceMinor ?? 14800000,
       (initialDetail?.draft.currencyCode as "BRL" | "PYG" | "USD") ?? "BRL"
     )
   );
   const [publishCurrency, setPublishCurrency] = useState<"BRL" | "PYG" | "USD">(
-    (initialDetail?.draft.currencyCode as "BRL" | "PYG" | "USD") ?? "BRL"
+    initialSavedState?.publishCurrency ??
+      ((initialDetail?.draft.currencyCode as "BRL" | "PYG" | "USD") ?? "BRL")
   );
-  const [publishCountry, setPublishCountry] = useState<"BR" | "PY">(defaultCountry);
+  const [publishCountry, setPublishCountry] = useState<"BR" | "PY">(
+    initialSavedState?.publishCountry ?? defaultCountry
+  );
   const [publishCity, setPublishCity] = useState<string>(
-    defaultCountry === "PY" ? "Asunción" : "São Paulo"
+    initialSavedState?.publishCity ?? (defaultCountry === "PY" ? "Asunción" : "São Paulo")
   );
   const [publishRegion, setPublishRegion] = useState<string>(
-    defaultCountry === "PY" ? "Villa Morra" : "Zona Sul"
+    initialSavedState?.publishRegion ?? (defaultCountry === "PY" ? "Villa Morra" : "Zona Sul")
   );
   const [publishDescription, setPublishDescription] = useState<string>(
-    "Veículo preparado no AutoStudio com fotos públicas anonimizadas e histórico transparente."
+    initialSavedState?.publishDescription ??
+      "Veículo preparado no AutoStudio com fotos públicas anonimizadas e histórico transparente."
   );
-  const [publishAcceptsExchange, setPublishAcceptsExchange] = useState<boolean>(true);
+  const [publishAcceptsExchange, setPublishAcceptsExchange] = useState<boolean>(
+    initialSavedState?.publishAcceptsExchange ?? true
+  );
   const [publishBranchId, setPublishBranchId] = useState<string>(
-    initialStoreBranches[0]?.id ?? ""
+    initialSavedState?.publishBranchId ?? (initialStoreBranches[0]?.id ?? "")
   );
   const [publishSellerId, setPublishSellerId] = useState<string>(
-    initialStoreSellers.find((s) => s.status === "active")?.id ?? ""
+    initialSavedState?.publishSellerId ??
+      (initialStoreSellers.find((s) => s.status === "active")?.id ?? "")
   );
-  const [publishBackupSellerId, setPublishBackupSellerId] = useState<string>("");
-  const [publishStockCode, setPublishStockCode] = useState<string>("");
+  const [publishBackupSellerId, setPublishBackupSellerId] = useState<string>(
+    initialSavedState?.publishBackupSellerId ?? ""
+  );
+  const [publishStockCode, setPublishStockCode] = useState<string>(
+    initialSavedState?.publishStockCode ?? ""
+  );
   const [activeShareListingId, setActiveShareListingId] = useState<string | null>(null);
   const [publishedListingId, setPublishedListingId] = useState<string | null>(null);
   const [step4IdType, setStep4IdType] = useState<string>("vin_iso17");
   const [step4IdValue, setStep4IdValue] = useState<string>("");
+  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+  const [autoSaveNote, setAutoSaveNote] = useState<string | null>(null);
 
   // Mesa de Negócios pós-publicação
   const [offersEnabled, setOffersEnabled] = useState<boolean>(true);
@@ -643,13 +702,93 @@ export function SellWizard({
     }
   }
 
+  async function persistDraftProgress(nextStep: WizardStep) {
+    if (!activeDetail || activeDetail.draft.status === "published") return;
+    try {
+      const notesJson = serializeWizardState({
+        lastStep: nextStep,
+        publishCountry,
+        publishCity,
+        publishRegion,
+        publishDescription,
+        publishAcceptsExchange,
+        publishPackageCode,
+        publishOrderId,
+        publishBranchId,
+        publishSellerId,
+        publishBackupSellerId,
+        publishStockCode,
+        publishMajorPrice,
+        publishCurrency
+      });
+      const res = await fetch(
+        `/api/autostudio/drafts/${encodeURIComponent(activeDetail.draft.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: draftTitle.trim() || activeDetail.draft.title,
+            askingPriceMinor: parsedDraftMinor,
+            currencyCode: draftCurrency,
+            selectedTemplateId,
+            notes: notesJson
+          })
+        }
+      );
+      if (res.ok) {
+        setAutoSaveNote("Rascunho salvo automaticamente");
+      }
+    } catch {
+      // Falha silenciosa de auto-save não bloqueia a navegação entre etapas
+    }
+  }
+
+  function goToStep(nextStep: WizardStep) {
+    setCurrentStep(nextStep);
+    void persistDraftProgress(nextStep);
+  }
+
   async function handleSelectExistingDraft(draftId: string) {
     setBusyAction("select-draft");
     setQuote(null);
     setPublishedListingId(null);
     setErrorMessage(null);
     try {
+      const detailRes = await fetch(
+        `/api/autostudio/drafts/${encodeURIComponent(draftId)}`,
+        { cache: "no-store" }
+      );
       await refreshDraftState(draftId);
+      if (detailRes.ok) {
+        const detail = (await detailRes.json()) as AutoStudioDraftDetail;
+        const saved = parseWizardState(detail.draft.notes);
+        if (saved) {
+          if (saved.publishCountry) setPublishCountry(saved.publishCountry);
+          if (saved.publishCity !== undefined) setPublishCity(saved.publishCity);
+          if (saved.publishRegion !== undefined) setPublishRegion(saved.publishRegion);
+          if (saved.publishDescription !== undefined) {
+            setPublishDescription(saved.publishDescription);
+          }
+          if (saved.publishAcceptsExchange !== undefined) {
+            setPublishAcceptsExchange(saved.publishAcceptsExchange);
+          }
+          if (saved.publishPackageCode) setPublishPackageCode(saved.publishPackageCode);
+          if (saved.publishOrderId !== undefined) setPublishOrderId(saved.publishOrderId);
+          if (saved.publishBranchId !== undefined) setPublishBranchId(saved.publishBranchId);
+          if (saved.publishSellerId !== undefined) setPublishSellerId(saved.publishSellerId);
+          if (saved.publishBackupSellerId !== undefined) {
+            setPublishBackupSellerId(saved.publishBackupSellerId);
+          }
+          if (saved.publishStockCode !== undefined) setPublishStockCode(saved.publishStockCode);
+          if (saved.publishMajorPrice !== undefined) {
+            setPublishMajorPrice(saved.publishMajorPrice);
+          }
+          if (saved.publishCurrency) setPublishCurrency(saved.publishCurrency);
+          if (saved.lastStep && [1, 2, 3, 4].includes(saved.lastStep)) {
+            setCurrentStep(saved.lastStep);
+          }
+        }
+      }
       const selected = drafts.find((d) => d.id === draftId);
       if (selected?.vehicleId) {
         setSelectedVehicleId(selected.vehicleId);
@@ -1099,7 +1238,7 @@ export function SellWizard({
               <button
                 key={item.step}
                 type="button"
-                onClick={() => setCurrentStep(item.step)}
+                onClick={() => goToStep(item.step)}
                 data-testid={`sell-step-${item.step}`}
                 aria-current={isCurrent ? "step" : undefined}
                 className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] ${
@@ -1478,7 +1617,7 @@ export function SellWizard({
                     type="button"
                     variant="secondary"
                     className="w-full"
-                    onClick={() => setCurrentStep(2)}
+                    onClick={() => goToStep(2)}
                     data-testid="sell-continue-step-2"
                   >
                     Continuar com rascunho selecionado ({activeDetail.draft.title}) →
@@ -1499,7 +1638,7 @@ export function SellWizard({
                 <span className="text-[#969DA6]">
                   Selecione ou crie um rascunho no Passo 1 para iniciar o envio de fotos.
                 </span>
-                <Button type="button" variant="primary" size="sm" onClick={() => setCurrentStep(1)}>
+                <Button type="button" variant="primary" size="sm" onClick={() => goToStep(1)}>
                   Voltar ao Passo 1
                 </Button>
               </CardContent>
@@ -1842,7 +1981,7 @@ export function SellWizard({
                     ) : null}
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#363B42] pt-3">
-                      <Button type="button" variant="outline" onClick={() => setCurrentStep(1)}>
+                      <Button type="button" variant="outline" onClick={() => goToStep(1)}>
                         ← Voltar ao Passo 1
                       </Button>
                       <Button
@@ -1852,7 +1991,7 @@ export function SellWizard({
                           activeDetail.draft.status !== "ready" &&
                           activeDetail.draft.status !== "published"
                         }
-                        onClick={() => setCurrentStep(3)}
+                        onClick={() => goToStep(3)}
                         data-testid="sell-goto-step-3"
                       >
                         Avançar para Pacote / Assinatura →
@@ -2136,13 +2275,13 @@ export function SellWizard({
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#363B42] pt-3">
-                <Button type="button" variant="outline" onClick={() => setCurrentStep(2)}>
+                <Button type="button" variant="outline" onClick={() => goToStep(2)}>
                   ← Voltar para Fotos
                 </Button>
                 <Button
                   type="button"
                   variant="primary"
-                  onClick={() => setCurrentStep(4)}
+                  onClick={() => goToStep(4)}
                   data-testid="sell-goto-step-4"
                 >
                   Avançar para Revisão e Publicação →
@@ -2267,7 +2406,7 @@ export function SellWizard({
                       type="button"
                       size="sm"
                       variant="secondary"
-                      onClick={() => setCurrentStep(2)}
+                      onClick={() => goToStep(2)}
                     >
                       Ir para Passo 2 (Aprovar fotos)
                     </Button>
@@ -2479,6 +2618,29 @@ export function SellWizard({
                       onChange={(e) => setPublishAcceptsExchange(e.target.checked)}
                     />
 
+                    <div
+                      data-testid="sell-draft-expiry-notice"
+                      className="flex flex-wrap items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-950/20 px-3 py-2.5 text-xs text-amber-200"
+                    >
+                      <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <div className="space-y-0.5">
+                        <p>
+                          <strong>Atenção:</strong> rascunhos não publicados são eliminados
+                          automaticamente após <strong>48 horas (2 dias)</strong> da criação,
+                          incluindo fotos e dados do veículo sem outro anúncio.
+                        </p>
+                        {activeDetail.draft.expiresAt ? (
+                          <p className="text-[11px] text-amber-100/80">
+                            Prazo deste rascunho:{" "}
+                            {new Date(activeDetail.draft.expiresAt).toLocaleString(
+                              isEs ? "es-PY" : "pt-BR"
+                            )}
+                            {autoSaveNote ? ` · ${autoSaveNote}` : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+
                     <div className="space-y-2 border-t border-[#363B42] pt-3">
                       {isActiveVehicleMissingIdentifier ? (
                         <p className="text-xs text-amber-200">
@@ -2487,21 +2649,51 @@ export function SellWizard({
                         </p>
                       ) : null}
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <Button type="button" variant="outline" onClick={() => setCurrentStep(3)}>
+                        <Button type="button" variant="outline" onClick={() => goToStep(3)}>
                           ← Voltar ao Pacote / Assinatura
                         </Button>
-                        <Button
-                          type="submit"
-                          variant="primary"
-                          disabled={isActiveVehicleMissingIdentifier}
-                          loading={busyAction === "publish"}
-                          data-testid="sell-publish-btn"
-                        >
-                          Publicar anúncio no Marketplace
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            iconLeft={<Eye className="h-4 w-4" aria-hidden="true" />}
+                            onClick={() => setPreviewOpen(true)}
+                            data-testid="sell-preview-btn"
+                          >
+                            Pré-visualizar anúncio
+                          </Button>
+                          <Button
+                            type="submit"
+                            variant="primary"
+                            disabled={isActiveVehicleMissingIdentifier}
+                            loading={busyAction === "publish"}
+                            data-testid="sell-publish-btn"
+                          >
+                            Publicar anúncio no Marketplace
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   </form>
+                  <ListingPreviewModal
+                    open={previewOpen}
+                    onClose={() => setPreviewOpen(false)}
+                    locale={locale}
+                    title={draftTitle.trim() || activeDetail.draft.title}
+                    amountMinor={parsedPublishMinor}
+                    currencyCode={publishCurrency}
+                    countryCode={publishCountry}
+                    city={publishCity}
+                    regionLabel={publishRegion}
+                    description={publishDescription}
+                    acceptsExchange={publishAcceptsExchange}
+                    sellerType={effectiveSeller}
+                    vehicle={activeDraftVehicle}
+                    approvedMediaVersions={publicVersions.filter(
+                      (v) => v.approvalStatus === "approved"
+                    )}
+                    expiresAt={activeDetail.draft.expiresAt}
+                  />
                   </div>
                 )}
               </CardContent>
