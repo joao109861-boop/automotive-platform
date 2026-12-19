@@ -14,6 +14,11 @@ import type {
 } from "@/components/commercial/commercial-hub";
 import type { IdentityMePayload } from "@/components/portal/account-hub";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import type {
+  OrgSellersOverview,
+  StoreBranchSettingsItem,
+  StoreSellerItem
+} from "@/components/qr-sellers/types";
 import { SellWizard, type MyListingsPayload } from "@/components/sell/sell-wizard";
 import {
   callFastApiAuthenticated,
@@ -125,6 +130,20 @@ export default async function SellPage() {
     notifications: []
   };
 
+  const primaryOrgId = identityRes.data.organizations[0]?.id ?? null;
+  let initialStoreSellers: StoreSellerItem[] = [];
+  let initialStoreBranches: StoreBranchSettingsItem[] = [];
+  if (primaryOrgId) {
+    const sellersRes = await callFastApiAuthenticated<OrgSellersOverview>(
+      `/api/v1/organizations/${encodeURIComponent(primaryOrgId)}/sellers`,
+      { method: "GET", token: session.token }
+    );
+    if (sellersRes.data) {
+      initialStoreSellers = sellersRes.data.sellers;
+      initialStoreBranches = sellersRes.data.settings.branches;
+    }
+  }
+
   return (
     <SellWizard
       initialIdentity={identityRes.data}
@@ -145,6 +164,8 @@ export default async function SellPage() {
           freePrivateQuotaRemaining: 1
         }
       }
+      initialStoreSellers={initialStoreSellers}
+      initialStoreBranches={initialStoreBranches}
     />
   );
 }
