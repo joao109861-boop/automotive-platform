@@ -8,11 +8,13 @@ import {
   Car,
   Cog,
   Filter,
+  KeyRound,
   Mic,
   Repeat,
   Search,
   ShieldCheck,
   Tag,
+  Truck,
   Wrench
 } from "lucide-react";
 import type { SupportedLocale } from "@automotive-platform/types";
@@ -28,7 +30,15 @@ import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/states";
 import { VehicleCard } from "@/components/ui/vehicle-card";
 
-type ShortcutKey = "buy" | "sell" | "exchange" | "insurance" | "parts" | "maintenance";
+type ShortcutKey =
+  | "buy"
+  | "sell"
+  | "exchange"
+  | "insurance"
+  | "parts"
+  | "maintenance"
+  | "rental"
+  | "towing";
 
 export function HomeShowcase() {
   const tHome = useTranslations("home");
@@ -90,7 +100,9 @@ export function HomeShowcase() {
     { key: "exchange", icon: Repeat },
     { key: "insurance", icon: ShieldCheck },
     { key: "parts", icon: Cog },
-    { key: "maintenance", icon: Wrench }
+    { key: "maintenance", icon: Wrench },
+    { key: "rental", icon: KeyRound },
+    { key: "towing", icon: Truck }
   ];
 
   const filterPanelContent = (
@@ -229,7 +241,7 @@ export function HomeShowcase() {
             ) : null}
 
             {/* Atalhos principais */}
-            <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
               {shortcutItems.map(({ key, icon: Icon }) => {
                 const isActive = activeShortcut === key;
                 return (
