@@ -1,12 +1,14 @@
 """Rotas REST /api/v1 de identidade, perfis exclusivos, organizações e RBAC."""
 
-from typing import Annotated
+from typing import Annotated, Literal
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_connection
 from app.core.security import ActiveUserContext, require_active_user
+from app.modules.autostudio.storage import MediaStorage
 from app.modules.identity.repository import (
     BusinessRuleError,
     IdentityRepository,
@@ -24,6 +26,7 @@ from app.modules.identity.schemas import (
     AreaSummaryResponse,
     BranchCreateRequest,
     BranchRead,
+    BranchUpdateRequest,
     ConsentCreateRequest,
     ConsentRead,
     IdentityMeResponse,
@@ -37,6 +40,7 @@ from app.modules.identity.schemas import (
     ProfileRead,
     ProfileType,
     UserSummaryRead,
+    VirtualStoreUpdateRequest,
 )
 
 router = APIRouter(tags=["identity"])
@@ -179,6 +183,22 @@ def create_branch(
             raise _handle_domain_error(exc) from exc
 
 
+@router.patch("/organizations/{org_id}/branches/{branch_id}", response_model=BranchRead)
+def update_branch(
+    org_id: str,
+    branch_id: str,
+    payload: BranchUpdateRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> BranchRead:
+    with get_db_connection(settings) as conn:
+        repo = IdentityRepository(conn)
+        try:
+            return repo.update_branch(user.user_id, org_id, branch_id, payload)
+        except (PermissionDeniedError, ResourceNotFoundError) as exc:
+            raise _handle_domain_error(exc) from exc
+
+
 @router.get("/organizations/{org_id}/members", response_model=list[MemberRead])
 def list_members(org_id: str, user: ActiveUserDep, settings: SettingsDep) -> list[MemberRead]:
     with get_db_connection(settings) as conn:
@@ -248,7 +268,6 @@ def admin_verify_organization(
             return repo.verify_organization_admin(user.user_id, org_id, payload)
         except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
             raise _handle_domain_error(exc) from exc
-
 
 @router.get("/admin/security/status", response_model=AdminSecurityStatusRead)
 def admin_security_status(
@@ -340,7 +359,6 @@ def admin_update_user_profile(
         except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
             raise _handle_domain_error(exc) from exc
 
-
 @router.post("/admin/users/{target_user_id}/suspend", response_model=AdminUserSummaryRead)
 def admin_suspend_user(
     target_user_id: str,
@@ -356,7 +374,6 @@ def admin_suspend_user(
         except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
             raise _handle_domain_error(exc) from exc
 
-
 @router.post("/admin/users/{target_user_id}/plan", response_model=AdminUserSummaryRead)
 def admin_assign_user_plan(
     target_user_id: str,
@@ -371,3 +388,267 @@ def admin_assign_user_plan(
             )
         except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
             raise _handle_domain_error(exc) from exc
+
+
+_ALLOWED_BRAND_MIMES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+_ALLOWED_EVIDENCE_MIMES = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/webp": "webp",
+    "application/pdf": "pdf",
+}
+_MAX_ORG_MEDIA_BYTES = 5 * 1024 * 1024
+
+
+@router.post("/organizations/{org_id}/media/{kind}")
+async def upload_organization_media(
+    org_id: str,
+    kind: Literal["logo", "banner"],
+    user: ActiveUserDep,
+    settings: SettingsDep,
+    file: UploadFile = File(...),
+) -> dict[str, str]:
+    mime = (file.content_type or "").split(";", 1)[0].strip().lower()
+    ext = _ALLOWED_BRAND_MIMES.get(mime)
+    if not ext:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "invalid_mime", "message": "Use PNG, JPEG ou WebP."},
+        )
+    content = await file.read()
+    if not content or len(content) > _MAX_ORG_MEDIA_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "invalid_size", "message": "Arquivo deve ter até 5 MB."},
+        )
+    storage_key = f"public/org/{org_id}/{kind}-{uuid4().hex[:12]}.{ext}"
+    with get_db_connection(settings) as conn:
+        repo = IdentityRepository(conn)
+        try:
+            repo._require_membership(user.user_id, org_id, allowed_roles=("owner", "manager"))
+            backend = MediaStorage(conn).put_bytes(
+                storage_key=storage_key,
+                storage_scope="public_org_media",
+                mime_type=mime,
+                content=content,
+            )
+            public_url = f"/api/v1/public/organizations/{org_id}/media/{kind}?key={storage_key}"
+            col = "logo_url" if kind == "logo" else "banner_url"
+            conn.execute(
+                f"UPDATE organizations SET {col} = ? WHERE id = ?",
+                (public_url, org_id),
+            )
+            conn.commit()
+            repo.record_audit_log(
+                actor_user_id=user.user_id,
+                organization_id=org_id,
+                action=f"organization.{kind}_uploaded",
+                resource_type="organization",
+                resource_id=org_id,
+                metadata={"storageKey": storage_key, "backend": backend},
+            )
+            return {"storageKey": storage_key, "url": public_url, "backend": backend}
+        except (PermissionDeniedError, ResourceNotFoundError) as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.get("/public/organizations/{org_id}/media/{kind}")
+def get_public_organization_media(
+    org_id: str,
+    kind: Literal["logo", "banner"],
+    settings: SettingsDep,
+    key: str | None = Query(default=None, max_length=240),
+) -> Response:
+    if not key or not key.startswith(f"public/org/{org_id}/{kind}-"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mídia não encontrada.")
+    ext = key.rsplit(".", 1)[-1].lower()
+    mime = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}.get(
+        ext, "application/octet-stream"
+    )
+    with get_db_connection(settings) as conn:
+        data = MediaStorage(conn).get_bytes(key)
+    if data is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mídia não encontrada.")
+    return Response(content=data, media_type=mime)
+
+
+@router.post("/organizations/{org_id}/branches/{branch_id}/evidence/{kind}")
+async def upload_branch_evidence(
+    org_id: str,
+    branch_id: str,
+    kind: Literal["facade", "address"],
+    user: ActiveUserDep,
+    settings: SettingsDep,
+    file: UploadFile = File(...),
+) -> dict[str, str]:
+    mime = (file.content_type or "").split(";", 1)[0].strip().lower()
+    ext = _ALLOWED_EVIDENCE_MIMES.get(mime)
+    if not ext:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "invalid_mime", "message": "Use PNG, JPEG, WebP ou PDF."},
+        )
+    content = await file.read()
+    if not content or len(content) > _MAX_ORG_MEDIA_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "invalid_size", "message": "Arquivo deve ter até 5 MB."},
+        )
+    storage_key = f"private/evidence/{org_id}/{branch_id}/{kind}-{uuid4().hex[:12]}.{ext}"
+    with get_db_connection(settings) as conn:
+        repo = IdentityRepository(conn)
+        try:
+            repo._require_membership(user.user_id, org_id, allowed_roles=("owner", "manager"))
+            branch_row = conn.execute(
+                "SELECT id FROM branches WHERE id = ? AND organization_id = ?",
+                (branch_id, org_id),
+            ).fetchone()
+            if branch_row is None:
+                raise ResourceNotFoundError("Branch not found")
+            backend = MediaStorage(conn).put_bytes(
+                storage_key=storage_key,
+                storage_scope="private_verification_evidence",
+                mime_type=mime,
+                content=content,
+            )
+            repo.record_audit_log(
+                actor_user_id=user.user_id,
+                organization_id=org_id,
+                action="branch.evidence_uploaded",
+                resource_type="branch",
+                resource_id=branch_id,
+                metadata={"kind": kind, "storageKey": storage_key, "backend": backend},
+            )
+            return {"storageKey": storage_key, "kind": kind, "backend": backend}
+        except (PermissionDeniedError, ResourceNotFoundError) as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.patch("/identity/profiles/independent-pro", response_model=ProfileRead)
+def update_virtual_store_profile(
+    payload: VirtualStoreUpdateRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> ProfileRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return IdentityRepository(conn).update_virtual_store_profile(user.user_id, payload)
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _handle_domain_error(exc) from exc
+
+
+@router.post("/identity/profiles/independent-pro/media/{kind}")
+async def upload_virtual_store_media(
+    kind: Literal["logo", "banner", "facade"],
+    user: ActiveUserDep,
+    settings: SettingsDep,
+    file: UploadFile = File(...),
+) -> dict[str, str]:
+    mime = (file.content_type or "").split(";", 1)[0].strip().lower()
+    ext = _ALLOWED_BRAND_MIMES.get(mime)
+    if not ext:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "invalid_mime", "message": "Use PNG, JPEG ou WebP."},
+        )
+    content = await file.read()
+    if not content or len(content) > _MAX_ORG_MEDIA_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "invalid_size", "message": "Arquivo deve ter até 5 MB."},
+        )
+    storage_key = f"public/pro/{user.user_id}/{kind}-{uuid4().hex[:12]}.{ext}"
+    with get_db_connection(settings) as conn:
+        repo = IdentityRepository(conn)
+        profile_row = conn.execute(
+            """
+            SELECT id FROM profiles
+            WHERE user_id = ? AND profile_type = 'independent_pro' AND status = 'active'
+            LIMIT 1
+            """,
+            (user.user_id,),
+        ).fetchone()
+        if profile_row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"code": "not_found", "message": "Perfil de Loja Virtual não ativo."},
+            )
+        backend = MediaStorage(conn).put_bytes(
+            storage_key=storage_key,
+            storage_scope="public_pro_media",
+            mime_type=mime,
+            content=content,
+        )
+        public_url = f"/api/v1/public/profiles/{user.user_id}/media/{kind}?key={storage_key}"
+        col = {"logo": "logo_url", "banner": "banner_url", "facade": "facade_url"}[kind]
+        conn.execute(
+            f"UPDATE profiles SET {col} = ? WHERE id = ?",
+            (public_url, str(profile_row[0])),
+        )
+        conn.commit()
+        repo.record_audit_log(
+            actor_user_id=user.user_id,
+            organization_id=None,
+            action=f"virtual_store.{kind}_uploaded",
+            resource_type="profile",
+            resource_id=str(profile_row[0]),
+            metadata={"storageKey": storage_key, "backend": backend},
+        )
+        return {"storageKey": storage_key, "url": public_url, "backend": backend}
+
+
+@router.get("/public/profiles/{user_id}/media/{kind}")
+def get_public_virtual_store_media(
+    user_id: str,
+    kind: Literal["logo", "banner", "facade"],
+    settings: SettingsDep,
+    key: str | None = Query(default=None, max_length=240),
+) -> Response:
+    if not key or not key.startswith(f"public/pro/{user_id}/{kind}-"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mídia não encontrada.")
+    ext = key.rsplit(".", 1)[-1].lower()
+    mime = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}.get(
+        ext, "application/octet-stream"
+    )
+    with get_db_connection(settings) as conn:
+        data = MediaStorage(conn).get_bytes(key)
+    if data is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mídia não encontrada.")
+    return Response(content=data, media_type=mime)
+
+
+@router.get("/organizations/{org_id}/branches/{branch_id}/evidence")
+def get_branch_evidence(
+    org_id: str,
+    branch_id: str,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+    key: str = Query(..., max_length=240),
+) -> Response:
+    prefix = f"private/evidence/{org_id}/{branch_id}/"
+    if not key.startswith(prefix):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada.")
+    ext = key.rsplit(".", 1)[-1].lower()
+    mime = {
+        "png": "image/png",
+        "jpg": "image/jpeg",
+        "webp": "image/webp",
+        "pdf": "application/pdf",
+    }.get(ext, "application/octet-stream")
+    with get_db_connection(settings) as conn:
+        repo = IdentityRepository(conn)
+        is_admin = bool(
+            conn.execute(
+                "SELECT 1 FROM profiles WHERE user_id = ? AND profile_type = 'admin' AND status = 'active' LIMIT 1",
+                (user.user_id,),
+            ).fetchone()
+        )
+        if not is_admin:
+            try:
+                repo._require_membership(user.user_id, org_id, allowed_roles=("owner", "manager"))
+            except (PermissionDeniedError, ResourceNotFoundError) as exc:
+                raise _handle_domain_error(exc) from exc
+        data = MediaStorage(conn).get_bytes(key)
+    if data is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada.")
+    return Response(content=data, media_type=mime)

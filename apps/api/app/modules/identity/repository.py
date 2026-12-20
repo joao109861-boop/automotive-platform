@@ -21,11 +21,13 @@ from app.modules.identity.schemas import (
     AreaSummaryResponse,
     BranchCreateRequest,
     BranchRead,
+    BranchUpdateRequest,
     ConsentCreateRequest,
     ConsentRead,
     EntitlementRead,
     MemberAddRequest,
     MemberRead,
+    OpeningHoursMap,
     OrganizationCreateRequest,
     OrganizationRead,
     OrganizationUpdateRequest,
@@ -33,6 +35,7 @@ from app.modules.identity.schemas import (
     ProfileActivateRequest,
     ProfileRead,
     ProfileType,
+    VirtualStoreUpdateRequest,
 )
 
 PROFILE_MODULE_MAP: dict[str, str] = {
@@ -240,7 +243,9 @@ class IdentityRepository:
         rows = self.conn.execute(
             """
             SELECT id, user_id, profile_type, status, display_name,
-                   country_code, preferred_locale, region_label, specialties_json, created_at
+                   country_code, preferred_locale, region_label, specialties_json, created_at,
+                   slug, trade_description, logo_url, banner_url, facade_url,
+                   commercial_whatsapp, commercial_phone, commercial_email
             FROM profiles
             WHERE user_id = ?
             ORDER BY created_at ASC
@@ -261,10 +266,109 @@ class IdentityRepository:
                     preferred_locale=row[6],
                     region_label=str(row[7]) if row[7] else None,
                     specialties=specs,
+                    slug=str(row[10]) if len(row) > 10 and row[10] else None,
+                    trade_description=str(row[11]) if len(row) > 11 and row[11] else None,
+                    logo_url=str(row[12]) if len(row) > 12 and row[12] else None,
+                    banner_url=str(row[13]) if len(row) > 13 and row[13] else None,
+                    facade_url=str(row[14]) if len(row) > 14 and row[14] else None,
+                    commercial_whatsapp=str(row[15]) if len(row) > 15 and row[15] else None,
+                    commercial_phone=str(row[16]) if len(row) > 16 and row[16] else None,
+                    commercial_email=str(row[17]) if len(row) > 17 and row[17] else None,
                     created_at=str(row[9]),
                 )
             )
         return result
+
+    def update_virtual_store_profile(
+        self, user_id: str, payload: VirtualStoreUpdateRequest
+    ) -> ProfileRead:
+        profiles = self.list_profiles(user_id)
+        current = next(
+            (p for p in profiles if p.profile_type == "independent_pro" and p.status == "active"),
+            None,
+        )
+        if current is None:
+            raise ResourceNotFoundError("Perfil de Loja Virtual (independent_pro) não ativo.")
+        fields_set = payload.model_fields_set
+
+        def _opt(field_name: str, new_val: str | None, old_val: str | None) -> str | None:
+            if field_name not in fields_set:
+                return old_val
+            if new_val is None:
+                return None
+            cleaned = new_val.strip()
+            return cleaned if cleaned else None
+
+        slug_val = current.slug
+        if "slug" in fields_set:
+            if payload.slug and payload.slug.strip():
+                candidate = _slugify(payload.slug.strip())
+                clash = self.conn.execute(
+                    """
+                    SELECT 1 FROM profiles
+                    WHERE slug = ? AND user_id != ? AND profile_type = 'independent_pro'
+                    LIMIT 1
+                    """,
+                    (candidate, user_id),
+                ).fetchone()
+                if clash is not None:
+                    raise BusinessRuleError("Este endereço (slug) de Loja Virtual já está em uso.")
+                slug_val = candidate
+            else:
+                slug_val = None
+        elif not slug_val:
+            slug_val = _slugify(payload.display_name or current.display_name)
+
+        specs_json = (
+            json.dumps(payload.specialties, ensure_ascii=False)
+            if "specialties" in fields_set and payload.specialties is not None
+            else json.dumps(current.specialties, ensure_ascii=False)
+        )
+        now = _utc_now()
+
+        def _update() -> None:
+            self.conn.execute(
+                """
+                UPDATE profiles
+                SET display_name = ?, slug = ?, region_label = ?,
+                    trade_description = ?, specialties_json = ?,
+                    commercial_whatsapp = ?, commercial_phone = ?,
+                    commercial_email = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    payload.display_name.strip()
+                    if payload.display_name is not None
+                    else current.display_name,
+                    slug_val,
+                    _opt("region_label", payload.region_label, current.region_label),
+                    _opt("trade_description", payload.trade_description, current.trade_description),
+                    specs_json,
+                    _opt(
+                        "commercial_whatsapp",
+                        payload.commercial_whatsapp,
+                        current.commercial_whatsapp,
+                    ),
+                    _opt("commercial_phone", payload.commercial_phone, current.commercial_phone),
+                    _opt("commercial_email", payload.commercial_email, current.commercial_email),
+                    now,
+                    current.id,
+                ),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_update)
+        self.record_audit_log(
+            actor_user_id=user_id,
+            organization_id=None,
+            action="virtual_store.updated",
+            resource_type="profile",
+            resource_id=current.id,
+            metadata={"fields": sorted(fields_set)},
+        )
+        return next(
+            p for p in self.list_profiles(user_id) if p.profile_type == "independent_pro"
+        )
 
     def activate_profile(
         self,
@@ -452,7 +556,9 @@ class IdentityRepository:
             """
             SELECT o.id, o.slug, o.org_type, o.name, o.legal_name, o.tax_id,
                    o.country_code, o.verification_status, o.commercial_address,
-                   o.responsible_name, m.role_id, o.created_at
+                   o.responsible_name, m.role_id, o.created_at, o.state_code, o.city,
+                   o.commercial_whatsapp, o.commercial_phone, o.commercial_email,
+                   o.trade_description, o.opening_hours_json, o.logo_url, o.banner_url
             FROM organizations o
             INNER JOIN memberships m ON m.organization_id = o.id
             WHERE m.user_id = ? AND m.status = 'active'
@@ -461,6 +567,16 @@ class IdentityRepository:
             (user_id,),
         ).fetchall()
         return [self._row_to_org(r) for r in rows]
+
+    @staticmethod
+    def _parse_opening_hours(raw: Any) -> OpeningHoursMap | None:
+        if not raw:
+            return None
+        try:
+            parsed = json.loads(str(raw))
+            return parsed if isinstance(parsed, dict) else None
+        except json.JSONDecodeError:
+            return None
 
     def _row_to_org(self, r: Any) -> OrganizationRead:
         return OrganizationRead(
@@ -476,6 +592,15 @@ class IdentityRepository:
             responsible_name=str(r[9]) if r[9] else None,
             my_role=r[10],
             created_at=str(r[11]),
+            state_code=str(r[12]) if len(r) > 12 and r[12] else None,
+            city=str(r[13]) if len(r) > 13 and r[13] else None,
+            commercial_whatsapp=str(r[14]) if len(r) > 14 and r[14] else None,
+            commercial_phone=str(r[15]) if len(r) > 15 and r[15] else None,
+            commercial_email=str(r[16]) if len(r) > 16 and r[16] else None,
+            trade_description=str(r[17]) if len(r) > 17 and r[17] else None,
+            opening_hours=self._parse_opening_hours(r[18]) if len(r) > 18 else None,
+            logo_url=str(r[19]) if len(r) > 19 and r[19] else None,
+            banner_url=str(r[20]) if len(r) > 20 and r[20] else None,
         )
 
     def create_organization(
@@ -493,9 +618,9 @@ class IdentityRepository:
                 INSERT INTO organizations (
                     id, slug, org_type, name, legal_name, tax_id, country_code,
                     verification_status, commercial_address, responsible_name,
-                    created_by_user_id, created_at, updated_at
+                    created_by_user_id, created_at, updated_at, state_code, city
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     org_id,
@@ -511,6 +636,8 @@ class IdentityRepository:
                     user_id,
                     now,
                     now,
+                    payload.state_code.strip() if payload.state_code else None,
+                    payload.city.strip() if payload.city else None,
                 ),
             )
             self.conn.execute(
@@ -600,7 +727,9 @@ class IdentityRepository:
             """
             SELECT o.id, o.slug, o.org_type, o.name, o.legal_name, o.tax_id,
                    o.country_code, o.verification_status, o.commercial_address,
-                   o.responsible_name, m.role_id, o.created_at
+                   o.responsible_name, m.role_id, o.created_at, o.state_code, o.city,
+                   o.commercial_whatsapp, o.commercial_phone, o.commercial_email,
+                   o.trade_description, o.opening_hours_json, o.logo_url, o.banner_url
             FROM organizations o
             INNER JOIN memberships m ON m.organization_id = o.id
             WHERE o.id = ? AND m.user_id = ? AND m.status = 'active'
@@ -617,29 +746,57 @@ class IdentityRepository:
         self._require_membership(user_id, org_id, allowed_roles=("owner", "manager"))
         current = self.get_organization_for_member(user_id, org_id)
         now = _utc_now()
+        fields_set = payload.model_fields_set
+
+        def _opt(field_name: str, new_val: str | None, old_val: str | None) -> str | None:
+            if field_name not in fields_set:
+                return old_val
+            if new_val is None:
+                return None
+            cleaned = new_val.strip()
+            return cleaned if cleaned else None
+
+        opening_hours_json = (
+            json.dumps(payload.opening_hours, ensure_ascii=False)
+            if "opening_hours" in fields_set and payload.opening_hours is not None
+            else (
+                None
+                if "opening_hours" in fields_set
+                else (
+                    json.dumps(current.opening_hours, ensure_ascii=False)
+                    if current.opening_hours is not None
+                    else None
+                )
+            )
+        )
 
         def _update() -> None:
             self.conn.execute(
                 """
                 UPDATE organizations
                 SET name = ?, legal_name = ?, tax_id = ?,
-                    commercial_address = ?, responsible_name = ?, updated_at = ?
+                    commercial_address = ?, state_code = ?, city = ?,
+                    responsible_name = ?, commercial_whatsapp = ?,
+                    commercial_phone = ?, commercial_email = ?,
+                    trade_description = ?, opening_hours_json = ?,
+                    logo_url = ?, banner_url = ?, updated_at = ?
                 WHERE id = ?
                 """,
                 (
-                    payload.name if payload.name is not None else current.name,
-                    payload.legal_name if payload.legal_name is not None else current.legal_name,
-                    payload.tax_id if payload.tax_id is not None else current.tax_id,
-                    (
-                        payload.commercial_address
-                        if payload.commercial_address is not None
-                        else current.commercial_address
-                    ),
-                    (
-                        payload.responsible_name
-                        if payload.responsible_name is not None
-                        else current.responsible_name
-                    ),
+                    payload.name.strip() if payload.name is not None else current.name,
+                    _opt("legal_name", payload.legal_name, current.legal_name),
+                    _opt("tax_id", payload.tax_id, current.tax_id),
+                    _opt("commercial_address", payload.commercial_address, current.commercial_address),
+                    _opt("state_code", payload.state_code, current.state_code),
+                    _opt("city", payload.city, current.city),
+                    _opt("responsible_name", payload.responsible_name, current.responsible_name),
+                    _opt("commercial_whatsapp", payload.commercial_whatsapp, current.commercial_whatsapp),
+                    _opt("commercial_phone", payload.commercial_phone, current.commercial_phone),
+                    _opt("commercial_email", payload.commercial_email, current.commercial_email),
+                    _opt("trade_description", payload.trade_description, current.trade_description),
+                    opening_hours_json,
+                    _opt("logo_url", payload.logo_url, current.logo_url),
+                    _opt("banner_url", payload.banner_url, current.banner_url),
                     now,
                     org_id,
                 ),
@@ -647,6 +804,14 @@ class IdentityRepository:
             self.conn.commit()
 
         run_with_lock_retry(_update)
+        self.record_audit_log(
+            actor_user_id=user_id,
+            organization_id=org_id,
+            action="organization.updated",
+            resource_type="organization",
+            resource_id=org_id,
+            metadata={"fields": sorted(fields_set)},
+        )
         return self.get_organization_for_member(user_id, org_id)
 
     def list_branches(self, user_id: str, org_id: str) -> list[BranchRead]:
@@ -654,7 +819,8 @@ class IdentityRepository:
         rows = self.conn.execute(
             """
             SELECT id, organization_id, name, country_code, city,
-                   commercial_address, is_headquarters, created_at
+                   commercial_address, commercial_whatsapp, commercial_phone,
+                   commercial_email, opening_hours_json, is_headquarters, created_at
             FROM branches
             WHERE organization_id = ?
             ORDER BY is_headquarters DESC, created_at ASC
@@ -669,8 +835,12 @@ class IdentityRepository:
                 country_code=r[3],
                 city=str(r[4]),
                 commercial_address=str(r[5]) if r[5] else None,
-                is_headquarters=bool(r[6]),
-                created_at=str(r[7]),
+                commercial_whatsapp=str(r[6]) if r[6] else None,
+                commercial_phone=str(r[7]) if r[7] else None,
+                commercial_email=str(r[8]) if r[8] else None,
+                opening_hours=self._parse_opening_hours(r[9]),
+                is_headquarters=bool(r[10]),
+                created_at=str(r[11]),
             )
             for r in rows
         ]
@@ -681,15 +851,21 @@ class IdentityRepository:
         self._require_membership(user_id, org_id, allowed_roles=("owner", "manager"))
         branch_id = str(uuid4())
         now = _utc_now()
+        hours_json = (
+            json.dumps(payload.opening_hours, ensure_ascii=False)
+            if payload.opening_hours is not None
+            else None
+        )
 
         def _insert() -> None:
             self.conn.execute(
                 """
                 INSERT INTO branches (
                     id, organization_id, name, country_code, city,
-                    commercial_address, is_headquarters, created_at, updated_at
+                    commercial_address, commercial_whatsapp, commercial_phone,
+                    commercial_email, opening_hours_json, is_headquarters, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     branch_id,
@@ -698,6 +874,10 @@ class IdentityRepository:
                     payload.country_code,
                     payload.city,
                     payload.commercial_address,
+                    payload.commercial_whatsapp.strip() if payload.commercial_whatsapp else None,
+                    payload.commercial_phone.strip() if payload.commercial_phone else None,
+                    payload.commercial_email.strip() if payload.commercial_email else None,
+                    hours_json,
                     1 if payload.is_headquarters else 0,
                     now,
                     now,
@@ -713,6 +893,82 @@ class IdentityRepository:
             resource_type="branch",
             resource_id=branch_id,
             metadata={"city": payload.city},
+        )
+        return [b for b in self.list_branches(user_id, org_id) if b.id == branch_id][0]
+
+    def update_branch(
+        self, user_id: str, org_id: str, branch_id: str, payload: BranchUpdateRequest
+    ) -> BranchRead:
+        self._require_membership(user_id, org_id, allowed_roles=("owner", "manager"))
+        existing = [b for b in self.list_branches(user_id, org_id) if b.id == branch_id]
+        if not existing:
+            raise ResourceNotFoundError("Branch not found")
+        current = existing[0]
+        now = _utc_now()
+        fields_set = payload.model_fields_set
+
+        def _opt(field_name: str, new_val: str | None, old_val: str | None) -> str | None:
+            if field_name not in fields_set:
+                return old_val
+            if new_val is None:
+                return None
+            cleaned = new_val.strip()
+            return cleaned if cleaned else None
+
+        hours_json = (
+            json.dumps(payload.opening_hours, ensure_ascii=False)
+            if "opening_hours" in fields_set and payload.opening_hours is not None
+            else (
+                None
+                if "opening_hours" in fields_set
+                else (
+                    json.dumps(current.opening_hours, ensure_ascii=False)
+                    if current.opening_hours is not None
+                    else None
+                )
+            )
+        )
+
+        def _update() -> None:
+            self.conn.execute(
+                """
+                UPDATE branches
+                SET name = ?, city = ?, commercial_address = ?,
+                    commercial_whatsapp = ?, commercial_phone = ?,
+                    commercial_email = ?, opening_hours_json = ?,
+                    is_headquarters = ?, updated_at = ?
+                WHERE id = ? AND organization_id = ?
+                """,
+                (
+                    payload.name.strip() if payload.name is not None else current.name,
+                    payload.city.strip() if payload.city is not None else current.city,
+                    _opt("commercial_address", payload.commercial_address, current.commercial_address),
+                    _opt("commercial_whatsapp", payload.commercial_whatsapp, current.commercial_whatsapp),
+                    _opt("commercial_phone", payload.commercial_phone, current.commercial_phone),
+                    _opt("commercial_email", payload.commercial_email, current.commercial_email),
+                    hours_json,
+                    1
+                    if (
+                        payload.is_headquarters
+                        if payload.is_headquarters is not None
+                        else current.is_headquarters
+                    )
+                    else 0,
+                    now,
+                    branch_id,
+                    org_id,
+                ),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_update)
+        self.record_audit_log(
+            actor_user_id=user_id,
+            organization_id=org_id,
+            action="branch.updated",
+            resource_type="branch",
+            resource_id=branch_id,
+            metadata={"fields": sorted(fields_set)},
         )
         return [b for b in self.list_branches(user_id, org_id) if b.id == branch_id][0]
 
