@@ -112,8 +112,13 @@ export interface InventoryDashboardPayload {
   analyticsSummary: {
     listingViews: number;
     listingWhatsappClicks: number;
+    listingShares?: number;
+    listingCompares?: number;
+    listingFavorites?: number;
+    uniqueVisitors?: number;
     storeViews: number;
     storeWhatsappClicks: number;
+    contactRevealed?: number;
     ctrPct: number | null;
     zeroResultSearches: number;
     topSearchQueries: string[];
@@ -1071,33 +1076,199 @@ export function InventoryConsole({
                   CTR calculado sobre cliques reais; zero resultados destacados sem estimativas falsas.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded border border-[#363B42] bg-[#121416] p-3">
-                  <p className="text-[#969DA6]">Visualizações anúncios</p>
-                  <p className="text-lg font-bold text-[#F4F5F7]">
-                    {dashboard.analyticsSummary.listingViews}
-                  </p>
+              <CardContent className="space-y-3 text-xs">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div className="rounded border border-[#363B42] bg-[#121416] p-3">
+                    <p className="text-[#969DA6]">Visualizações anúncios</p>
+                    <p className="text-lg font-bold text-[#F4F5F7]">
+                      {dashboard.analyticsSummary.listingViews}
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#363B42] bg-[#121416] p-3">
+                    <p className="text-[#969DA6]">Visitantes únicos</p>
+                    <p className="text-lg font-bold text-[#F4F5F7]">
+                      {dashboard.analyticsSummary.uniqueVisitors ?? 0}
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#363B42] bg-[#121416] p-3">
+                    <p className="text-[#969DA6]">Cliques WhatsApp (anúncios)</p>
+                    <p className="text-lg font-bold text-[#FF9140]">
+                      {dashboard.analyticsSummary.listingWhatsappClicks}
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#363B42] bg-[#121416] p-3">
+                    <p className="text-[#969DA6]">Visitas na vitrine</p>
+                    <p className="text-lg font-bold text-[#F4F5F7]">
+                      {dashboard.analyticsSummary.storeViews}
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#363B42] bg-[#121416] p-3">
+                    <p className="text-[#969DA6]">Contatos revelados</p>
+                    <p className="text-lg font-bold text-[#F4F5F7]">
+                      {dashboard.analyticsSummary.contactRevealed ?? 0}
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#363B42] bg-[#121416] p-3">
+                    <p className="text-[#969DA6]">CTR real</p>
+                    <p className="text-lg font-bold text-[#F4F5F7]">
+                      {dashboard.analyticsSummary.ctrPct != null
+                        ? `${dashboard.analyticsSummary.ctrPct}%`
+                        : "Sem impressões"}
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#363B42] bg-[#121416] p-3">
+                    <p className="text-[#969DA6]">Compartilhamentos</p>
+                    <p className="text-lg font-bold text-[#F4F5F7]">
+                      {dashboard.analyticsSummary.listingShares ?? 0}
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#363B42] bg-[#121416] p-3">
+                    <p className="text-[#969DA6]">Comparações / Favoritos</p>
+                    <p className="text-lg font-bold text-[#F4F5F7]">
+                      {dashboard.analyticsSummary.listingCompares ?? 0} /{" "}
+                      {dashboard.analyticsSummary.listingFavorites ?? 0}
+                    </p>
+                  </div>
+                  <div className="rounded border border-[#363B42] bg-[#121416] p-3">
+                    <p className="text-[#969DA6]">Buscas sem resultado</p>
+                    <p className="text-lg font-bold text-[#F4F5F7]">
+                      {dashboard.analyticsSummary.zeroResultSearches}
+                    </p>
+                  </div>
                 </div>
-                <div className="rounded border border-[#363B42] bg-[#121416] p-3">
-                  <p className="text-[#969DA6]">Cliques WhatsApp (anúncios)</p>
-                  <p className="text-lg font-bold text-[#FF9140]">
-                    {dashboard.analyticsSummary.listingWhatsappClicks}
-                  </p>
-                </div>
-                <div className="rounded border border-[#363B42] bg-[#121416] p-3">
-                  <p className="text-[#969DA6]">CTR real</p>
-                  <p className="text-lg font-bold text-[#F4F5F7]">
-                    {dashboard.analyticsSummary.ctrPct != null
-                      ? `${dashboard.analyticsSummary.ctrPct}%`
-                      : "Sem impressões"}
-                  </p>
-                </div>
-                <div className="rounded border border-[#363B42] bg-[#121416] p-3">
-                  <p className="text-[#969DA6]">Buscas sem resultado</p>
-                  <p className="text-lg font-bold text-[#F4F5F7]">
-                    {dashboard.analyticsSummary.zeroResultSearches}
-                  </p>
-                </div>
+                {dashboard.analyticsSummary.topSearchQueries.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="text-[#969DA6]">Mais buscados:</span>
+                    {dashboard.analyticsSummary.topSearchQueries.map((q) => (
+                      <Badge key={q} variant="default">
+                        {q}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : null}
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card data-testid="oldest-active-assets-card">
+            <CardHeader>
+              <CardTitle>
+                Ativos Mais Antigos em Estoque ({dashboard.oldestActiveAssets.length})
+              </CardTitle>
+              <CardDescription>
+                Ordenados pela permanência consolidada em dias corridos de 24h.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2 text-xs">
+              {dashboard.oldestActiveAssets.length === 0 ? (
+                <p className="text-[#969DA6]">Dados insuficientes: nenhum ativo em estoque.</p>
+              ) : (
+                dashboard.oldestActiveAssets.slice(0, 8).map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#363B42] bg-[#121416] px-3 py-2"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#F4F5F7]">{item.vehicleLabel}</p>
+                      <p className="text-[11px] text-[#969DA6]">
+                        {item.branchName ?? "Virtual / Geral"} · {item.stockCategory}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={item.consolidatedElapsedDays > 60 ? "warning" : "default"}
+                    >
+                      {item.consolidatedElapsedDays.toFixed(1)} dias
+                    </Badge>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <Card data-testid="financial-by-branch-card">
+              <CardHeader>
+                <CardTitle>Desempenho por Filial</CardTitle>
+                <CardDescription>
+                  Vendas registradas, faturamento declarado e lucro bruto.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2 text-xs">
+                {dashboard.financialSummary.accessRestricted ? (
+                  <p className="text-[#969DA6]">Acesso restrito pela permissão finance.view.</p>
+                ) : dashboard.financialSummary.byBranch.length === 0 ? (
+                  <p className="text-[#969DA6]">Nenhuma venda registrada ainda.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead className="border-b border-[#363B42] text-[#969DA6]">
+                        <tr>
+                          <th className="py-1.5 pr-2">Filial</th>
+                          <th className="py-1.5 pr-2 text-right">Vendas</th>
+                          <th className="py-1.5 pr-2 text-right">Faturamento</th>
+                          <th className="py-1.5 text-right">Lucro bruto</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#363B42]/60">
+                        {dashboard.financialSummary.byBranch.map((row) => (
+                          <tr key={row.label}>
+                            <td className="py-1.5 pr-2 font-medium text-[#F4F5F7]">{row.label}</td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">{row.salesCount}</td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {formatMinorCurrency(row.revenueMinor, currencyCode, locale)}
+                            </td>
+                            <td className="py-1.5 text-right text-emerald-400 tabular-nums">
+                              {formatMinorCurrency(row.grossProfitMinor, currencyCode, locale)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card data-testid="financial-by-seller-card">
+              <CardHeader>
+                <CardTitle>Desempenho por Vendedor</CardTitle>
+                <CardDescription>
+                  Vendas registradas, faturamento declarado e lucro bruto.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2 text-xs">
+                {dashboard.financialSummary.accessRestricted ? (
+                  <p className="text-[#969DA6]">Acesso restrito pela permissão finance.view.</p>
+                ) : dashboard.financialSummary.bySeller.length === 0 ? (
+                  <p className="text-[#969DA6]">Nenhuma venda registrada ainda.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead className="border-b border-[#363B42] text-[#969DA6]">
+                        <tr>
+                          <th className="py-1.5 pr-2">Vendedor</th>
+                          <th className="py-1.5 pr-2 text-right">Vendas</th>
+                          <th className="py-1.5 pr-2 text-right">Faturamento</th>
+                          <th className="py-1.5 text-right">Lucro bruto</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#363B42]/60">
+                        {dashboard.financialSummary.bySeller.map((row) => (
+                          <tr key={row.label}>
+                            <td className="py-1.5 pr-2 font-medium text-[#F4F5F7]">{row.label}</td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">{row.salesCount}</td>
+                            <td className="py-1.5 pr-2 text-right tabular-nums">
+                              {formatMinorCurrency(row.revenueMinor, currencyCode, locale)}
+                            </td>
+                            <td className="py-1.5 text-right text-emerald-400 tabular-nums">
+                              {formatMinorCurrency(row.grossProfitMinor, currencyCode, locale)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>

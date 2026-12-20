@@ -9,6 +9,8 @@ import type { SupportedLocale } from "@automotive-platform/types";
 import type { CatalogConfigurationSummary } from "@/components/catalog/catalog-explorer";
 import { ExteriorColorSelector } from "@/components/vehicles/exterior-color-selector";
 import { formatMileageKm } from "@/lib/format";
+import { TradeInsCard } from "@/components/portal/trade-ins-card";
+import type { TradeInItem } from "@/components/portal/account-hub";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,10 +39,12 @@ export interface PhysicalVehicleItem {
 
 export function VehiclesManager({
   initialVehicles,
-  configurations
+  configurations,
+  initialTradeIns = []
 }: {
   initialVehicles: readonly PhysicalVehicleItem[];
   configurations: readonly CatalogConfigurationSummary[];
+  initialTradeIns?: readonly TradeInItem[];
 }) {
   const tVeh = useTranslations("vehicles");
   const tPortal = useTranslations("portal");
@@ -341,6 +345,8 @@ export function VehiclesManager({
           </CardContent>
         </Card>
       </div>
+
+      <TradeInsCard initialTradeIns={initialTradeIns} />
     </div>
   );
 }

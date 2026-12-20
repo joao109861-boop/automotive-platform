@@ -18,6 +18,7 @@ import {
   Users
 } from "lucide-react";
 import { BranchLocationPicker, type BranchLocationValue } from "@/components/maps/branch-location-picker";
+import { OrgProfileEditor } from "@/components/organization/org-profile-editor";
 import { CommercialTeamConsole } from "@/components/qr-sellers/commercial-team-console";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,10 @@ export interface OrgBranchSummaryItem {
   countryCode: string;
   city: string;
   commercialAddress: string | null;
+  commercialWhatsapp?: string | null;
+  commercialPhone?: string | null;
+  commercialEmail?: string | null;
+  openingHours?: Record<string, string[][]> | null;
   isHeadquarters: boolean;
   location: BranchLocationValue | null;
   physicalStoreVerified: boolean;
@@ -83,8 +88,20 @@ export interface OrgHierarchyOverviewPayload {
     slug: string;
     orgType: string;
     countryCode: string;
+    stateCode?: string | null;
+    city?: string | null;
+    legalName?: string | null;
+    taxId?: string | null;
+    responsibleName?: string | null;
     verificationStatus: string;
     commercialAddress: string | null;
+    commercialWhatsapp?: string | null;
+    commercialPhone?: string | null;
+    commercialEmail?: string | null;
+    tradeDescription?: string | null;
+    openingHours?: Record<string, string[][]> | null;
+    logoUrl?: string | null;
+    bannerUrl?: string | null;
   };
   actorMembershipId: string;
   actorPermissions: string[];
@@ -121,7 +138,7 @@ export function OrganizationConsole({
   const router = useRouter();
   const tM2 = useTranslations("marco2");
   const [overview, setOverview] = useState<OrgHierarchyOverviewPayload>(initialOverview);
-  const [tab, setTab] = useState<"hierarchy" | "branches" | "team">("hierarchy");
+  const [tab, setTab] = useState<"hierarchy" | "branches" | "team" | "profile">("hierarchy");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -383,6 +400,44 @@ export function OrganizationConsole({
     }
   }
 
+  async function handleUploadEvidence(
+    branchId: string,
+    kind: "facade" | "address",
+    file: File | undefined
+  ) {
+    if (!file) return;
+    setBusyKey(`ev-${branchId}-${kind}`);
+    setErrorMsg(null);
+    setFeedback(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(
+        `/api/identity/organizations/${encodeURIComponent(orgId)}/branches/${encodeURIComponent(branchId)}/evidence/${kind}`,
+        { method: "POST", body: formData }
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setErrorMsg(extractApiErrorMessage(data, "Falha ao enviar evidência."));
+        return;
+      }
+      if (data?.storageKey) {
+        if (kind === "facade") {
+          setFacadeKeys((prev) => ({ ...prev, [branchId]: String(data.storageKey) }));
+        } else {
+          setAddressKeys((prev) => ({ ...prev, [branchId]: String(data.storageKey) }));
+        }
+      }
+      setFeedback(
+        kind === "facade"
+          ? "Foto da fachada enviada em armazenamento privado."
+          : "Evidência de endereço enviada em armazenamento privado."
+      );
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
   async function handleSubmitPhysicalVerification(branchId: string) {
     setBusyKey(`phys-${branchId}`);
     setErrorMsg(null);
@@ -512,7 +567,7 @@ export function OrganizationConsole({
               Inteligência IPD
             </Link>
             <Link
-              href={`/dealers/${encodeURIComponent(orgId)}`}
+              href={`/lojas/${encodeURIComponent(overview.organization.slug || orgId)}`}
               className="inline-flex h-9 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-3 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
             >
               Ver vitrine pública
@@ -557,6 +612,16 @@ export function OrganizationConsole({
           >
             Equipe Comercial
           </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={tab === "profile" ? "primary" : "secondary"}
+            onClick={() => setTab("profile")}
+            iconLeft={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
+            data-testid="org-tab-profile"
+          >
+            Dados da loja
+          </Button>
         </div>
       </section>
 
@@ -580,7 +645,9 @@ export function OrganizationConsole({
         </div>
       ) : null}
 
-      {tab === "team" ? (
+      {tab === "profile" ? (
+        <OrgProfileEditor organization={overview.organization} onSaved={refreshOverview} />
+      ) : tab === "team" ? (
         <CommercialTeamConsole
           organizationId={orgId}
           roles={overview.roles.map((r) => ({ id: r.id, name: r.name }))}
@@ -1085,24 +1152,44 @@ export function OrganizationConsole({
                       <strong>Nunca exige CNPJ/RUC ou contrato social.</strong>
                     </p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                      <Input
-                        label="Chave/URL da foto da fachada"
-                        placeholder="evidence/fachada-filial.jpg"
-                        value={facadeKeys[branch.id] ?? ""}
-                        onChange={(e) =>
-                          setFacadeKeys((prev) => ({ ...prev, [branch.id]: e.target.value }))
-                        }
-                        data-testid={`branch-facade-input-${branch.id}`}
-                      />
-                      <Input
-                        label="Evidência complementar de endereço (opcional)"
-                        placeholder="evidence/placa-numero.jpg"
-                        value={addressKeys[branch.id] ?? ""}
-                        onChange={(e) =>
-                          setAddressKeys((prev) => ({ ...prev, [branch.id]: e.target.value }))
-                        }
-                        data-testid={`branch-address-ev-input-${branch.id}`}
-                      />
+                      <div className="space-y-1">
+                        <Input
+                          label="Foto da fachada (chave ou upload)"
+                          placeholder="evidence/fachada-filial.jpg"
+                          value={facadeKeys[branch.id] ?? ""}
+                          onChange={(e) =>
+                            setFacadeKeys((prev) => ({ ...prev, [branch.id]: e.target.value }))
+                          }
+                          data-testid={`branch-facade-input-${branch.id}`}
+                        />
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,application/pdf"
+                          className="text-[11px] text-[#969DA6]"
+                          onChange={(e) =>
+                            void handleUploadEvidence(branch.id, "facade", e.target.files?.[0])
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Input
+                          label="Evidência de endereço (opcional)"
+                          placeholder="evidence/placa-numero.jpg"
+                          value={addressKeys[branch.id] ?? ""}
+                          onChange={(e) =>
+                            setAddressKeys((prev) => ({ ...prev, [branch.id]: e.target.value }))
+                          }
+                          data-testid={`branch-address-ev-input-${branch.id}`}
+                        />
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,application/pdf"
+                          className="text-[11px] text-[#969DA6]"
+                          onChange={(e) =>
+                            void handleUploadEvidence(branch.id, "address", e.target.files?.[0])
+                          }
+                        />
+                      </div>
                       <Input
                         label="Observações de localização"
                         placeholder="Horário comercial e referência"
