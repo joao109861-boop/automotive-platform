@@ -14,8 +14,10 @@ const ORT_WASM_PATH = "/ort/";
 const MODEL_INPUT_SIZE = 384;
 const CONFIDENCE_THRESHOLD = 0.25;
 
-type OrtModule = typeof import("onnxruntime-web");
-type OrtSession = import("onnxruntime-web").InferenceSession;
+// Usa o build "wasm" (CPU) que depende apenas de ort-wasm-simd-threaded.wasm servido em /ort/.
+// O build padrão ("onnxruntime-web") exige a variante JSEP/WebGPU (.jsep.wasm), que não é servida.
+type OrtModule = typeof import("onnxruntime-web/wasm");
+type OrtSession = import("onnxruntime-web/wasm").InferenceSession;
 
 let ortModulePromise: Promise<OrtModule> | null = null;
 let sessionPromise: Promise<OrtSession> | null = null;
@@ -27,11 +29,16 @@ function clamp01(value: number): number {
 
 async function getOrtAndSession(): Promise<{ ort: OrtModule; session: OrtSession }> {
   if (!ortModulePromise) {
-    ortModulePromise = import("onnxruntime-web").then((mod) => {
-      mod.env.wasm.wasmPaths = ORT_WASM_PATH;
-      mod.env.wasm.numThreads = 1;
-      return mod;
-    });
+    ortModulePromise = import("onnxruntime-web/wasm")
+      .then((mod) => {
+        mod.env.wasm.wasmPaths = ORT_WASM_PATH;
+        mod.env.wasm.numThreads = 1;
+        return mod;
+      })
+      .catch((err: unknown) => {
+        ortModulePromise = null;
+        throw err;
+      });
   }
   const ort = await ortModulePromise;
 
