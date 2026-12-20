@@ -176,7 +176,9 @@
       "exchange": "Permutar",
       "insurance": "Seguro",
       "parts": "Peças",
-      "maintenance": "Manutenção"
+      "maintenance": "Manutenção",
+      "rental": "Locação",
+      "towing": "Guinchos"
     },
     "shortcutNotices": {
       "buy": "Atalho Comprar ativo: exibindo a vitrine demonstrativa na Home.",
@@ -184,7 +186,9 @@
       "exchange": "Atalho Permutar ativo: filtrando apenas anúncios sintéticos que aceitam troca.",
       "insurance": "Simulador e cotações com corretoras parceiras (Modelo B) entram na Etapa 10.",
       "parts": "AutoParts Connect disponível: busque peças por código OEM, voz ou foto e solicite cotações regionais.",
-      "maintenance": "AutoPassport e Oficinas disponíveis: acompanhe histórico de manutenção e agende serviços verificados."
+      "maintenance": "AutoPassport e Oficinas disponíveis: acompanhe histórico de manutenção e agende serviços verificados.",
+      "rental": "Locação de veículos em breve: compare planos, diárias e opções com locadoras parceiras.",
+      "towing": "Assistência e guinchos em breve: acione socorro 24h e prestadores verificados na sua região."
     },
     "shortcutCtas": {
       "marketplace": "Abrir Marketplace real",

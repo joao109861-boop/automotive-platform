@@ -176,7 +176,9 @@
       "exchange": "Permutar",
       "insurance": "Seguro",
       "parts": "Repuestos",
-      "maintenance": "Mantenimiento"
+      "maintenance": "Mantenimiento",
+      "rental": "Alquiler",
+      "towing": "Grúas"
     },
     "shortcutNotices": {
       "buy": "Acceso Comprar activo: mostrando la vitrina demostrativa en el Inicio.",
@@ -184,7 +186,9 @@
       "exchange": "Acceso Permutar activo: filtrando solo anuncios sintéticos que aceptan permuta.",
       "insurance": "El simulador y cotizaciones con corredoras habilitadas (Modelo B) entran en la Etapa 10.",
       "parts": "AutoParts Connect disponible: busca repuestos por código OEM, voz o foto y solicita cotizaciones regionales.",
-      "maintenance": "AutoPassport y Talleres disponibles: consulta el historial de mantenimiento y agenda servicios verificados."
+      "maintenance": "AutoPassport y Talleres disponibles: consulta el historial de mantenimiento y agenda servicios verificados.",
+      "rental": "Alquiler de vehículos próximamente: compara planes, tarifas diarias y opciones con arrendadoras asociadas.",
+      "towing": "Asistencia y grúas próximamente: solicita auxilio 24h y prestadores verificados en tu región."
     },
     "shortcutCtas": {
       "marketplace": "Abrir Marketplace real",
