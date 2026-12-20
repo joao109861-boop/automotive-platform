@@ -395,31 +395,81 @@ class DealerBranchPublicRead(BaseModel):
     formatted_address: str | None = Field(default=None, alias="formattedAddress")
     pin_confirmed: bool = Field(default=False, alias="pinConfirmed")
     physical_store_verified: bool = Field(default=False, alias="physicalStoreVerified")
+    opening_hours: dict[str, list[list[str]]] | None = Field(default=None, alias="openingHours")
+    distance_km: float | None = Field(default=None, alias="distanceKm")
+
+    model_config = {"populate_by_name": True}
+
+
+class DealerReviewPublicRead(BaseModel):
+    id: str
+    rating: int
+    comment: str
+    reviewer_name: str = Field(alias="reviewerName")
+    created_at: str = Field(alias="createdAt")
+
+    model_config = {"populate_by_name": True}
+
+
+class DealerContactsRead(BaseModel):
+    organization_id: str = Field(alias="organizationId")
+    branch_id: str | None = Field(default=None, alias="branchId")
+    commercial_whatsapp: str | None = Field(default=None, alias="commercialWhatsapp")
+    commercial_phone: str | None = Field(default=None, alias="commercialPhone")
+    commercial_email: str | None = Field(default=None, alias="commercialEmail")
 
     model_config = {"populate_by_name": True}
 
 
 class DealerStorefrontRead(BaseModel):
     organization_id: str = Field(alias="organizationId")
+    slug: str | None = None
     name: str
     org_type: str = Field(alias="orgType")
     country_code: str = Field(alias="countryCode")
+    state_code: str | None = Field(default=None, alias="stateCode")
+    city: str | None = None
     verification_status: str = Field(alias="verificationStatus")
     verified_badge_visible: bool = Field(alias="verifiedBadgeVisible")
     commercial_address: str | None = Field(alias="commercialAddress")
+    trade_description: str | None = Field(default=None, alias="tradeDescription")
+    opening_hours: dict[str, list[list[str]]] | None = Field(default=None, alias="openingHours")
+    logo_url: str | None = Field(default=None, alias="logoUrl")
+    banner_url: str | None = Field(default=None, alias="bannerUrl")
+    review_average: float | None = Field(default=None, alias="reviewAverage")
+    review_count: int = Field(default=0, alias="reviewCount")
+    reviews: list[DealerReviewPublicRead] = Field(default_factory=list)
     branches: list[DealerBranchPublicRead]
     listings: list[ListingSummaryRead]
 
     model_config = {"populate_by_name": True}
 
 
+class ProSellerContactsRead(BaseModel):
+    user_id: str = Field(alias="userId")
+    commercial_whatsapp: str | None = Field(default=None, alias="commercialWhatsapp")
+    commercial_phone: str | None = Field(default=None, alias="commercialPhone")
+    commercial_email: str | None = Field(default=None, alias="commercialEmail")
+
+    model_config = {"populate_by_name": True}
+
+
 class ProSellerPublicRead(BaseModel):
     user_id: str = Field(alias="userId")
+    slug: str | None = None
     display_name: str = Field(alias="displayName")
     country_code: str = Field(alias="countryCode")
     region_label: str | None = Field(alias="regionLabel")
     specialties: list[str]
+    trade_description: str | None = Field(default=None, alias="tradeDescription")
+    logo_url: str | None = Field(default=None, alias="logoUrl")
+    banner_url: str | None = Field(default=None, alias="bannerUrl")
+    facade_url: str | None = Field(default=None, alias="facadeUrl")
+    identity_verified: bool = Field(default=False, alias="identityVerified")
     has_physical_store: bool = Field(default=False, alias="hasPhysicalStore")
+    review_average: float | None = Field(default=None, alias="reviewAverage")
+    review_count: int = Field(default=0, alias="reviewCount")
+    reviews: list[DealerReviewPublicRead] = Field(default_factory=list)
     listings: list[ListingSummaryRead]
 
     model_config = {"populate_by_name": True}

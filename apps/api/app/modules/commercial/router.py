@@ -23,6 +23,8 @@ from app.modules.commercial.schemas import (
     ConversationReportRequest,
     DealerB2bInventoryItemRead,
     DealerB2bVisibilityRequest,
+    DealerBranchPublicRead,
+    DealerContactsRead,
     DealerStorefrontRead,
     ExchangePreferenceRead,
     ExchangePreferenceUpsertRequest,
@@ -39,6 +41,7 @@ from app.modules.commercial.schemas import (
     OfferStatusUpdateRequest,
     PrivateOfferThresholdRead,
     PrivateOfferThresholdUpdateRequest,
+    ProSellerContactsRead,
     ProSellerPublicRead,
     SandboxCheckoutRequest,
     SandboxCheckoutResponse,
@@ -421,13 +424,82 @@ def mark_notification_read(
             raise _map_error(exc) from exc
 
 
+def _parse_near_param(near: str | None) -> tuple[float | None, float | None]:
+    if not near or "," not in near:
+        return None, None
+    parts = near.split(",", 1)
+    try:
+        lat = float(parts[0].strip())
+        lng = float(parts[1].strip())
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "invalid_near", "message": "Use o formato near=lat,lng"},
+        ) from None
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "invalid_near", "message": "Coordenadas fora do intervalo válido."},
+        )
+    return lat, lng
+
+
 @router.get("/dealers/{organization_id}", response_model=DealerStorefrontRead)
 def get_public_dealer_storefront(
-    organization_id: str, settings: SettingsDep
+    organization_id: str,
+    settings: SettingsDep,
+    q: str | None = Query(default=None, max_length=120),
+    make: str | None = Query(default=None, max_length=80),
+    min_year: int | None = Query(default=None, alias="minYear", ge=1900, le=2100),
+    max_year: int | None = Query(default=None, alias="maxYear", ge=1900, le=2100),
+    max_price_minor: int | None = Query(default=None, alias="maxPriceMinor", ge=0),
+    near: str | None = Query(default=None, max_length=64),
 ) -> DealerStorefrontRead:
+    near_lat, near_lng = _parse_near_param(near)
     with get_db_connection(settings) as conn:
         try:
-            return CommercialRepository(conn).get_public_dealer_storefront(organization_id)
+            return CommercialRepository(conn).get_public_dealer_storefront(
+                organization_id,
+                q=q,
+                make=make,
+                min_year=min_year,
+                max_year=max_year,
+                max_price_minor=max_price_minor,
+                near_lat=near_lat,
+                near_lng=near_lng,
+            )
+        except ResourceNotFoundError as exc:
+            raise _map_error(exc) from exc
+
+
+@router.get("/dealers/{organization_id}/branches", response_model=list[DealerBranchPublicRead])
+def get_public_dealer_branches(
+    organization_id: str,
+    settings: SettingsDep,
+    near: str | None = Query(default=None, max_length=64),
+) -> list[DealerBranchPublicRead]:
+    near_lat, near_lng = _parse_near_param(near)
+    with get_db_connection(settings) as conn:
+        try:
+            return CommercialRepository(conn).get_public_dealer_branches(
+                organization_id, near_lat=near_lat, near_lng=near_lng
+            )
+        except ResourceNotFoundError as exc:
+            raise _map_error(exc) from exc
+
+
+@router.get("/dealers/{organization_id}/contacts", response_model=DealerContactsRead)
+def get_dealer_contacts(
+    organization_id: str,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+    branch_id: str | None = Query(default=None, alias="branchId"),
+) -> DealerContactsRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return CommercialRepository(conn).get_dealer_contacts_authenticated(
+                organization_id, user.user_id, branch_id=branch_id
+            )
         except ResourceNotFoundError as exc:
             raise _map_error(exc) from exc
 
@@ -437,5 +509,20 @@ def get_public_pro_seller(user_id: str, settings: SettingsDep) -> ProSellerPubli
     with get_db_connection(settings) as conn:
         try:
             return CommercialRepository(conn).get_public_pro_seller_profile(user_id)
+        except ResourceNotFoundError as exc:
+            raise _map_error(exc) from exc
+
+
+@router.get("/sellers/{user_id}/contacts", response_model=ProSellerContactsRead)
+def get_pro_seller_contacts(
+    user_id: str,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> ProSellerContactsRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return CommercialRepository(conn).get_pro_seller_contacts_authenticated(
+                user_id, user.user_id
+            )
         except ResourceNotFoundError as exc:
             raise _map_error(exc) from exc

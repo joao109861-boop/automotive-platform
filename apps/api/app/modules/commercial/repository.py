@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import urllib.parse
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
@@ -28,6 +29,8 @@ from app.modules.commercial.schemas import (
     DealerB2bInventoryItemRead,
     DealerB2bVisibilityRequest,
     DealerBranchPublicRead,
+    DealerContactsRead,
+    DealerReviewPublicRead,
     DealerStorefrontRead,
     ExchangePreferenceRead,
     ExchangePreferenceUpsertRequest,
@@ -47,6 +50,7 @@ from app.modules.commercial.schemas import (
     OfferStatusUpdateRequest,
     PrivateOfferThresholdRead,
     PrivateOfferThresholdUpdateRequest,
+    ProSellerContactsRead,
     ProSellerPublicRead,
     PublicationOrderRead,
     SandboxCheckoutRequest,
@@ -1962,16 +1966,56 @@ class CommercialRepository:
             createdAt=str(row[7]),
         )
 
-    def get_public_dealer_storefront(self, organization_id: str) -> DealerStorefrontRead:
+    @staticmethod
+    def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+        r = 6371.0
+        dlat = math.radians(lat2 - lat1)
+        dlon = math.radians(lon2 - lon1)
+        a = (
+            math.sin(dlat / 2) ** 2
+            + math.cos(math.radians(lat1))
+            * math.cos(math.radians(lat2))
+            * math.sin(dlon / 2) ** 2
+        )
+        return round(r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 2)
+
+    @staticmethod
+    def _parse_hours(raw: Any) -> dict[str, list[list[str]]] | None:
+        if not raw:
+            return None
+        try:
+            parsed = json.loads(str(raw))
+            return parsed if isinstance(parsed, dict) else None
+        except json.JSONDecodeError:
+            return None
+
+    def _resolve_dealer_org(self, org_or_slug: str) -> tuple[Any, ...]:
         org = self.conn.execute(
             """
-            SELECT id, name, org_type, country_code, verification_status, commercial_address
-            FROM organizations WHERE id = ?
+            SELECT id, slug, name, org_type, country_code, state_code, city,
+                   verification_status, commercial_address, trade_description,
+                   opening_hours_json, logo_url, banner_url,
+                   commercial_whatsapp, commercial_phone, commercial_email
+            FROM organizations
+            WHERE id = ? OR slug = ?
+            LIMIT 1
             """,
-            (organization_id,),
+            (org_or_slug, org_or_slug),
         ).fetchone()
-        if org is None or str(org[2]) != "dealer":
+        if org is None or str(org[3]) != "dealer":
             raise ResourceNotFoundError("Loja/concessionária não encontrada.")
+        return tuple(org)
+
+    def get_public_dealer_branches(
+        self,
+        org_or_slug: str,
+        *,
+        near_lat: float | None = None,
+        near_lng: float | None = None,
+    ) -> list[DealerBranchPublicRead]:
+        org = self._resolve_dealer_org(org_or_slug)
+        organization_id = str(org[0])
+        org_hours = self._parse_hours(org[10])
         branches = self.conn.execute(
             """
             SELECT b.id, b.name, b.country_code, b.city, b.is_headquarters,
@@ -1982,7 +2026,8 @@ class CommercialRepository:
                        AND vb.subject_id = b.id
                        AND vb.badge_code = 'physical_store_verified'
                        AND vb.status = 'active'
-                   )
+                   ),
+                   b.opening_hours_json
             FROM branches b
             LEFT JOIN branch_locations bl ON bl.branch_id = b.id
             WHERE b.organization_id = ?
@@ -1990,6 +2035,111 @@ class CommercialRepository:
             """,
             (organization_id,),
         ).fetchall()
+        result: list[DealerBranchPublicRead] = []
+        for b in branches:
+            lat = float(b[5]) if b[5] is not None else None
+            lng = float(b[6]) if b[6] is not None else None
+            dist_km: float | None = None
+            if near_lat is not None and near_lng is not None and lat is not None and lng is not None:
+                dist_km = self._haversine_km(near_lat, near_lng, lat, lng)
+            branch_hours = self._parse_hours(b[10]) or org_hours
+            result.append(
+                DealerBranchPublicRead(
+                    id=str(b[0]),
+                    name=str(b[1]),
+                    countryCode=str(b[2]),
+                    city=str(b[3]),
+                    isHeadquarters=bool(b[4]),
+                    latitude=lat,
+                    longitude=lng,
+                    formattedAddress=str(b[7]) if b[7] is not None else None,
+                    pinConfirmed=b[8] is not None,
+                    physicalStoreVerified=bool(b[9]),
+                    openingHours=branch_hours,
+                    distanceKm=dist_km,
+                )
+            )
+        if near_lat is not None and near_lng is not None:
+            result.sort(key=lambda item: (item.distance_km is None, item.distance_km or 0.0))
+        return result
+
+    def get_dealer_contacts_authenticated(
+        self,
+        org_or_slug: str,
+        user_id: str,
+        *,
+        branch_id: str | None = None,
+    ) -> DealerContactsRead:
+        org = self._resolve_dealer_org(org_or_slug)
+        organization_id = str(org[0])
+        whatsapp = str(org[13]) if org[13] else None
+        phone = str(org[14]) if org[14] else None
+        email = str(org[15]) if org[15] else None
+        resolved_branch_id: str | None = None
+        if branch_id:
+            b_row = self.conn.execute(
+                """
+                SELECT id, commercial_whatsapp, commercial_phone, commercial_email
+                FROM branches
+                WHERE id = ? AND organization_id = ?
+                """,
+                (branch_id, organization_id),
+            ).fetchone()
+            if b_row is not None:
+                resolved_branch_id = str(b_row[0])
+                whatsapp = str(b_row[1]) if b_row[1] else whatsapp
+                phone = str(b_row[2]) if b_row[2] else phone
+                email = str(b_row[3]) if b_row[3] else email
+
+        now = _utc_now()
+        try:
+            self.conn.execute(
+                """
+                INSERT INTO store_events (
+                    id, organization_id, branch_id, event_type,
+                    actor_user_id, visitor_key, metadata_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(uuid4()),
+                    organization_id,
+                    resolved_branch_id,
+                    "contact_revealed",
+                    user_id,
+                    None,
+                    json.dumps({"source": "storefront"}),
+                    now,
+                ),
+            )
+            self.conn.commit()
+        except Exception:
+            pass
+
+        return DealerContactsRead(
+            organizationId=organization_id,
+            branchId=resolved_branch_id,
+            commercialWhatsapp=whatsapp,
+            commercialPhone=phone,
+            commercialEmail=email,
+        )
+
+    def get_public_dealer_storefront(
+        self,
+        org_or_slug: str,
+        *,
+        q: str | None = None,
+        make: str | None = None,
+        min_year: int | None = None,
+        max_year: int | None = None,
+        max_price_minor: int | None = None,
+        near_lat: float | None = None,
+        near_lng: float | None = None,
+    ) -> DealerStorefrontRead:
+        org = self._resolve_dealer_org(org_or_slug)
+        organization_id = str(org[0])
+        branches = self.get_public_dealer_branches(
+            organization_id, near_lat=near_lat, near_lng=near_lng
+        )
         mkt_repo = MarketplaceRepository(self.conn)
         rows = mkt_repo._query_listing_rows()
         org_listing_ids = {
@@ -2004,45 +2154,116 @@ class CommercialRepository:
             for r in rows
             if str(r[0]) in org_listing_ids
         ]
-        ver_status = str(org[4])
-        any_branch_verified = any(bool(b[9]) for b in branches)
-        return DealerStorefrontRead(
-            organizationId=str(org[0]),
-            name=str(org[1]),
-            orgType=str(org[2]),
-            countryCode=str(org[3]),
-            verificationStatus=ver_status,
-            verifiedBadgeVisible=any_branch_verified or ver_status == "verified",
-            commercialAddress=str(org[5]) if org[5] is not None else None,
-            branches=[
-                DealerBranchPublicRead(
-                    id=str(b[0]),
-                    name=str(b[1]),
-                    countryCode=str(b[2]),
-                    city=str(b[3]),
-                    isHeadquarters=bool(b[4]),
-                    latitude=float(b[5]) if b[5] is not None else None,
-                    longitude=float(b[6]) if b[6] is not None else None,
-                    formattedAddress=str(b[7]) if b[7] is not None else None,
-                    pinConfirmed=b[8] is not None,
-                    physicalStoreVerified=bool(b[9]),
+        if q:
+            q_low = q.strip().lower()
+            summaries = [
+                s
+                for s in summaries
+                if q_low in s.title.lower()
+                or q_low in (s.make_name or "").lower()
+                or q_low in (s.model_name or "").lower()
+            ]
+        if make:
+            m_low = make.strip().lower()
+            summaries = [s for s in summaries if (s.make_name or "").lower() == m_low]
+        if min_year is not None:
+            summaries = [s for s in summaries if (s.model_year or 0) >= min_year]
+        if max_year is not None:
+            summaries = [s for s in summaries if (s.model_year or 9999) <= max_year]
+        if max_price_minor is not None:
+            summaries = [s for s in summaries if s.amount_minor <= max_price_minor]
+
+        reviews: list[DealerReviewPublicRead] = []
+        review_average: float | None = None
+        review_count = 0
+        try:
+            rev_rows = self.conn.execute(
+                """
+                SELECT r.id, r.rating, r.comment, COALESCE(u.name, 'Usuário'), r.created_at
+                FROM seller_reviews r
+                LEFT JOIN user u ON u.id = r.reviewer_user_id
+                WHERE r.subject_type = 'organization'
+                  AND r.subject_id = ?
+                  AND r.status = 'published'
+                ORDER BY r.created_at DESC
+                LIMIT 20
+                """,
+                (organization_id,),
+            ).fetchall()
+            reviews = [
+                DealerReviewPublicRead(
+                    id=str(rv[0]),
+                    rating=int(rv[1]),
+                    comment=str(rv[2]),
+                    reviewerName=str(rv[3]),
+                    createdAt=str(rv[4]),
                 )
-                for b in branches
-            ],
+                for rv in rev_rows
+            ]
+            review_count = len(reviews)
+            if review_count > 0:
+                review_average = round(sum(r.rating for r in reviews) / review_count, 2)
+        except Exception:
+            reviews = []
+
+        ver_status = str(org[7])
+        any_branch_verified = any(b.physical_store_verified for b in branches)
+        return DealerStorefrontRead(
+            organizationId=organization_id,
+            slug=str(org[1]) if org[1] else None,
+            name=str(org[2]),
+            orgType=str(org[3]),
+            countryCode=str(org[4]),
+            stateCode=str(org[5]) if org[5] else None,
+            city=str(org[6]) if org[6] else None,
+            verificationStatus=ver_status,
+            # Selo público vem exclusivamente da verificação física das filiais.
+            verifiedBadgeVisible=any_branch_verified,
+            commercialAddress=str(org[8]) if org[8] is not None else None,
+            tradeDescription=str(org[9]) if org[9] is not None else None,
+            openingHours=self._parse_hours(org[10]),
+            logoUrl=str(org[11]) if org[11] is not None else None,
+            bannerUrl=str(org[12]) if org[12] is not None else None,
+            reviewAverage=review_average,
+            reviewCount=review_count,
+            reviews=reviews,
+            branches=branches,
             listings=summaries,
         )
 
-    def get_public_pro_seller_profile(self, user_id: str) -> ProSellerPublicRead:
+    def _resolve_pro_seller(self, user_or_slug: str) -> tuple[Any, ...]:
         pro = self.conn.execute(
             """
-            SELECT user_id, display_name, country_code, region_label, specialties_json
+            SELECT user_id, display_name, country_code, region_label, specialties_json,
+                   slug, trade_description, logo_url, banner_url, facade_url,
+                   commercial_whatsapp, commercial_phone, commercial_email
             FROM profiles
-            WHERE user_id = ? AND profile_type = 'independent_pro' AND status = 'active'
+            WHERE (user_id = ? OR slug = ?)
+              AND profile_type = 'independent_pro'
+              AND status = 'active'
+            LIMIT 1
             """,
-            (user_id,),
+            (user_or_slug, user_or_slug),
         ).fetchone()
         if pro is None:
             raise ResourceNotFoundError("Perfil PRO independente não encontrado.")
+        return tuple(pro)
+
+    def get_pro_seller_contacts_authenticated(
+        self, user_or_slug: str, actor_user_id: str
+    ) -> ProSellerContactsRead:
+        pro = self._resolve_pro_seller(user_or_slug)
+        seller_user_id = str(pro[0])
+        return ProSellerContactsRead(
+            userId=seller_user_id,
+            commercialWhatsapp=str(pro[10]) if pro[10] else None,
+            commercialPhone=str(pro[11]) if pro[11] else None,
+            commercialEmail=str(pro[12]) if pro[12] else None,
+        )
+
+    def get_public_pro_seller_profile(self, user_or_slug: str) -> ProSellerPublicRead:
+        pro = self._resolve_pro_seller(user_or_slug)
+        user_id = str(pro[0])
         specialties: list[str] = []
         if pro[4]:
             try:
@@ -2066,12 +2287,70 @@ class CommercialRepository:
             for r in rows
             if str(r[0]) in seller_listing_ids
         ]
+        identity_verified = bool(
+            self.conn.execute(
+                """
+                SELECT 1 FROM verification_badges
+                WHERE subject_type = 'user'
+                  AND subject_id = ?
+                  AND badge_code = 'identity_verified'
+                  AND status = 'active'
+                LIMIT 1
+                """,
+                (user_id,),
+            ).fetchone()
+        )
+        # Loja virtual nunca recebe selo físico automaticamente (nem por foto de fachada).
+        has_physical_store = False
+
+        reviews: list[DealerReviewPublicRead] = []
+        review_average: float | None = None
+        review_count = 0
+        try:
+            rev_rows = self.conn.execute(
+                """
+                SELECT r.id, r.rating, r.comment, COALESCE(u.name, 'Usuário'), r.created_at
+                FROM seller_reviews r
+                LEFT JOIN user u ON u.id = r.reviewer_user_id
+                WHERE r.subject_type = 'user'
+                  AND r.subject_id = ?
+                  AND r.status = 'published'
+                ORDER BY r.created_at DESC
+                LIMIT 20
+                """,
+                (user_id,),
+            ).fetchall()
+            reviews = [
+                DealerReviewPublicRead(
+                    id=str(rv[0]),
+                    rating=int(rv[1]),
+                    comment=str(rv[2]),
+                    reviewerName=str(rv[3]),
+                    createdAt=str(rv[4]),
+                )
+                for rv in rev_rows
+            ]
+            review_count = len(reviews)
+            if review_count > 0:
+                review_average = round(sum(r.rating for r in reviews) / review_count, 2)
+        except Exception:
+            reviews = []
+
         return ProSellerPublicRead(
-            userId=str(pro[0]),
+            userId=user_id,
+            slug=str(pro[5]) if pro[5] else None,
             displayName=str(pro[1]),
             countryCode=str(pro[2]),
             regionLabel=str(pro[3]) if pro[3] is not None else None,
             specialties=specialties,
-            hasPhysicalStore=False,
+            tradeDescription=str(pro[6]) if pro[6] is not None else None,
+            logoUrl=str(pro[7]) if pro[7] is not None else None,
+            bannerUrl=str(pro[8]) if pro[8] is not None else None,
+            facadeUrl=str(pro[9]) if pro[9] is not None else None,
+            identityVerified=identity_verified,
+            hasPhysicalStore=has_physical_store,
+            reviewAverage=review_average,
+            reviewCount=review_count,
+            reviews=reviews,
             listings=summaries,
         )

@@ -260,7 +260,10 @@ class OrgHierarchyRepository:
     def _require_org(self, organization_id: str) -> tuple[Any, ...]:
         row = self.conn.execute(
             """
-            SELECT id, name, slug, org_type, country_code, verification_status, commercial_address
+            SELECT id, name, slug, org_type, country_code, verification_status, commercial_address,
+                   state_code, city, legal_name, tax_id, responsible_name,
+                   commercial_whatsapp, commercial_phone, commercial_email,
+                   trade_description, opening_hours_json, logo_url, banner_url
             FROM organizations WHERE id = ?
             """,
             (organization_id,),
@@ -618,6 +621,15 @@ class OrgHierarchyRepository:
     def get_overview(self, organization_id: str, user_id: str) -> OrgHierarchyOverviewResponse:
         actor_membership_id, actor_perms, _ = self._require_actor(organization_id, user_id)
         org_row = self._require_org(organization_id)
+        org_hours = None
+        if len(org_row) > 16 and org_row[16]:
+            try:
+                parsed = json.loads(str(org_row[16]))
+                if isinstance(parsed, dict):
+                    org_hours = parsed
+            except json.JSONDecodeError:
+                org_hours = None
+
         org_read = OrgOrganizationRead(
             id=str(org_row[0]),
             name=str(org_row[1]),
@@ -626,6 +638,18 @@ class OrgHierarchyRepository:
             countryCode=str(org_row[4]),
             verificationStatus=str(org_row[5]),
             commercialAddress=str(org_row[6]) if org_row[6] is not None else None,
+            stateCode=str(org_row[7]) if len(org_row) > 7 and org_row[7] else None,
+            city=str(org_row[8]) if len(org_row) > 8 and org_row[8] else None,
+            legalName=str(org_row[9]) if len(org_row) > 9 and org_row[9] else None,
+            taxId=str(org_row[10]) if len(org_row) > 10 and org_row[10] else None,
+            responsibleName=str(org_row[11]) if len(org_row) > 11 and org_row[11] else None,
+            commercialWhatsapp=str(org_row[12]) if len(org_row) > 12 and org_row[12] else None,
+            commercialPhone=str(org_row[13]) if len(org_row) > 13 and org_row[13] else None,
+            commercialEmail=str(org_row[14]) if len(org_row) > 14 and org_row[14] else None,
+            tradeDescription=str(org_row[15]) if len(org_row) > 15 and org_row[15] else None,
+            openingHours=org_hours,
+            logoUrl=str(org_row[17]) if len(org_row) > 17 and org_row[17] else None,
+            bannerUrl=str(org_row[18]) if len(org_row) > 18 and org_row[18] else None,
         )
 
         role_rows = self.conn.execute(
@@ -1495,7 +1519,9 @@ class OrgHierarchyRepository:
                        AND vb.subject_id = b.id
                        AND vb.badge_code = 'physical_store_verified'
                        AND vb.status = 'active'
-                   )
+                   ),
+                   b.commercial_whatsapp, b.commercial_phone, b.commercial_email,
+                   b.opening_hours_json
             FROM branches b
             LEFT JOIN branch_locations bl ON bl.branch_id = b.id
             WHERE b.organization_id = ?
@@ -1530,6 +1556,14 @@ class OrgHierarchyRepository:
                     pinConfirmedAt=str(row[15]) if row[15] is not None else None,
                     updatedAt=str(row[16] or _utc_now()),
                 )
+            b_hours = None
+            if len(row) > 21 and row[21]:
+                try:
+                    parsed = json.loads(str(row[21]))
+                    if isinstance(parsed, dict):
+                        b_hours = parsed
+                except json.JSONDecodeError:
+                    b_hours = None
             out.append(
                 OrgBranchSummaryRead(
                     id=branch_id,
@@ -1538,6 +1572,10 @@ class OrgHierarchyRepository:
                     countryCode=str(row[3]),
                     city=str(row[4]),
                     commercialAddress=str(row[5]) if row[5] is not None else None,
+                    commercialWhatsapp=str(row[18]) if len(row) > 18 and row[18] else None,
+                    commercialPhone=str(row[19]) if len(row) > 19 and row[19] else None,
+                    commercialEmail=str(row[20]) if len(row) > 20 and row[20] else None,
+                    openingHours=b_hours,
                     isHeadquarters=bool(row[6]),
                     location=loc,
                     physicalStoreVerified=bool(row[17]),

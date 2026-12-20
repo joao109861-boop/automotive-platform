@@ -139,6 +139,10 @@ class OrgBranchSummaryRead(BaseModel):
     country_code: str = Field(alias="countryCode")
     city: str
     commercial_address: str | None = Field(alias="commercialAddress")
+    commercial_whatsapp: str | None = Field(default=None, alias="commercialWhatsapp")
+    commercial_phone: str | None = Field(default=None, alias="commercialPhone")
+    commercial_email: str | None = Field(default=None, alias="commercialEmail")
+    opening_hours: dict[str, list[list[str]]] | None = Field(default=None, alias="openingHours")
     is_headquarters: bool = Field(alias="isHeadquarters")
     location: BranchLocationRead | None = None
     physical_store_verified: bool = Field(alias="physicalStoreVerified")
@@ -232,8 +236,20 @@ class OrgOrganizationRead(BaseModel):
     slug: str
     org_type: str = Field(alias="orgType")
     country_code: str = Field(alias="countryCode")
+    state_code: str | None = Field(default=None, alias="stateCode")
+    city: str | None = None
+    legal_name: str | None = Field(default=None, alias="legalName")
+    tax_id: str | None = Field(default=None, alias="taxId")
+    responsible_name: str | None = Field(default=None, alias="responsibleName")
     verification_status: str = Field(alias="verificationStatus")
     commercial_address: str | None = Field(alias="commercialAddress")
+    commercial_whatsapp: str | None = Field(default=None, alias="commercialWhatsapp")
+    commercial_phone: str | None = Field(default=None, alias="commercialPhone")
+    commercial_email: str | None = Field(default=None, alias="commercialEmail")
+    trade_description: str | None = Field(default=None, alias="tradeDescription")
+    opening_hours: dict[str, list[list[str]]] | None = Field(default=None, alias="openingHours")
+    logo_url: str | None = Field(default=None, alias="logoUrl")
+    banner_url: str | None = Field(default=None, alias="bannerUrl")
 
     model_config = {"populate_by_name": True}
 
