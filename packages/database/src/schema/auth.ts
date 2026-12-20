@@ -86,3 +86,23 @@ export const passkey = sqliteTable(
     index("idx_passkey_credential_id").on(table.credentialID)
   ]
 );
+
+/**
+ * Descritores matemáticos faciais (128 floats) para login 1:N e verificação 2FA.
+ * Nunca armazena imagens/fotos do rosto (conformidade LGPD / Paraguai).
+ */
+export const userFaceDescriptor = sqliteTable(
+  "user_face_descriptors",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .unique()
+      .references(() => user.id, { onDelete: "cascade" }),
+    descriptorJson: text("descriptor_json").notNull(),
+    label: text("label").notNull().default("Rosto principal"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull()
+  },
+  (table) => [index("idx_user_face_descriptors_user_id").on(table.userId)]
+);
