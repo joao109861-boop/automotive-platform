@@ -221,8 +221,13 @@ class FinancialSummaryRead(BaseModel):
 class AnalyticsSummaryRead(BaseModel):
     listing_views: int = Field(alias="listingViews")
     listing_whatsapp_clicks: int = Field(alias="listingWhatsappClicks")
+    listing_shares: int = Field(default=0, alias="listingShares")
+    listing_compares: int = Field(default=0, alias="listingCompares")
+    listing_favorites: int = Field(default=0, alias="listingFavorites")
+    unique_visitors: int = Field(default=0, alias="uniqueVisitors")
     store_views: int = Field(alias="storeViews")
     store_whatsapp_clicks: int = Field(alias="storeWhatsappClicks")
+    contact_revealed: int = Field(default=0, alias="contactRevealed")
     ctr_pct: float | None = Field(alias="ctrPct")
     zero_result_searches: int = Field(alias="zeroResultSearches")
     top_search_queries: list[str] = Field(alias="topSearchQueries")

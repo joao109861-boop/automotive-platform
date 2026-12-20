@@ -1323,6 +1323,21 @@ class InventoryCrmRepository:
         le_map = {str(r[0]): int(r[1]) for r in le_rows}
         listing_views = le_map.get("view", 0)
         listing_wa = le_map.get("whatsapp_click", 0)
+        listing_shares = le_map.get("share", 0)
+        listing_compares = le_map.get("compare", 0)
+        listing_favorites = le_map.get("favorite", 0)
+
+        unique_row = self.conn.execute(
+            f"""
+            SELECT COUNT(DISTINCT COALESCE(le.actor_user_id, le.anonymous_session_id, le.visitor_fingerprint_hash))
+            FROM listing_events le
+            JOIN listings l ON l.id = le.listing_id
+            WHERE {l_where}
+              AND COALESCE(le.actor_user_id, le.anonymous_session_id, le.visitor_fingerprint_hash) IS NOT NULL
+            """,
+            l_params,
+        ).fetchone()
+        unique_visitors = int(unique_row[0]) if unique_row and unique_row[0] else 0
 
         se_rows = self.conn.execute(
             f"""
@@ -1336,6 +1351,7 @@ class InventoryCrmRepository:
         se_map = {str(r[0]): int(r[1]) for r in se_rows}
         store_views = se_map.get("store_view", 0)
         store_wa = se_map.get("whatsapp_click", 0)
+        contact_revealed = se_map.get("contact_revealed", 0)
 
         zero_row = self.conn.execute(
             "SELECT COUNT(*) FROM search_events WHERE is_zero_results = 1"
@@ -1354,8 +1370,13 @@ class InventoryCrmRepository:
         return AnalyticsSummaryRead(
             listingViews=listing_views,
             listingWhatsappClicks=listing_wa,
+            listingShares=listing_shares,
+            listingCompares=listing_compares,
+            listingFavorites=listing_favorites,
+            uniqueVisitors=unique_visitors,
             storeViews=store_views,
             storeWhatsappClicks=store_wa,
+            contactRevealed=contact_revealed,
             ctrPct=ctr_pct,
             zeroResultSearches=int(zero_row[0]) if zero_row else 0,
             topSearchQueries=[str(r[0]) for r in top_q_rows],
