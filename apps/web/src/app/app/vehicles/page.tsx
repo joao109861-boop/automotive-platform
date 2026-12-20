@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import type { TradeInItem } from "@/components/portal/account-hub";
 import type { CatalogConfigurationSummary } from "@/components/catalog/catalog-explorer";
 import {
   VehiclesManager,
@@ -18,8 +19,12 @@ export default async function VehiclesPage() {
     redirect("/auth/login");
   }
 
-  const [vehiclesRes, cfgRes] = await Promise.all([
+  const [vehiclesRes, tradeInsRes, cfgRes] = await Promise.all([
     callFastApiAuthenticated<PhysicalVehicleItem[]>("/api/v1/vehicles", {
+      method: "GET",
+      token: session.token
+    }),
+    callFastApiAuthenticated<TradeInItem[]>("/api/v1/trade-ins", {
       method: "GET",
       token: session.token
     }),
@@ -38,6 +43,7 @@ export default async function VehiclesPage() {
     <VehiclesManager
       initialVehicles={vehiclesRes.data ?? []}
       configurations={configurations}
+      initialTradeIns={tradeInsRes.data ?? []}
     />
   );
 }

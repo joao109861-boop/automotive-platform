@@ -4,7 +4,6 @@ import {
   AccountHub,
   type IdentityMePayload,
   type PendingIdentityVerificationItem,
-  type TradeInItem,
   type VerificationsSummaryPayload
 } from "@/components/portal/account-hub";
 import { callFastApiAuthenticated, getServerAuthenticatedSession } from "@/lib/server-identity";
@@ -17,16 +16,12 @@ export default async function AccountPortalPage() {
     redirect("/auth/login");
   }
 
-  const [identityRes, verifRes, tradeInsRes] = await Promise.all([
+  const [identityRes, verifRes] = await Promise.all([
     callFastApiAuthenticated<IdentityMePayload>("/api/v1/identity/me", {
       method: "GET",
       token: session.token
     }),
     callFastApiAuthenticated<VerificationsSummaryPayload>("/api/v1/verifications/me", {
-      method: "GET",
-      token: session.token
-    }),
-    callFastApiAuthenticated<TradeInItem[]>("/api/v1/trade-ins", {
       method: "GET",
       token: session.token
     })
@@ -56,7 +51,6 @@ export default async function AccountPortalPage() {
     <AccountHub
       initialData={identityRes.data}
       initialVerifications={verifRes.data}
-      initialTradeIns={tradeInsRes.data ?? []}
       initialPendingAdminVerifications={pendingAdminVerifications}
     />
   );
