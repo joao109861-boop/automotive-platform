@@ -46,6 +46,7 @@ export function HomeShowcase() {
   const [voiceNoticeVisible, setVoiceNoticeVisible] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState<DemoVehicleCardItem | null>(null);
+  const isDiscoveryShortcut = activeShortcut === "buy" || activeShortcut === "exchange";
 
   const filteredVehicles = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -77,6 +78,9 @@ export function HomeShowcase() {
       setExchangeOnly(false);
     } else if (key === "exchange") {
       setExchangeOnly(true);
+    } else {
+      setVoiceNoticeVisible(false);
+      setMobileFiltersOpen(false);
     }
   }
 
@@ -169,55 +173,59 @@ export function HomeShowcase() {
             </p>
 
             {/* Busca por texto + microfone fallback */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-              }}
-              className="flex flex-col gap-2 rounded-xl border border-[#363B42] bg-[#1C1F23]/95 p-2.5 sm:flex-row sm:items-center"
-            >
-              <div className="relative flex-1">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#969DA6]"
-                  aria-hidden="true"
-                />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={tHome("searchPlaceholder")}
-                  aria-label={tHome("searchPlaceholder")}
-                  data-testid="home-search-input"
-                  className="h-10 w-full rounded-lg bg-[#121416] pl-9 pr-3 text-sm text-[#F4F5F7] placeholder:text-[#969DA6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => {
-                    setVoiceNoticeVisible((prev) => !prev);
-                    searchInputRef.current?.focus();
+            {isDiscoveryShortcut ? (
+              <>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
                   }}
-                  aria-label={tHome("voiceButton")}
-                  data-testid="voice-search-btn"
-                  iconLeft={<Mic className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />}
+                  className="flex flex-col gap-2 rounded-xl border border-[#363B42] bg-[#1C1F23]/95 p-2.5 sm:flex-row sm:items-center"
                 >
-                  <span className="sm:hidden">{tHome("voiceButton")}</span>
-                </Button>
-                <Button type="submit" variant="primary" size="md" data-testid="home-search-submit">
-                  {tHome("searchButton")}
-                </Button>
-              </div>
-            </form>
+                  <div className="relative flex-1">
+                    <Search
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#969DA6]"
+                      aria-hidden="true"
+                    />
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={tHome("searchPlaceholder")}
+                      aria-label={tHome("searchPlaceholder")}
+                      data-testid="home-search-input"
+                      className="h-10 w-full rounded-lg bg-[#121416] pl-9 pr-3 text-sm text-[#F4F5F7] placeholder:text-[#969DA6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() => {
+                        setVoiceNoticeVisible((prev) => !prev);
+                        searchInputRef.current?.focus();
+                      }}
+                      aria-label={tHome("voiceButton")}
+                      data-testid="voice-search-btn"
+                      iconLeft={<Mic className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />}
+                    >
+                      <span className="sm:hidden">{tHome("voiceButton")}</span>
+                    </Button>
+                    <Button type="submit" variant="primary" size="md" data-testid="home-search-submit">
+                      {tHome("searchButton")}
+                    </Button>
+                  </div>
+                </form>
 
-            {voiceNoticeVisible ? (
-              <p
-                role="status"
-                className="rounded-lg border border-[#FF6B00]/40 bg-[#1C1F23] px-3 py-2 text-xs text-[#FF9140]"
-              >
-                {tHome("voiceFallbackNotice")}
-              </p>
+                {voiceNoticeVisible ? (
+                  <p
+                    role="status"
+                    className="rounded-lg border border-[#FF6B00]/40 bg-[#1C1F23] px-3 py-2 text-xs text-[#FF9140]"
+                  >
+                    {tHome("voiceFallbackNotice")}
+                  </p>
+                ) : null}
+              </>
             ) : null}
 
             {/* Atalhos principais */}
@@ -276,9 +284,11 @@ export function HomeShowcase() {
               </span>
             ) : null}
           </div>
-          <span className="text-xs font-semibold text-[#F4F5F7] tabular-nums" data-testid="results-count">
-            {tHome("resultsCount", { count: filteredVehicles.length })}
-          </span>
+          {isDiscoveryShortcut ? (
+            <span className="text-xs font-semibold text-[#F4F5F7] tabular-nums" data-testid="results-count">
+              {tHome("resultsCount", { count: filteredVehicles.length })}
+            </span>
+          ) : null}
         </div>
 
         {activeShortcut === "sell" ? (
@@ -339,61 +349,63 @@ export function HomeShowcase() {
           </section>
         ) : null}
 
-        <div className="flex flex-col gap-6 lg:flex-row">
-          <aside
-            aria-label={tHome("filtersTitle")}
-            className="hidden w-72 shrink-0 self-start rounded-xl border border-[#363B42] bg-[#282C31] p-5 lg:block"
-          >
-            <h2 className="mb-4 text-sm font-semibold text-[#F4F5F7]">{tHome("filtersTitle")}</h2>
-            {filterPanelContent}
-          </aside>
+        {isDiscoveryShortcut ? (
+          <div className="flex flex-col gap-6 lg:flex-row">
+            <aside
+              aria-label={tHome("filtersTitle")}
+              className="hidden w-72 shrink-0 self-start rounded-xl border border-[#363B42] bg-[#282C31] p-5 lg:block"
+            >
+              <h2 className="mb-4 text-sm font-semibold text-[#F4F5F7]">{tHome("filtersTitle")}</h2>
+              {filterPanelContent}
+            </aside>
 
-          <div className="min-w-0 flex-1 space-y-4">
-            <div className="flex items-center justify-between lg:hidden">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setMobileFiltersOpen(true)}
-                data-testid="mobile-filters-btn"
-                iconLeft={<Filter className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />}
-              >
-                {tHome("openFilters")}
-              </Button>
-              <span className="text-xs text-[#969DA6]">{tCommon("syntheticNotice")}</span>
-            </div>
-
-            {filteredVehicles.length === 0 ? (
-              <EmptyState
-                title={tHome("emptyTitle")}
-                description={tHome("emptyDescription")}
-                actionLabel={tCommon("clearFilters")}
-                onAction={resetFilters}
-              />
-            ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {filteredVehicles.map((vehicle) => (
-                  <VehicleCard
-                    key={vehicle.id}
-                    vehicle={vehicle}
-                    locale={locale}
-                    isFavorite={isFavorite(vehicle.id)}
-                    onToggleFavorite={toggleFavorite}
-                    onQuickView={setSelectedVehicle}
-                    labels={{
-                      syntheticBadge: tCommon("syntheticBadge"),
-                      acceptsExchange: tHome("acceptsExchange"),
-                      directSale: tHome("directSale"),
-                      matchScore: tHome("matchScore"),
-                      favoriteAdd: tHome("favoriteAdd"),
-                      favoriteRemove: tHome("favoriteRemove"),
-                      quickView: tHome("quickView")
-                    }}
-                  />
-                ))}
+            <div className="min-w-0 flex-1 space-y-4">
+              <div className="flex items-center justify-between lg:hidden">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setMobileFiltersOpen(true)}
+                  data-testid="mobile-filters-btn"
+                  iconLeft={<Filter className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />}
+                >
+                  {tHome("openFilters")}
+                </Button>
+                <span className="text-xs text-[#969DA6]">{tCommon("syntheticNotice")}</span>
               </div>
-            )}
+
+              {filteredVehicles.length === 0 ? (
+                <EmptyState
+                  title={tHome("emptyTitle")}
+                  description={tHome("emptyDescription")}
+                  actionLabel={tCommon("clearFilters")}
+                  onAction={resetFilters}
+                />
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {filteredVehicles.map((vehicle) => (
+                    <VehicleCard
+                      key={vehicle.id}
+                      vehicle={vehicle}
+                      locale={locale}
+                      isFavorite={isFavorite(vehicle.id)}
+                      onToggleFavorite={toggleFavorite}
+                      onQuickView={setSelectedVehicle}
+                      labels={{
+                        syntheticBadge: tCommon("syntheticBadge"),
+                        acceptsExchange: tHome("acceptsExchange"),
+                        directSale: tHome("directSale"),
+                        matchScore: tHome("matchScore"),
+                        favoriteAdd: tHome("favoriteAdd"),
+                        favoriteRemove: tHome("favoriteRemove"),
+                        quickView: tHome("quickView")
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        ) : null}
       </div>
 
       <Drawer
