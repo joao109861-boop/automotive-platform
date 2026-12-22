@@ -691,9 +691,38 @@ def test_unique_angle_replacement_damages_and_delete(studio_harness) -> None:
     dmg_assets = [a for a in detail_dmg["assets"] if a["captureStepCode"] == "damages"]
     assert len(dmg_assets) == 2
 
-    # 5. Exclusão de asset reverte status 'ready' -> 'in_preparation' quando última aprovada sai
+    # 5. Rejeitar última aprovada reverte 'ready' -> 'in_preparation';
+    # reaprovar e excluir o asset também reverte 'ready' -> 'in_preparation'
     anon2 = next(
         v["id"] for v in asset2["versions"] if v["versionKind"] == "public_original_anonymized"
+    )
+    assert (
+        client.post(
+            "/api/v1/media/approvals",
+            headers=headers,
+            json={"draftId": draft_id, "mediaVersionIds": [anon2], "decision": "approved"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers).json()["draft"][
+            "status"
+        ]
+        == "ready"
+    )
+    assert (
+        client.post(
+            "/api/v1/media/approvals",
+            headers=headers,
+            json={"draftId": draft_id, "mediaVersionIds": [anon2], "decision": "rejected"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers).json()["draft"][
+            "status"
+        ]
+        == "in_preparation"
     )
     assert (
         client.post(
