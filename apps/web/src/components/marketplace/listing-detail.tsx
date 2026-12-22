@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  AlertTriangle,
   ArrowLeftRight,
   Calculator,
   Handshake,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { CurrencyCode, SupportedLocale } from "@automotive-platform/types";
+import { getDamageTypeLabel } from "@/lib/damage-types";
 import { useCompare } from "@/components/compare-context";
 import { useFavorites } from "@/components/favorites-context";
 import {
@@ -71,6 +73,9 @@ export interface MarketplaceListingDetailPayload {
     isCover: boolean;
     isVirtualEnvironment: boolean;
     plateAnonymized: boolean;
+    captureStepCode?: string | null;
+    damageType?: string | null;
+    damageNotes?: string | null;
     url: string;
   }>;
   specifications: Array<{
@@ -466,32 +471,88 @@ export function ListingDetailView({
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {detail.media.map((m) => (
-                  <div
-                    key={m.id}
-                    className="space-y-1.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5"
-                  >
-                    <div className="flex items-center justify-between text-[11px]">
-                      <Badge variant={m.isVirtualEnvironment ? "accent" : "default"}>
-                        {m.isVirtualEnvironment ? "Ambiente virtual" : "Foto anonimizada"}
-                      </Badge>
-                      <span className="text-[#969DA6]">
-                        Placa oculta: {m.plateAnonymized ? "Sim" : "N/A"}
-                      </span>
+              {(() => {
+                const isEs = locale === "es-PY";
+                const regularMedia = detail.media.filter((m) => m.captureStepCode !== "damages");
+                const damageMedia = detail.media.filter((m) => m.captureStepCode === "damages");
+                const mainGallery = regularMedia.length > 0 ? regularMedia : damageMedia;
+                return (
+                  <>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {mainGallery.map((m) => (
+                        <div
+                          key={m.id}
+                          className="space-y-1.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5"
+                        >
+                          <div className="flex items-center justify-between text-[11px]">
+                            <Badge variant={m.isVirtualEnvironment ? "accent" : "default"}>
+                              {m.isVirtualEnvironment ? "Ambiente virtual" : "Foto anonimizada"}
+                            </Badge>
+                            <span className="text-[#969DA6]">
+                              Placa oculta: {m.plateAnonymized ? "Sim" : "N/A"}
+                            </span>
+                          </div>
+                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded bg-[#121416]">
+                            <Image
+                              src={`/api/marketplace/media/${encodeURIComponent(m.mediaVersionId)}`}
+                              alt={s.title}
+                              fill
+                              unoptimized
+                              className="object-contain"
+                            />
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded bg-[#121416]">
-                      <Image
-                        src={`/api/marketplace/media/${encodeURIComponent(m.mediaVersionId)}`}
-                        alt={s.title}
-                        fill
-                        unoptimized
-                        className="object-contain"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
+
+                    {damageMedia.length > 0 ? (
+                      <section
+                        className="space-y-3 rounded-lg border border-amber-500/40 bg-[#1C1F23] p-4"
+                        data-testid="listing-damages-section"
+                      >
+                        <div className="space-y-1">
+                          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-amber-300">
+                            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            Transparência: Avarias e Detalhes Reais
+                          </h2>
+                          <p className="text-xs text-[#969DA6]">
+                            Registros fotográficos informados pelo vendedor para avaliação transparente.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          {damageMedia.map((m) => (
+                            <div
+                              key={m.id}
+                              className="space-y-2 rounded-lg border border-amber-500/30 bg-[#121416] p-2.5"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                                <Badge variant="warning">
+                                  Avaria: {getDamageTypeLabel(m.damageType, isEs)}
+                                </Badge>
+                                <span className="text-[#969DA6]">
+                                  Placa oculta: {m.plateAnonymized ? "Sim" : "N/A"}
+                                </span>
+                              </div>
+                              <div className="relative aspect-[16/10] w-full overflow-hidden rounded bg-[#1C1F23]">
+                                <Image
+                                  src={`/api/marketplace/media/${encodeURIComponent(m.mediaVersionId)}`}
+                                  alt={`Avaria: ${getDamageTypeLabel(m.damageType, isEs)}`}
+                                  fill
+                                  unoptimized
+                                  className="object-contain"
+                                />
+                              </div>
+                              {m.damageNotes ? (
+                                <p className="text-xs text-amber-200">{m.damageNotes}</p>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    ) : null}
+                  </>
+                );
+              })()}
 
               <div className="grid grid-cols-1 gap-3 rounded-lg border border-[#363B42] bg-[#1C1F23] p-4 text-xs sm:grid-cols-2">
                 <p className="flex items-center gap-1.5 text-[#F4F5F7]">

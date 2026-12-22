@@ -13,11 +13,13 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
   UploadCloud
 } from "lucide-react";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { PlateMaskEditor } from "@/components/autostudio/plate-mask-editor";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import { DAMAGE_TYPE_OPTIONS, getDamageTypeLabel, type DamageTypeCode } from "@/lib/damage-types";
 import {
   detectLicensePlateInBrowser,
   type NormalizedBBox
@@ -141,6 +143,8 @@ export interface AutoStudioMediaAsset {
   detectedVehicleCount: number;
   plateDetected: boolean;
   plateBbox?: number[] | null;
+  damageType?: string | null;
+  damageNotes?: string | null;
   versions: AutoStudioMediaVersion[];
   createdAt: string;
 }
@@ -284,6 +288,10 @@ export function AutoStudioWorkspace({
   const [captureStepCode, setCaptureStepCode] = useState<string>(
     captureSteps[0]?.code ?? "front_left_34"
   );
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [damageType, setDamageType] = useState<DamageTypeCode>("scratch");
+  const [damageNotes, setDamageNotes] = useState<string>("");
+  const [confirmReplaceOpen, setConfirmReplaceOpen] = useState<boolean>(false);
   const [plateDetected, setPlateDetected] = useState<boolean>(true);
   const [plateBbox, setPlateBbox] = useState<NormalizedBBox | null>(null);
   const [plateDetecting, setPlateDetecting] = useState<boolean>(false);
@@ -511,8 +519,7 @@ export function AutoStudioWorkspace({
     }
   }
 
-  async function handleUploadPhoto(event: FormEvent) {
-    event.preventDefault();
+  async function performPhotoUpload(replaceExisting: boolean) {
     if (!activeDetail || !selectedFile) return;
     setBusyAction("upload");
     setErrorMessage(null);
@@ -527,6 +534,15 @@ export function AutoStudioWorkspace({
         form.append("plateBboxJson", JSON.stringify(plateBbox));
       }
       form.append("vehiclesOfferedForSale", multiVehicleFlag ? "2" : "1");
+      if (replaceExisting) {
+        form.append("replaceExisting", "true");
+      }
+      if (captureStepCode === "damages") {
+        form.append("damageType", damageType);
+        if (damageNotes.trim()) {
+          form.append("damageNotes", damageNotes.trim());
+        }
+      }
 
       const res = await fetch("/api/autostudio/upload", {
         method: "POST",
@@ -544,18 +560,83 @@ export function AutoStudioWorkspace({
       }
       setSelectedPreviewUrl(null);
       setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
       setPlateBbox(null);
       setPlateConfidence(null);
       setPlateManual(false);
+      if (captureStepCode === "damages") {
+        setDamageNotes("");
+      } else {
+        const coveredAfter = new Set([
+          ...(activeDetail.assets ?? []).map((a) => a.captureStepCode),
+          captureStepCode
+        ]);
+        const nextRequired = captureSteps.find(
+          (s) => s.code !== "damages" && s.isRequired && !coveredAfter.has(s.code)
+        );
+        const nextOptional = captureSteps.find(
+          (s) => s.code !== "damages" && !coveredAfter.has(s.code)
+        );
+        const nextStep = nextRequired ?? nextOptional;
+        if (nextStep) {
+          setCaptureStepCode(nextStep.code);
+        }
+      }
       await refreshActiveState(activeDetail.draft.id);
-      setStatusMessage("Foto validada sem EXIF no cofre privado + versão pública gerada.");
+      setStatusMessage(
+        replaceExisting
+          ? "Foto substituída com sucesso no cofre privado e versão pública regenerada."
+          : "Foto validada sem EXIF no cofre privado + versão pública gerada."
+      );
+    } finally {
+      setConfirmReplaceOpen(false);
+      setBusyAction(null);
+    }
+  }
+
+  async function handleUploadPhoto(event: FormEvent) {
+    event.preventDefault();
+    if (!activeDetail || !selectedFile) return;
+    if (
+      captureStepCode !== "damages" &&
+      (activeDetail.assets ?? []).some((a) => a.captureStepCode === captureStepCode)
+    ) {
+      setConfirmReplaceOpen(true);
+      return;
+    }
+    await performPhotoUpload(false);
+  }
+
+  async function handleDeleteAsset(assetId: string) {
+    if (!activeDetail) return;
+    setBusyAction(`delete-asset-${assetId}`);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch(`/api/autostudio/assets/${encodeURIComponent(assetId)}`, {
+        method: "DELETE"
+      });
+      const body = (await res.json().catch(() => null)) as {
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(body?.detail?.message ?? "Falha ao excluir foto.");
+        return;
+      }
+      setQuote(null);
+      await refreshActiveState(activeDetail.draft.id);
+      setStatusMessage("Foto excluída com sucesso.");
     } finally {
       setBusyAction(null);
     }
   }
 
   async function handleQuoteShowroom() {
-    if (!activeDetail || !activeDetail.assets[0]) return;
+    const primaryAsset =
+      activeDetail?.assets.find((a) => a.captureStepCode !== "damages") ?? activeDetail?.assets[0];
+    if (!activeDetail || !primaryAsset) return;
     setBusyAction("quote");
     setErrorMessage(null);
     try {
@@ -564,7 +645,7 @@ export function AutoStudioWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           draftId: activeDetail.draft.id,
-          mediaAssetId: activeDetail.assets[0].id,
+          mediaAssetId: primaryAsset.id,
           jobType: "showroom_compose",
           templateId: selectedTemplateId
         })
@@ -583,7 +664,9 @@ export function AutoStudioWorkspace({
   }
 
   async function handleCreateAndRunShowroom(simulateFailure: boolean) {
-    if (!activeDetail || !activeDetail.assets[0]) return;
+    const primaryAsset =
+      activeDetail?.assets.find((a) => a.captureStepCode !== "damages") ?? activeDetail?.assets[0];
+    if (!activeDetail || !primaryAsset) return;
     setBusyAction(simulateFailure ? "run-failure" : "run-showroom");
     setErrorMessage(null);
     setStatusMessage(null);
@@ -594,7 +677,7 @@ export function AutoStudioWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           draftId: activeDetail.draft.id,
-          mediaAssetId: activeDetail.assets[0].id,
+          mediaAssetId: primaryAsset.id,
           jobType: "showroom_compose",
           templateId: selectedTemplateId,
           idempotencyKey: idemKey,
@@ -747,9 +830,13 @@ export function AutoStudioWorkspace({
     }
   }
 
-  const uploadedStepCodes = new Set(
-    (activeDetail?.assets ?? []).map((asset) => asset.captureStepCode)
-  );
+  const stepCounts = new Map<string, number>();
+  for (const asset of activeDetail?.assets ?? []) {
+    stepCounts.set(asset.captureStepCode, (stepCounts.get(asset.captureStepCode) ?? 0) + 1);
+  }
+  const uploadedStepCodes = new Set(stepCounts.keys());
+  const selectedStepHasPhoto =
+    captureStepCode !== "damages" && (stepCounts.get(captureStepCode) ?? 0) > 0;
   const activeStep = captureSteps.find((s) => s.code === captureStepCode) ?? captureSteps[0];
   const publicVersions = (activeDetail?.assets ?? []).flatMap((a) =>
     a.versions.filter((v) => v.versionKind !== "original_private")
@@ -930,18 +1017,66 @@ export function AutoStudioWorkspace({
                   value={captureStepCode}
                   onChange={(e) => setCaptureStepCode(e.target.value)}
                   data-testid="capture-step-select"
-                  options={captureSteps.map((step) => ({
-                    value: step.code,
-                    label: `${step.sortOrder}. ${isEs ? step.titleEs : step.titlePt} ${
-                      step.isRequired ? "*" : "(opc.)"
-                    }`
-                  }))}
+                  options={captureSteps.map((step) => {
+                    const count = stepCounts.get(step.code) ?? 0;
+                    const prefix = count > 0 ? "✓ " : "";
+                    const suffix =
+                      step.code === "damages"
+                        ? count > 0
+                          ? `(${count})`
+                          : "(opc.)"
+                        : step.isRequired
+                          ? "*"
+                          : "(opc.)";
+                    return {
+                      value: step.code,
+                      label: `${prefix}${step.sortOrder}. ${isEs ? step.titleEs : step.titlePt} ${suffix}`
+                    };
+                  })}
                 />
 
                 {activeStep ? (
                   <p className="rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5 text-xs text-[#969DA6]">
                     {isEs ? activeStep.guideEs : activeStep.guidePt}
                   </p>
+                ) : null}
+
+                {selectedStepHasPhoto ? (
+                  <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-200">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      Este ângulo já possui foto enviada. Ao enviar uma nova imagem, será pedida
+                      confirmação para substituir a anterior.
+                    </span>
+                  </p>
+                ) : null}
+
+                {captureStepCode === "damages" ? (
+                  <div className="space-y-3 rounded-lg border border-amber-500/40 bg-[#1C1F23] p-3">
+                    <p className="text-[11px] text-amber-200">
+                      Fotos de avarias serão exibidas com destaque no bloco{" "}
+                      <strong>Transparência: Avarias e Detalhes Reais</strong> e nunca viram foto de
+                      capa.
+                    </p>
+                    <Select
+                      label="Tipo de avaria"
+                      value={damageType}
+                      onChange={(e) => setDamageType(e.target.value as DamageTypeCode)}
+                      data-testid="autostudio-damage-type-select"
+                      options={DAMAGE_TYPE_OPTIONS.map((opt) => ({
+                        value: opt.value,
+                        label: isEs ? opt.labelEs : opt.labelPt
+                      }))}
+                    />
+                    <Input
+                      label="Local / breve descrição da avaria (opcional)"
+                      value={damageNotes}
+                      onChange={(e) => setDamageNotes(e.target.value)}
+                      maxLength={120}
+                      placeholder="Ex.: Para-choque traseiro direito"
+                      data-testid="autostudio-damage-notes-input"
+                    />
+                  </div>
                 ) : null}
 
                 <div className="space-y-1.5">
@@ -952,6 +1087,7 @@ export function AutoStudioWorkspace({
                     Arquivo de foto (JPEG / PNG / WEBP)
                   </label>
                   <input
+                    ref={fileInputRef}
                     id="autostudio-file-input"
                     data-testid="autostudio-file-input"
                     type="file"
@@ -1138,20 +1274,42 @@ export function AutoStudioWorkspace({
                 </p>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {publicVersions.map((ver) => (
+                  {publicVersions.map((ver) => {
+                    const parentAsset = activeDetail?.assets.find(
+                      (a) => a.id === ver.mediaAssetId
+                    );
+                    const stepMeta = captureSteps.find(
+                      (s) => s.code === parentAsset?.captureStepCode
+                    );
+                    const isDamage = parentAsset?.captureStepCode === "damages";
+                    return (
                     <div
                       key={ver.id}
                       data-testid={`media-version-${ver.versionKind}`}
-                      className="space-y-2.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3"
+                      className={`space-y-2.5 rounded-lg border bg-[#1C1F23] p-3 ${
+                        isDamage ? "border-amber-500/40" : "border-[#363B42]"
+                      }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <Badge variant={ver.isVirtualEnvironment ? "accent" : "default"}>
-                          {ver.isVirtualEnvironment ? "Ambiente virtual" : "Original anonimizada"}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={ver.isVirtualEnvironment ? "accent" : "default"}>
+                            {ver.isVirtualEnvironment ? "Ambiente virtual" : "Original anonimizada"}
+                          </Badge>
+                          {isDamage ? (
+                            <Badge variant="warning">
+                              Avaria: {getDamageTypeLabel(parentAsset?.damageType, isEs)}
+                            </Badge>
+                          ) : null}
+                        </div>
                         <Badge variant={ver.approvalStatus === "approved" ? "ok" : "warning"}>
                           {ver.approvalStatus}
                         </Badge>
                       </div>
+                      {stepMeta ? (
+                        <p className="text-[11px] font-medium text-[#F4F5F7]">
+                          {stepMeta.sortOrder}. {isEs ? stepMeta.titleEs : stepMeta.titlePt}
+                        </p>
+                      ) : null}
                       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-[#121416]">
                         <Image
                           src={`/api/autostudio/media/${encodeURIComponent(ver.id)}${mediaBust ? `?t=${mediaBust}` : ""}`}
@@ -1165,6 +1323,11 @@ export function AutoStudioWorkspace({
                           className="object-contain"
                         />
                       </div>
+                      {isDamage && parentAsset?.damageNotes ? (
+                        <p className="rounded bg-[#282C31] px-2.5 py-1.5 text-[11px] text-amber-200">
+                          {parentAsset.damageNotes}
+                        </p>
+                      ) : null}
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#969DA6] tabular-nums">
                         <span>
                           Preservação:{" "}
@@ -1180,7 +1343,7 @@ export function AutoStudioWorkspace({
                         </span>
                         <span>Scope: {ver.storageScope}</span>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Button
                           type="button"
                           variant="primary"
@@ -1204,10 +1367,7 @@ export function AutoStudioWorkspace({
                             variant="outline"
                             size="sm"
                             onClick={() => {
-                              const parent = activeDetail?.assets.find(
-                                (a) => a.id === ver.mediaAssetId
-                              );
-                              if (parent) handleOpenAdjustPlate(parent);
+                              if (parentAsset) handleOpenAdjustPlate(parentAsset);
                             }}
                             data-testid={`adjust-plate-${ver.mediaAssetId}`}
                           >
@@ -1215,9 +1375,22 @@ export function AutoStudioWorkspace({
                             Ajustar tarja
                           </Button>
                         ) : null}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          loading={busyAction === `delete-asset-${ver.mediaAssetId}`}
+                          onClick={() => void handleDeleteAsset(ver.mediaAssetId)}
+                          data-testid={`delete-asset-${ver.mediaAssetId}`}
+                          className="text-red-400 hover:text-red-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Excluir foto
+                        </Button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
@@ -1529,6 +1702,41 @@ export function AutoStudioWorkspace({
           </Card>
         </div>
       </div>
+      <Dialog
+        open={confirmReplaceOpen}
+        onClose={() => {
+          if (busyAction !== "upload") setConfirmReplaceOpen(false);
+        }}
+        title="Substituir foto deste ângulo?"
+        description={
+          activeStep
+            ? `Já existe uma foto enviada para "${activeStep.sortOrder}. ${isEs ? activeStep.titleEs : activeStep.titlePt}". Deseja substituí-la pela nova imagem? A versão anterior será removida.`
+            : "Já existe uma foto enviada para este ângulo. Deseja substituí-la?"
+        }
+        closeLabel="Fechar"
+      >
+        <div className="flex justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busyAction === "upload"}
+            onClick={() => setConfirmReplaceOpen(false)}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            loading={busyAction === "upload"}
+            onClick={() => void performPhotoUpload(true)}
+            data-testid="confirm-replace-photo-btn"
+          >
+            Confirmar substituição
+          </Button>
+        </div>
+      </Dialog>
       <Dialog
         open={Boolean(adjustingAsset)}
         onClose={() => setAdjustingAsset(null)}

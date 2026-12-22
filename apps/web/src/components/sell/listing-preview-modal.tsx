@@ -1,10 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import { Calendar, Clock, Gauge, MapPin, Palette, Repeat, ShieldCheck, Store, User } from "lucide-react";
+import {
+  AlertTriangle,
+  Calendar,
+  Clock,
+  Gauge,
+  MapPin,
+  Palette,
+  Repeat,
+  ShieldCheck,
+  Store,
+  User
+} from "lucide-react";
 import { useState } from "react";
 import type { SupportedLocale } from "@automotive-platform/types";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
+import { getDamageTypeLabel } from "@/lib/damage-types";
 import { formatMileageKm, formatMinorCurrency } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +26,9 @@ export interface PreviewMediaVersion {
   id: string;
   versionKind: string;
   isVirtualEnvironment?: boolean;
+  captureStepCode?: string | null;
+  damageType?: string | null;
+  damageNotes?: string | null;
 }
 
 export interface ListingPreviewModalProps {
@@ -56,8 +71,12 @@ export function ListingPreviewModal({
   const [activeTab, setActiveTab] = useState<"card" | "page">("card");
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
 
-  const orderedMedia = [...approvedMediaVersions].sort((a, b) =>
-    Number(Boolean(b.isVirtualEnvironment)) - Number(Boolean(a.isVirtualEnvironment))
+  const isEs = locale === "es-PY";
+  const regularMedia = approvedMediaVersions.filter((m) => m.captureStepCode !== "damages");
+  const damageMedia = approvedMediaVersions.filter((m) => m.captureStepCode === "damages");
+  const gallerySource = regularMedia.length > 0 ? regularMedia : damageMedia;
+  const orderedMedia = [...gallerySource].sort(
+    (a, b) => Number(Boolean(b.isVirtualEnvironment)) - Number(Boolean(a.isVirtualEnvironment))
   );
   const coverMedia = orderedMedia[selectedImageIdx] ?? orderedMedia[0] ?? null;
 
@@ -311,6 +330,47 @@ export function ListingPreviewModal({
                 {description || "Sem descrição preenchida."}
               </p>
             </div>
+
+            {damageMedia.length > 0 ? (
+              <div
+                className="space-y-3 rounded-xl border border-amber-500/40 bg-[#282C31] p-4"
+                data-testid="sell-preview-damages-section"
+              >
+                <div className="space-y-1">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+                    <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Transparência: Avarias e Detalhes Reais
+                  </p>
+                  <p className="text-[11px] text-[#969DA6]">
+                    Registros fotográficos informados pelo vendedor para avaliação transparente.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {damageMedia.map((dm) => (
+                    <div
+                      key={dm.id}
+                      className="space-y-2 rounded-lg border border-amber-500/30 bg-[#1C1F23] p-2.5"
+                    >
+                      <Badge variant="warning">
+                        Avaria: {getDamageTypeLabel(dm.damageType, isEs)}
+                      </Badge>
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded bg-[#121416]">
+                        <Image
+                          src={`/api/autostudio/media/${encodeURIComponent(dm.id)}`}
+                          alt={`Avaria: ${getDamageTypeLabel(dm.damageType, isEs)}`}
+                          fill
+                          unoptimized
+                          className="object-contain"
+                        />
+                      </div>
+                      {dm.damageNotes ? (
+                        <p className="text-[11px] text-amber-200">{dm.damageNotes}</p>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
 
