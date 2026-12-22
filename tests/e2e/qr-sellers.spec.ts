@@ -129,9 +129,8 @@ test.describe("QR Code, Compartilhamento, Equipe Comercial & WhatsApp", () => {
     await dealerPage.getByTestId("sell-upload-btn").click();
     await expect(dealerPage.getByTestId("sell-status-msg")).toContainText("Foto validada");
 
-    await dealerPage.getByTestId("sell-quote-btn").click();
-    await dealerPage.getByTestId("sell-run-showroom-btn").click();
-    await expect(dealerPage.getByTestId("sell-status-msg")).toContainText("Showroom virtual gerado");
+    await expect(dealerPage.getByTestId("sell-quote-btn")).toBeDisabled();
+    await expect(dealerPage.getByTestId("sell-run-showroom-btn")).toBeDisabled();
     await dealerPage.getByTestId("sell-approve-all-btn").click();
     await dealerPage.getByTestId("sell-goto-step-3").click();
 

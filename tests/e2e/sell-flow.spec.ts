@@ -145,11 +145,8 @@ test.describe("Fluxo Unificado de Anúncio e Venda (/app/sell)", () => {
     await page.getByTestId("sell-upload-btn").click();
     await expect(page.getByTestId("sell-status-msg")).toContainText("Foto validada");
 
-    await page.getByTestId("sell-quote-btn").click();
-    await expect(page.getByTestId("sell-quote-panel")).toBeVisible();
-
-    await page.getByTestId("sell-run-showroom-btn").click();
-    await expect(page.getByTestId("sell-status-msg")).toContainText("Showroom virtual gerado");
+    await expect(page.getByTestId("sell-quote-btn")).toBeDisabled();
+    await expect(page.getByTestId("sell-run-showroom-btn")).toBeDisabled();
 
     await page.getByTestId("sell-approve-all-btn").click();
     await expect(page.getByTestId("sell-goto-step-3")).toBeEnabled();
