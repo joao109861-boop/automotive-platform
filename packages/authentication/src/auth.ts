@@ -1,4 +1,6 @@
 import { betterAuth } from "better-auth";
+import { APIError, createAuthEndpoint } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt } from "better-auth/plugins/jwt";
 import { passkey } from "@better-auth/passkey";
@@ -9,6 +11,7 @@ import {
   passkey as passkeyTable,
   session,
   user,
+  userFaceDescriptor,
   verification,
   type DatabaseBundle
 } from "@automotive-platform/database";
@@ -176,6 +179,123 @@ export function resolveTrustedOrigins(
   );
 }
 
+const FACE_LOGIN_DISTANCE_THRESHOLD = 0.45;
+const FACE_LOGIN_MARGIN_THRESHOLD = 0.08;
+
+function isValidDescriptor(input: unknown): input is number[] {
+  return (
+    Array.isArray(input) &&
+    input.length === 128 &&
+    input.every((v) => typeof v === "number" && Number.isFinite(v))
+  );
+}
+
+function euclideanDistance(a: readonly number[], b: readonly number[]): number {
+  let sum = 0;
+  for (let i = 0; i < 128; i++) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0);
+    sum += diff * diff;
+  }
+  return Math.sqrt(sum);
+}
+
+function faceRecognitionPlugin(db: DatabaseBundle["db"]) {
+  return {
+    id: "face-recognition",
+    endpoints: {
+      signInWithFace: createAuthEndpoint(
+        "/face/sign-in",
+        { method: "POST" },
+        async (ctx) => {
+          const rawBody = ctx.body as { descriptor?: unknown } | null | undefined;
+          const descriptor = rawBody?.descriptor;
+          if (!isValidDescriptor(descriptor)) {
+            throw new APIError("BAD_REQUEST", {
+              code: "invalid_face_descriptor",
+              message: "Descritor facial inválido (esperado vetor de 128 números)."
+            });
+          }
+
+          const rows = await db
+            .select({
+              userId: userFaceDescriptor.userId,
+              descriptorJson: userFaceDescriptor.descriptorJson
+            })
+            .from(userFaceDescriptor);
+
+          if (rows.length === 0) {
+            throw new APIError("UNAUTHORIZED", {
+              code: "face_not_recognized",
+              message:
+                "Nenhum rosto cadastrado ainda. Entre com e-mail e senha e cadastre seu rosto em Minha Conta."
+            });
+          }
+
+          const scored: Array<{ userId: string; distance: number }> = [];
+          for (const row of rows) {
+            try {
+              const stored = JSON.parse(row.descriptorJson) as unknown;
+              if (!isValidDescriptor(stored)) continue;
+              scored.push({
+                userId: row.userId,
+                distance: euclideanDistance(descriptor, stored)
+              });
+            } catch {
+              continue;
+            }
+          }
+
+          scored.sort((a, b) => a.distance - b.distance);
+          const best = scored[0];
+          const second = scored[1];
+
+          const passesThreshold = Boolean(best && best.distance < FACE_LOGIN_DISTANCE_THRESHOLD);
+          const passesMargin =
+            !second || !best || second.distance - best.distance >= FACE_LOGIN_MARGIN_THRESHOLD;
+
+          if (!best || !passesThreshold || !passesMargin) {
+            throw new APIError("UNAUTHORIZED", {
+              code: "face_not_recognized",
+              message:
+                "Rosto não reconhecido. Tente novamente em boa iluminação ou entre com e-mail e senha."
+            });
+          }
+
+          const createdSession = await ctx.context.internalAdapter.createSession(best.userId);
+          if (!createdSession) {
+            throw new APIError("INTERNAL_SERVER_ERROR", {
+              code: "unable_to_create_session",
+              message: "Não foi possível criar a sessão após reconhecimento facial."
+            });
+          }
+
+          const matchedUser = await ctx.context.internalAdapter.findUserById(best.userId);
+          if (!matchedUser) {
+            throw new APIError("INTERNAL_SERVER_ERROR", {
+              code: "user_not_found",
+              message: "Usuário não encontrado."
+            });
+          }
+
+          await setSessionCookie(ctx, {
+            session: createdSession,
+            user: matchedUser
+          });
+
+          return ctx.json({
+            ok: true,
+            user: {
+              id: matchedUser.id,
+              name: matchedUser.name,
+              email: matchedUser.email
+            }
+          });
+        }
+      )
+    }
+  };
+}
+
 export async function createAuthInstance(
   options?: AuthConfigurationOptions
 ): Promise<AuthBundle> {
@@ -200,6 +320,10 @@ export async function createAuthInstance(
     secret,
     baseURL,
     trustedOrigins,
+    session: {
+      expiresIn: 60 * 60 * 24, // 24 horas
+      updateAge: 60 * 60 // renovação deslizante a cada 1 hora de atividade
+    },
     rateLimit: {
       enabled: appEnv !== "test"
     },
@@ -216,7 +340,8 @@ export async function createAuthInstance(
         account,
         verification,
         jwks,
-        passkey: passkeyTable
+        passkey: passkeyTable,
+        user_face_descriptors: userFaceDescriptor
       }
     }),
     emailAndPassword: {
@@ -253,7 +378,8 @@ export async function createAuthInstance(
         rpName: "AutoPlatform",
         rpID: new URL(baseURL).hostname,
         origin: trustedOrigins
-      })
+      }),
+      faceRecognitionPlugin(bundle.db)
     ]
   });
 
