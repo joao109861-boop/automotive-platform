@@ -31,9 +31,29 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const plateDetected = String(incoming.get("plateDetected") ?? "false");
   const vehiclesOfferedForSale = String(incoming.get("vehiclesOfferedForSale") ?? "1");
   const plateBboxJson = incoming.get("plateBboxJson");
+  const replaceExisting = String(incoming.get("replaceExisting") ?? "false") === "true";
+  const damageTypeRaw = incoming.get("damageType");
+  const damageNotesRaw = incoming.get("damageNotes");
+  const damageType = typeof damageTypeRaw === "string" ? damageTypeRaw.trim() : "";
+  const damageNotes = typeof damageNotesRaw === "string" ? damageNotesRaw.trim() : "";
 
   if (!(file instanceof File) || !draftId) {
     return NextResponse.json({ error: "missing_file_or_draft" }, { status: 400 });
+  }
+
+  const sessionBody: Record<string, unknown> = {
+    draftId,
+    captureStepCode,
+    originalFilename: file.name || "vehicle-photo.png",
+    mimeType: file.type || "image/png",
+    expectedByteSize: file.size,
+    replaceExisting
+  };
+  if (damageType) {
+    sessionBody.damageType = damageType;
+  }
+  if (damageNotes) {
+    sessionBody.damageNotes = damageNotes;
   }
 
   const sessionRes = await callFastApiAuthenticated<UploadSessionResponse>(
@@ -41,13 +61,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     {
       method: "POST",
       token: session.token,
-      body: {
-        draftId,
-        captureStepCode,
-        originalFilename: file.name || "vehicle-photo.png",
-        mimeType: file.type || "image/png",
-        expectedByteSize: file.size
-      }
+      body: sessionBody
     }
   );
 
