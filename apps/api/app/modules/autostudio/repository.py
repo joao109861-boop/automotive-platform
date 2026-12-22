@@ -2156,6 +2156,8 @@ class AutoStudioRepository:
                         user_id,
                         "media_versions_approved",
                     )
+            else:
+                self._reconcile_draft_ready_status_tx(payload.draft_id, user_id)
             self.conn.commit()
 
         run_with_lock_retry(_apply_approvals)
