@@ -3,6 +3,19 @@
 from __future__ import annotations
 
 INITIAL_SANDBOX_CREDITS = 25
+MAX_DAMAGE_PHOTOS_PER_DRAFT = 10
+
+ALLOWED_DAMAGE_TYPES: frozenset[str] = frozenset(
+    {
+        "scratch",
+        "dent",
+        "paint",
+        "wheel_tire",
+        "interior",
+        "glass_light",
+        "other",
+    }
+)
 
 JOB_CREDIT_COSTS: dict[str, int] = {
     "anonymize_original": 1,

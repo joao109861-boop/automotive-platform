@@ -13,10 +13,12 @@ from uuid import uuid4
 
 from app.core.database import run_with_lock_retry
 from app.modules.autostudio.constants import (
+    ALLOWED_DAMAGE_TYPES,
     ALLOWED_DRAFT_STATUSES,
     BLOCKED_STAGE05_STATUSES,
     INITIAL_SANDBOX_CREDITS,
     JOB_CREDIT_COSTS,
+    MAX_DAMAGE_PHOTOS_PER_DRAFT,
     PHOTO_CAPTURE_STEPS,
     SHOWROOM_TEMPLATES,
 )
@@ -42,6 +44,7 @@ from app.modules.autostudio.schemas import (
     JobQuoteRead,
     JobQuoteRequest,
     MediaApprovalRequest,
+    MediaAssetDeleteRead,
     MediaAssetRead,
     MediaVersionRead,
     ModerationCaseRead,
@@ -841,17 +844,205 @@ class AutoStudioRepository:
         updated = self._assert_draft_access(draft_id, user_id)
         return self._row_to_draft_summary(updated)
 
+    def _delete_media_asset_tx(self, draft_id: str, asset_id: str) -> None:
+        active_job = self.conn.execute(
+            """
+            SELECT 1 FROM processing_jobs
+            WHERE media_asset_id = ? AND status IN ('queued', 'running')
+            LIMIT 1
+            """,
+            (asset_id,),
+        ).fetchone()
+        if active_job is not None:
+            raise BusinessRuleError(
+                "Aguarde a conclusão do processamento em andamento antes de "
+                "substituir ou excluir esta foto."
+            )
+
+        published_ref = self.conn.execute(
+            """
+            SELECT 1 FROM listing_media
+            WHERE media_version_id IN (
+                SELECT id FROM media_versions WHERE media_asset_id = ?
+            )
+            LIMIT 1
+            """,
+            (asset_id,),
+        ).fetchone()
+        if published_ref is not None:
+            raise BusinessRuleError(
+                "Não é possível excluir uma foto vinculada a anúncio publicado."
+            )
+
+        storage_keys: list[str] = []
+        asset_key_row = self.conn.execute(
+            "SELECT storage_key FROM media_assets WHERE id = ? AND draft_id = ?",
+            (asset_id, draft_id),
+        ).fetchone()
+        if asset_key_row and asset_key_row[0]:
+            storage_keys.append(str(asset_key_row[0]))
+        for vrow in self.conn.execute(
+            "SELECT storage_key FROM media_versions WHERE media_asset_id = ?",
+            (asset_id,),
+        ).fetchall():
+            if vrow[0]:
+                storage_keys.append(str(vrow[0]))
+
+        for key in set(storage_keys):
+            self.conn.execute("DELETE FROM media_blobs WHERE storage_key = ?", (key,))
+
+        self.conn.execute(
+            """
+            DELETE FROM approvals
+            WHERE media_version_id IN (
+                SELECT id FROM media_versions WHERE media_asset_id = ?
+            )
+            """,
+            (asset_id,),
+        )
+        self.conn.execute(
+            "DELETE FROM moderation_cases WHERE media_asset_id = ?",
+            (asset_id,),
+        )
+        self.conn.execute(
+            "DELETE FROM processing_jobs WHERE media_asset_id = ?",
+            (asset_id,),
+        )
+        self.conn.execute(
+            "DELETE FROM media_versions WHERE media_asset_id = ?",
+            (asset_id,),
+        )
+        self.conn.execute(
+            "DELETE FROM media_assets WHERE id = ? AND draft_id = ?",
+            (asset_id, draft_id),
+        )
+
+    def _reconcile_draft_ready_status_tx(self, draft_id: str, actor_user_id: str) -> str:
+        row = self.conn.execute(
+            "SELECT status FROM listing_drafts WHERE id = ?",
+            (draft_id,),
+        ).fetchone()
+        if row is None:
+            return "draft"
+        current_status = str(row[0])
+        if current_status != "ready":
+            return current_status
+
+        approved_count_row = self.conn.execute(
+            """
+            SELECT COUNT(*) FROM media_versions v
+            JOIN media_assets a ON a.id = v.media_asset_id
+            WHERE a.draft_id = ?
+              AND v.version_kind != 'original_private'
+              AND v.approval_status = 'approved'
+            """,
+            (draft_id,),
+        ).fetchone()
+        if approved_count_row and int(approved_count_row[0]) > 0:
+            return current_status
+
+        now = _utc_now()
+        self.conn.execute(
+            """
+            UPDATE listing_drafts
+            SET status = 'in_preparation', updated_at = ?, auto_saved_at = ?
+            WHERE id = ?
+            """,
+            (now, now, draft_id),
+        )
+        self._record_status_history(
+            draft_id,
+            "ready",
+            "in_preparation",
+            actor_user_id,
+            "approved_media_removed",
+        )
+        return "in_preparation"
+
+    def delete_media_asset(self, user_id: str, asset_id: str) -> MediaAssetDeleteRead:
+        asset_row = self.conn.execute(
+            "SELECT draft_id FROM media_assets WHERE id = ?",
+            (asset_id,),
+        ).fetchone()
+        if asset_row is None:
+            raise ResourceNotFoundError("Media asset not found.")
+
+        draft_id = str(asset_row[0])
+        draft_row = self._assert_draft_access(draft_id, user_id)
+        if str(draft_row[5]) == "published":
+            raise BusinessRuleError("Não é possível excluir fotos de um rascunho já publicado.")
+        listing_row = self.conn.execute(
+            "SELECT 1 FROM listings WHERE draft_id = ? LIMIT 1",
+            (draft_id,),
+        ).fetchone()
+        if listing_row is not None:
+            raise BusinessRuleError("Não é possível excluir fotos de um rascunho já publicado.")
+
+        def _delete() -> str:
+            self._delete_media_asset_tx(draft_id, asset_id)
+            next_status = self._reconcile_draft_ready_status_tx(draft_id, user_id)
+            self.conn.commit()
+            return next_status
+
+        next_status = run_with_lock_retry(_delete)
+        return MediaAssetDeleteRead(
+            deletedAssetId=asset_id,
+            draftId=draft_id,
+            draftStatus=next_status,
+        )
+
     def create_upload_session(
         self, user_id: str, payload: UploadSessionCreateRequest
     ) -> UploadSessionRead:
         self.ensure_catalog_seeded()
         draft = self._assert_draft_access(payload.draft_id, user_id)
+        if str(draft[5]) == "published":
+            raise BusinessRuleError("Rascunho já publicado não aceita novos uploads.")
+
         step_row = self.conn.execute(
             "SELECT code FROM photo_capture_steps WHERE code = ?",
             (payload.capture_step_code,),
         ).fetchone()
         if step_row is None:
             raise BusinessRuleError(f"Unknown capture step code: {payload.capture_step_code}.")
+
+        damage_type: str | None = None
+        damage_notes: str | None = None
+        if payload.capture_step_code == "damages":
+            candidate_type = payload.damage_type or "other"
+            if candidate_type not in ALLOWED_DAMAGE_TYPES:
+                raise BusinessRuleError(f"Invalid damage type: {candidate_type}.")
+            damage_type = candidate_type
+            cleaned_notes = (payload.damage_notes or "").strip()
+            damage_notes = cleaned_notes[:120] if cleaned_notes else None
+            dmg_count_row = self.conn.execute(
+                """
+                SELECT COUNT(*) FROM media_assets
+                WHERE draft_id = ? AND capture_step_code = 'damages'
+                  AND upload_status = 'uploaded'
+                """,
+                (payload.draft_id,),
+            ).fetchone()
+            if dmg_count_row and int(dmg_count_row[0]) >= MAX_DAMAGE_PHOTOS_PER_DRAFT:
+                raise BusinessRuleError(
+                    f"Limite de {MAX_DAMAGE_PHOTOS_PER_DRAFT} fotos de avarias "
+                    "atingido para este rascunho."
+                )
+        else:
+            existing_count_row = self.conn.execute(
+                """
+                SELECT COUNT(*) FROM media_assets
+                WHERE draft_id = ? AND capture_step_code = ?
+                  AND upload_status = 'uploaded'
+                """,
+                (payload.draft_id, payload.capture_step_code),
+            ).fetchone()
+            if existing_count_row and int(existing_count_row[0]) > 0:
+                if not payload.replace_existing:
+                    raise BusinessRuleError(
+                        "Já existe uma foto enviada para este ângulo. "
+                        "Confirme a substituição ou exclua a foto atual."
+                    )
 
         asset_id = str(uuid4())
         now = _utc_now()
@@ -869,9 +1060,9 @@ class AutoStudioRepository:
                     original_filename, mime_type, byte_size, width_px, height_px,
                     sha256_hash, exif_stripped, upload_status, moderation_status,
                     detected_vehicle_count, plate_detected, plate_bbox_json,
-                    created_at, updated_at
+                    damage_type, damage_notes, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, 'private', 'pending', ?, ?, ?, ?, 0, 0,
-                          'pending', 1, 'pending_upload', 'pending', 1, 0, NULL, ?, ?)
+                          'pending', 1, 'pending_upload', 'pending', 1, 0, NULL, ?, ?, ?, ?)
                 """,
                 (
                     asset_id,
@@ -884,6 +1075,8 @@ class AutoStudioRepository:
                     payload.original_filename.strip()[:180],
                     payload.mime_type,
                     payload.expected_byte_size,
+                    damage_type,
+                    damage_notes,
                     now,
                     now,
                 ),
@@ -963,7 +1156,24 @@ class AutoStudioRepository:
         mod_status = "split_suggested" if vehicles_offered_for_sale >= 2 else "approved"
         bbox_json = json.dumps(list(plate_bbox)) if plate_bbox else None
 
+        capture_step_code = str(asset_row[5])
+
         def _commit_upload() -> None:
+            old_rows = self.conn.execute(
+                """
+                SELECT id, upload_status FROM media_assets
+                WHERE draft_id = ? AND capture_step_code = ? AND id != ?
+                """,
+                (draft_id, capture_step_code, asset_id),
+            ).fetchall()
+            if capture_step_code != "damages":
+                for old_r in old_rows:
+                    self._delete_media_asset_tx(draft_id, str(old_r[0]))
+            else:
+                for old_r in old_rows:
+                    if str(old_r[1]) == "pending_upload":
+                        self._delete_media_asset_tx(draft_id, str(old_r[0]))
+
             self.conn.execute(
                 """
                 UPDATE media_assets
@@ -1075,6 +1285,8 @@ class AutoStudioRepository:
                         user_id,
                         "multi_vehicle_moderation_triggered",
                     )
+            if capture_step_code != "damages":
+                self._reconcile_draft_ready_status_tx(draft_id, user_id)
             self.conn.commit()
 
         run_with_lock_retry(_commit_upload)
@@ -1223,7 +1435,8 @@ class AutoStudioRepository:
             SELECT id, draft_id, vehicle_id, capture_step_code, storage_scope,
                    storage_backend, original_filename, mime_type, byte_size,
                    width_px, height_px, exif_stripped, upload_status, moderation_status,
-                   detected_vehicle_count, plate_detected, plate_bbox_json, created_at
+                   detected_vehicle_count, plate_detected, plate_bbox_json, created_at,
+                   damage_type, damage_notes
             FROM media_assets
             WHERE id = ?
             """,
@@ -1289,6 +1502,8 @@ class AutoStudioRepository:
             detectedVehicleCount=int(row[14]),
             plateDetected=bool(row[15]),
             plateBbox=parsed_bbox,
+            damageType=str(row[18]) if len(row) > 18 and row[18] is not None else None,
+            damageNotes=str(row[19]) if len(row) > 19 and row[19] is not None else None,
             versions=versions,
             createdAt=str(row[17]),
         )
@@ -2305,7 +2520,11 @@ class AutoStudioRepository:
         asset_ids = [
             str(r[0])
             for r in self.conn.execute(
-                "SELECT id FROM media_assets WHERE draft_id = ? ORDER BY created_at ASC",
+                """
+                SELECT id FROM media_assets
+                WHERE draft_id = ? AND upload_status = 'uploaded'
+                ORDER BY created_at ASC
+                """,
                 (draft_id,),
             ).fetchall()
         ]

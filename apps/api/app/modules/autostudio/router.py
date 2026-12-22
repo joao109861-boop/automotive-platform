@@ -34,6 +34,7 @@ from app.modules.autostudio.schemas import (
     JobQuoteRead,
     JobQuoteRequest,
     MediaApprovalRequest,
+    MediaAssetDeleteRead,
     MediaAssetRead,
     ModerationCaseRead,
     ModerationReviewRequest,
@@ -284,6 +285,19 @@ def update_media_asset_plate(
             return AutoStudioRepository(conn).update_asset_plate_mask(
                 user.user_id, asset_id, payload
             )
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _map_error(exc) from exc
+
+
+@router.delete("/autostudio/media/assets/{asset_id}", response_model=MediaAssetDeleteRead)
+def delete_autostudio_media_asset(
+    asset_id: str,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> MediaAssetDeleteRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return AutoStudioRepository(conn).delete_media_asset(user.user_id, asset_id)
         except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
             raise _map_error(exc) from exc
 

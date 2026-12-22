@@ -75,6 +75,9 @@ class PublicListingMediaRead(BaseModel):
     is_cover: bool = Field(alias="isCover")
     is_virtual_environment: bool = Field(alias="isVirtualEnvironment")
     plate_anonymized: bool = Field(alias="plateAnonymized")
+    capture_step_code: str | None = Field(default=None, alias="captureStepCode")
+    damage_type: str | None = Field(default=None, alias="damageType")
+    damage_notes: str | None = Field(default=None, alias="damageNotes")
     url: str
 
     model_config = {"populate_by_name": True}

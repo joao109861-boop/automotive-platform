@@ -189,11 +189,15 @@ class MarketplaceRepository:
             SELECT v.id, v.is_virtual_environment, v.plate_anonymized
             FROM media_versions v
             JOIN media_assets a ON a.id = v.media_asset_id
+            LEFT JOIN photo_capture_steps pcs ON pcs.code = a.capture_step_code
             WHERE a.draft_id = ?
               AND v.version_kind != 'original_private'
               AND v.storage_scope = 'public_approved'
               AND v.approval_status = 'approved'
-            ORDER BY v.is_virtual_environment DESC, v.created_at ASC
+            ORDER BY CASE WHEN a.capture_step_code = 'damages' THEN 1 ELSE 0 END ASC,
+                     v.is_virtual_environment DESC,
+                     COALESCE(pcs.sort_order, 999) ASC,
+                     v.created_at ASC
             """,
             (payload.draft_id,),
         ).fetchall()
@@ -1065,9 +1069,11 @@ class MarketplaceRepository:
         media_rows = self.conn.execute(
             """
             SELECT lm.id, lm.media_version_id, lm.sort_order, lm.is_cover,
-                   lm.is_virtual_environment, lm.plate_anonymized
+                   lm.is_virtual_environment, lm.plate_anonymized,
+                   ma.capture_step_code, ma.damage_type, ma.damage_notes
             FROM listing_media lm
             JOIN media_versions mv ON mv.id = lm.media_version_id
+            JOIN media_assets ma ON ma.id = mv.media_asset_id
             WHERE lm.listing_id = ?
               AND mv.version_kind != 'original_private'
               AND mv.storage_scope = 'public_approved'
@@ -1142,6 +1148,9 @@ class MarketplaceRepository:
                     isCover=bool(m[3]),
                     isVirtualEnvironment=bool(m[4]),
                     plateAnonymized=bool(m[5]),
+                    captureStepCode=str(m[6]) if len(m) > 6 and m[6] is not None else None,
+                    damageType=str(m[7]) if len(m) > 7 and m[7] is not None else None,
+                    damageNotes=str(m[8]) if len(m) > 8 and m[8] is not None else None,
                     url=f"/api/v1/marketplace/media/{m[1]}",
                 )
                 for m in media_rows

@@ -7,6 +7,15 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 CurrencyCode = Literal["BRL", "PYG", "USD"]
+DamageType = Literal[
+    "scratch",
+    "dent",
+    "paint",
+    "wheel_tire",
+    "interior",
+    "glass_light",
+    "other",
+]
 DraftStatus = Literal[
     "draft",
     "under_review",
@@ -169,6 +178,9 @@ class UploadSessionCreateRequest(BaseModel):
     original_filename: str = Field(alias="originalFilename", min_length=1, max_length=180)
     mime_type: Literal["image/jpeg", "image/png", "image/webp"] = Field(alias="mimeType")
     expected_byte_size: int = Field(alias="expectedByteSize", gt=0, le=8_388_608)
+    replace_existing: bool = Field(default=False, alias="replaceExisting")
+    damage_type: DamageType | None = Field(default=None, alias="damageType")
+    damage_notes: str | None = Field(default=None, alias="damageNotes", max_length=120)
 
     model_config = {"populate_by_name": True}
 
@@ -223,8 +235,18 @@ class MediaAssetRead(BaseModel):
     detected_vehicle_count: int = Field(alias="detectedVehicleCount")
     plate_detected: bool = Field(alias="plateDetected")
     plate_bbox: list[float] | None = Field(default=None, alias="plateBbox")
+    damage_type: str | None = Field(default=None, alias="damageType")
+    damage_notes: str | None = Field(default=None, alias="damageNotes")
     versions: list[MediaVersionRead]
     created_at: str = Field(alias="createdAt")
+
+    model_config = {"populate_by_name": True}
+
+
+class MediaAssetDeleteRead(BaseModel):
+    deleted_asset_id: str = Field(alias="deletedAssetId")
+    draft_id: str = Field(alias="draftId")
+    draft_status: str = Field(alias="draftStatus")
 
     model_config = {"populate_by_name": True}
 
