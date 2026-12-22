@@ -17,6 +17,7 @@ import {
   FileCheck2,
   Handshake,
   Image as ImageIcon,
+  Maximize2,
   Plus,
   ShieldCheck,
   SlidersHorizontal,
@@ -73,6 +74,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PhotoLightbox, type LightboxPhotoItem } from "@/components/ui/photo-lightbox";
 import { Select } from "@/components/ui/select";
 
 type SellerProfileChoice = "private_seller" | "independent_pro" | "dealer";
@@ -284,6 +286,7 @@ export function SellWizard({
   const [damageType, setDamageType] = useState<DamageTypeCode>("scratch");
   const [damageNotes, setDamageNotes] = useState<string>("");
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState<boolean>(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [plateDetected, setPlateDetected] = useState<boolean>(true);
   const [plateBbox, setPlateBbox] = useState<NormalizedBBox | null>(null);
   const [plateDetecting, setPlateDetecting] = useState<boolean>(false);
@@ -451,9 +454,39 @@ export function SellWizard({
   const publicVersions = useMemo(
     () =>
       (activeDetail?.assets ?? []).flatMap((a) =>
-        a.versions.filter((v) => v.versionKind !== "original_private")
+        a.versions.filter(
+          (v) =>
+            v.versionKind !== "original_private" &&
+            (!v.isVirtualEnvironment || v.approvalStatus === "approved")
+        )
       ),
     [activeDetail]
+  );
+  const reviewLightboxItems = useMemo<LightboxPhotoItem[]>(
+    () =>
+      publicVersions.map((ver) => {
+        const parentAsset = activeDetail?.assets.find((a) => a.id === ver.mediaAssetId);
+        const stepMeta = captureSteps.find((s) => s.code === parentAsset?.captureStepCode);
+        const isDamage = parentAsset?.captureStepCode === "damages";
+        return {
+          id: ver.id,
+          url: `/api/autostudio/media/${encodeURIComponent(ver.id)}${mediaBust ? `?t=${mediaBust}` : ""}`,
+          alt: ver.isVirtualEnvironment
+            ? "Showroom virtual do veículo"
+            : "Original anonimizada do veículo",
+          title: stepMeta
+            ? `${stepMeta.sortOrder}. ${isEs ? stepMeta.titleEs : stepMeta.titlePt}`
+            : undefined,
+          badgeLabel: isDamage
+            ? `Avaria: ${getDamageTypeLabel(parentAsset?.damageType, isEs)}`
+            : ver.isVirtualEnvironment
+              ? "Ambiente virtual"
+              : "Original anonimizada",
+          badgeVariant: isDamage ? "warning" : ver.isVirtualEnvironment ? "accent" : "default",
+          subtitle: isDamage ? parentAsset?.damageNotes ?? null : null
+        };
+      }),
+    [publicVersions, activeDetail, captureSteps, isEs, mediaBust]
   );
   const pendingApprovalIds = useMemo(
     () =>
@@ -2108,30 +2141,30 @@ export function SellWizard({
               <div className="space-y-6 lg:col-span-2">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
-                      Cenário Virtual (Opcional)
-                    </CardTitle>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                        Cenário Virtual (Opcional)
+                      </CardTitle>
+                      <Badge variant="warning">Em breve</Badge>
+                    </div>
                     <CardDescription>
-                      Componha o ambiente virtual preservando integralmente o veículo real; veja o
-                      orçamento em créditos antes de confirmar.
+                      Novo motor neural de Estúdio Virtual em atualização. Os 9 cenários abaixo
+                      voltarão em breve; publique normalmente usando suas fotos originais
+                      anonimizadas.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                       {templates.map((tpl) => {
-                        const selected = selectedTemplateId === tpl.id;
                         return (
                           <button
                             key={tpl.id}
                             type="button"
+                            disabled
+                            aria-disabled="true"
                             data-testid={`sell-template-${tpl.slug}`}
-                            onClick={() => setSelectedTemplateId(tpl.id)}
-                            className={`rounded-lg border p-2.5 text-left transition ${
-                              selected
-                                ? "border-[#FF6B00] bg-[#282C31]"
-                                : "border-[#363B42] bg-[#1C1F23] hover:border-[#969DA6]"
-                            }`}
+                            className="cursor-not-allowed select-none rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5 text-left opacity-45"
                           >
                             <div
                               className="mb-1.5 h-7 w-full rounded"
@@ -2151,9 +2184,7 @@ export function SellWizard({
                       <Button
                         type="button"
                         variant="secondary"
-                        disabled={activeDetail.assets.length === 0}
-                        loading={busyAction === "quote"}
-                        onClick={() => void handleQuoteShowroom()}
+                        disabled
                         data-testid="sell-quote-btn"
                       >
                         {tStudio("quoteBtn")}
@@ -2161,9 +2192,7 @@ export function SellWizard({
                       <Button
                         type="button"
                         variant="primary"
-                        disabled={activeDetail.assets.length === 0}
-                        loading={busyAction === "run-showroom"}
-                        onClick={() => void handleRunShowroom()}
+                        disabled
                         data-testid="sell-run-showroom-btn"
                       >
                         {tStudio("runShowroomBtn")}
@@ -2220,12 +2249,11 @@ export function SellWizard({
                   <CardContent className="space-y-4">
                     {publicVersions.length === 0 ? (
                       <p className="text-xs text-[#969DA6]">
-                        Envie uma foto ao lado para visualizar a versão pública anonimizada (e o
-                        Showroom virtual, se gerar).
+                        Envie uma foto ao lado para visualizar a versão pública anonimizada.
                       </p>
                     ) : (
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {publicVersions.map((ver) => {
+                        {publicVersions.map((ver, idx) => {
                           const parentAsset = activeDetail?.assets.find(
                             (a) => a.id === ver.mediaAssetId
                           );
@@ -2264,7 +2292,7 @@ export function SellWizard({
                                 {stepMeta.sortOrder}. {isEs ? stepMeta.titleEs : stepMeta.titlePt}
                               </p>
                             ) : null}
-                            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-[#121416]">
+                            <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-md bg-[#121416]">
                               <Image
                                 src={`/api/autostudio/media/${encodeURIComponent(ver.id)}${mediaBust ? `?t=${mediaBust}` : ""}`}
                                 alt={
@@ -2274,8 +2302,19 @@ export function SellWizard({
                                 }
                                 fill
                                 unoptimized
-                                className="object-contain"
+                                onClick={() => setLightboxIndex(idx)}
+                                className="cursor-zoom-in object-contain"
                               />
+                              <button
+                                type="button"
+                                onClick={() => setLightboxIndex(idx)}
+                                aria-label="Ver foto em tamanho real"
+                                title="Ver em tamanho real"
+                                data-testid={`sell-expand-photo-${ver.id}`}
+                                className="absolute right-2 top-2 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-black/70 text-[#F4F5F7] transition hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                              >
+                                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
                             </div>
                             {isDamage && parentAsset?.damageNotes ? (
                               <p className="rounded bg-[#282C31] px-2.5 py-1.5 text-[11px] text-amber-200">
@@ -3285,6 +3324,11 @@ export function SellWizard({
           );
         })() : null}
       </Dialog>
+      <PhotoLightbox
+        items={reviewLightboxItems}
+        activeIndex={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+      />
     </div>
   );
 }

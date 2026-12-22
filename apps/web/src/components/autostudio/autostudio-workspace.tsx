@@ -10,6 +10,7 @@ import {
   Coins,
   FileCheck2,
   Image as ImageIcon,
+  Maximize2,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -30,6 +31,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PhotoLightbox, type LightboxPhotoItem } from "@/components/ui/photo-lightbox";
 import { Select } from "@/components/ui/select";
 
 export interface AutoStudioListingPackage {
@@ -292,6 +294,7 @@ export function AutoStudioWorkspace({
   const [damageType, setDamageType] = useState<DamageTypeCode>("scratch");
   const [damageNotes, setDamageNotes] = useState<string>("");
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState<boolean>(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [plateDetected, setPlateDetected] = useState<boolean>(true);
   const [plateBbox, setPlateBbox] = useState<NormalizedBBox | null>(null);
   const [plateDetecting, setPlateDetecting] = useState<boolean>(false);
@@ -841,6 +844,28 @@ export function AutoStudioWorkspace({
   const publicVersions = (activeDetail?.assets ?? []).flatMap((a) =>
     a.versions.filter((v) => v.versionKind !== "original_private")
   );
+  const reviewLightboxItems: LightboxPhotoItem[] = publicVersions.map((ver) => {
+    const parentAsset = activeDetail?.assets.find((a) => a.id === ver.mediaAssetId);
+    const stepMeta = captureSteps.find((s) => s.code === parentAsset?.captureStepCode);
+    const isDamage = parentAsset?.captureStepCode === "damages";
+    return {
+      id: ver.id,
+      url: `/api/autostudio/media/${encodeURIComponent(ver.id)}${mediaBust ? `?t=${mediaBust}` : ""}`,
+      alt: ver.isVirtualEnvironment
+        ? "Showroom virtual do veículo"
+        : "Original anonimizada do veículo",
+      title: stepMeta
+        ? `${stepMeta.sortOrder}. ${isEs ? stepMeta.titleEs : stepMeta.titlePt}`
+        : undefined,
+      badgeLabel: isDamage
+        ? `Avaria: ${getDamageTypeLabel(parentAsset?.damageType, isEs)}`
+        : ver.isVirtualEnvironment
+          ? "Ambiente virtual"
+          : "Original anonimizada",
+      badgeVariant: isDamage ? "warning" : ver.isVirtualEnvironment ? "accent" : "default",
+      subtitle: isDamage ? parentAsset?.damageNotes ?? null : null
+    };
+  });
   const pendingApprovalIds = publicVersions
     .filter((v) => v.approvalStatus === "pending_approval")
     .map((v) => v.id);
@@ -1274,7 +1299,7 @@ export function AutoStudioWorkspace({
                 </p>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {publicVersions.map((ver) => {
+                  {publicVersions.map((ver, idx) => {
                     const parentAsset = activeDetail?.assets.find(
                       (a) => a.id === ver.mediaAssetId
                     );
@@ -1310,7 +1335,7 @@ export function AutoStudioWorkspace({
                           {stepMeta.sortOrder}. {isEs ? stepMeta.titleEs : stepMeta.titlePt}
                         </p>
                       ) : null}
-                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-[#121416]">
+                      <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-md bg-[#121416]">
                         <Image
                           src={`/api/autostudio/media/${encodeURIComponent(ver.id)}${mediaBust ? `?t=${mediaBust}` : ""}`}
                           alt={
@@ -1320,8 +1345,19 @@ export function AutoStudioWorkspace({
                           }
                           fill
                           unoptimized
-                          className="object-contain"
+                          onClick={() => setLightboxIndex(idx)}
+                          className="cursor-zoom-in object-contain"
                         />
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIndex(idx)}
+                          aria-label="Ver foto em tamanho real"
+                          title="Ver em tamanho real"
+                          data-testid={`expand-photo-${ver.id}`}
+                          className="absolute right-2 top-2 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-black/70 text-[#F4F5F7] transition hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                        >
+                          <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                       </div>
                       {isDamage && parentAsset?.damageNotes ? (
                         <p className="rounded bg-[#282C31] px-2.5 py-1.5 text-[11px] text-amber-200">
@@ -1795,6 +1831,11 @@ export function AutoStudioWorkspace({
           );
         })() : null}
       </Dialog>
+      <PhotoLightbox
+        items={reviewLightboxItems}
+        activeIndex={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+      />
     </div>
   );
 }

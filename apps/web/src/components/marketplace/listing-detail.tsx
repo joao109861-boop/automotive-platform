@@ -11,6 +11,7 @@ import {
   Heart,
   Lock,
   MapPin,
+  Maximize2,
   Repeat,
   Share2,
   ShieldCheck,
@@ -30,6 +31,7 @@ import type { MarketplaceListingSummary } from "@/components/marketplace/marketp
 import type { TradeInItem } from "@/components/portal/account-hub";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
 import { formatMinorCurrency, formatMinorToMajorInput, parseMajorToMinorCurrency } from "@/lib/format";
+import { PhotoLightbox, type LightboxPhotoItem } from "@/components/ui/photo-lightbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -154,6 +156,7 @@ export function ListingDetailView({
   }, [s.id, entrySource, shareToken, anonSessionId]);
 
   const [tco, setTco] = useState<MarketplaceTcoResult>(detail.initialTco);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [monthlyKm, setMonthlyKm] = useState("1500");
   const [horizonMonths, setHorizonMonths] = useState("36");
   const [annualInsurance, setAnnualInsurance] = useState(
@@ -476,10 +479,33 @@ export function ListingDetailView({
                 const regularMedia = detail.media.filter((m) => m.captureStepCode !== "damages");
                 const damageMedia = detail.media.filter((m) => m.captureStepCode === "damages");
                 const mainGallery = regularMedia.length > 0 ? regularMedia : damageMedia;
+                const lightboxItems: LightboxPhotoItem[] = [
+                  ...mainGallery.map((m, idx) => ({
+                    id: m.id,
+                    url: `/api/marketplace/media/${encodeURIComponent(m.mediaVersionId)}`,
+                    alt: s.title,
+                    title: `${s.title} · Foto ${idx + 1}`,
+                    badgeLabel: m.isVirtualEnvironment ? "Ambiente virtual" : "Foto anonimizada",
+                    badgeVariant: (m.isVirtualEnvironment ? "accent" : "default") as
+                      | "accent"
+                      | "default"
+                  })),
+                  ...(regularMedia.length > 0
+                    ? damageMedia.map((m) => ({
+                        id: m.id,
+                        url: `/api/marketplace/media/${encodeURIComponent(m.mediaVersionId)}`,
+                        alt: `Avaria: ${getDamageTypeLabel(m.damageType, isEs)}`,
+                        title: s.title,
+                        badgeLabel: `Avaria: ${getDamageTypeLabel(m.damageType, isEs)}`,
+                        badgeVariant: "warning" as const,
+                        subtitle: m.damageNotes ?? null
+                      }))
+                    : [])
+                ];
                 return (
                   <>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {mainGallery.map((m) => (
+                      {mainGallery.map((m, idx) => (
                         <div
                           key={m.id}
                           className="space-y-1.5 rounded-lg border border-[#363B42] bg-[#1C1F23] p-2.5"
@@ -498,8 +524,19 @@ export function ListingDetailView({
                               alt={s.title}
                               fill
                               unoptimized
-                              className="object-contain"
+                              onClick={() => setLightboxIndex(idx)}
+                              className="cursor-zoom-in object-contain"
                             />
+                            <button
+                              type="button"
+                              onClick={() => setLightboxIndex(idx)}
+                              aria-label="Ver foto em tamanho real"
+                              title="Ver em tamanho real"
+                              data-testid={`listing-expand-photo-${m.id}`}
+                              className="absolute right-2 top-2 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-black/70 text-[#F4F5F7] transition hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                            >
+                              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
                           </div>
                         </div>
                       ))}
@@ -520,7 +557,10 @@ export function ListingDetailView({
                           </p>
                         </div>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          {damageMedia.map((m) => (
+                          {damageMedia.map((m, dmgIdx) => {
+                            const targetIdx =
+                              regularMedia.length > 0 ? mainGallery.length + dmgIdx : dmgIdx;
+                            return (
                             <div
                               key={m.id}
                               className="space-y-2 rounded-lg border border-amber-500/30 bg-[#121416] p-2.5"
@@ -539,17 +579,34 @@ export function ListingDetailView({
                                   alt={`Avaria: ${getDamageTypeLabel(m.damageType, isEs)}`}
                                   fill
                                   unoptimized
-                                  className="object-contain"
+                                  onClick={() => setLightboxIndex(targetIdx)}
+                                  className="cursor-zoom-in object-contain"
                                 />
+                                <button
+                                  type="button"
+                                  onClick={() => setLightboxIndex(targetIdx)}
+                                  aria-label="Ver foto em tamanho real"
+                                  title="Ver em tamanho real"
+                                  data-testid={`listing-expand-photo-${m.id}`}
+                                  className="absolute right-2 top-2 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-black/70 text-[#F4F5F7] transition hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                                >
+                                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
                               </div>
                               {m.damageNotes ? (
                                 <p className="text-xs text-amber-200">{m.damageNotes}</p>
                               ) : null}
                             </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </section>
                     ) : null}
+                    <PhotoLightbox
+                      items={lightboxItems}
+                      activeIndex={lightboxIndex}
+                      onClose={() => setLightboxIndex(null)}
+                    />
                   </>
                 );
               })()}

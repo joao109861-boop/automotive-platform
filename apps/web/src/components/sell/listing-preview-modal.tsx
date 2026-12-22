@@ -7,6 +7,7 @@ import {
   Clock,
   Gauge,
   MapPin,
+  Maximize2,
   Palette,
   Repeat,
   ShieldCheck,
@@ -21,6 +22,7 @@ import { formatMileageKm, formatMinorCurrency } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { PhotoLightbox, type LightboxPhotoItem } from "@/components/ui/photo-lightbox";
 
 export interface PreviewMediaVersion {
   id: string;
@@ -70,6 +72,7 @@ export function ListingPreviewModal({
 }: ListingPreviewModalProps) {
   const [activeTab, setActiveTab] = useState<"card" | "page">("card");
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const isEs = locale === "es-PY";
   const regularMedia = approvedMediaVersions.filter((m) => m.captureStepCode !== "damages");
@@ -79,6 +82,30 @@ export function ListingPreviewModal({
     (a, b) => Number(Boolean(b.isVirtualEnvironment)) - Number(Boolean(a.isVirtualEnvironment))
   );
   const coverMedia = orderedMedia[selectedImageIdx] ?? orderedMedia[0] ?? null;
+  const activeCoverIdx = coverMedia
+    ? Math.max(0, orderedMedia.findIndex((m) => m.id === coverMedia.id))
+    : 0;
+  const previewLightboxItems: LightboxPhotoItem[] = [
+    ...orderedMedia.map((m, idx) => ({
+      id: m.id,
+      url: `/api/autostudio/media/${encodeURIComponent(m.id)}`,
+      alt: title,
+      title: `${title} · Foto ${idx + 1}`,
+      badgeLabel: m.isVirtualEnvironment ? "Ambiente virtual" : "Original anonimizada",
+      badgeVariant: (m.isVirtualEnvironment ? "accent" : "default") as "accent" | "default"
+    })),
+    ...(regularMedia.length > 0
+      ? damageMedia.map((dm) => ({
+          id: dm.id,
+          url: `/api/autostudio/media/${encodeURIComponent(dm.id)}`,
+          alt: `Avaria: ${getDamageTypeLabel(dm.damageType, isEs)}`,
+          title: title,
+          badgeLabel: `Avaria: ${getDamageTypeLabel(dm.damageType, isEs)}`,
+          badgeVariant: "warning" as const,
+          subtitle: dm.damageNotes ?? null
+        }))
+      : [])
+  ];
 
   const formattedPrice =
     amountMinor && amountMinor > 0
@@ -143,13 +170,26 @@ export function ListingPreviewModal({
             <div className="overflow-hidden rounded-xl border border-[#363B42] bg-[#282C31] shadow-lg">
               <div className="relative aspect-[16/10] w-full bg-[#121416]">
                 {coverMedia ? (
-                  <Image
-                    src={`/api/autostudio/media/${encodeURIComponent(coverMedia.id)}`}
-                    alt={title}
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
+                  <>
+                    <Image
+                      src={`/api/autostudio/media/${encodeURIComponent(coverMedia.id)}`}
+                      alt={title}
+                      fill
+                      unoptimized
+                      onClick={() => setLightboxIndex(activeCoverIdx)}
+                      className="cursor-zoom-in object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIndex(activeCoverIdx)}
+                      aria-label="Ver foto em tamanho real"
+                      title="Ver em tamanho real"
+                      data-testid="preview-card-expand-photo-btn"
+                      className="absolute right-2.5 top-2.5 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-black/70 text-[#F4F5F7] transition hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </>
                 ) : (
                   <div className="flex h-full items-center justify-center text-xs text-[#969DA6]">
                     Sem foto aprovada ainda
@@ -193,13 +233,26 @@ export function ListingPreviewModal({
               <div className="space-y-3 lg:col-span-2">
                 <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#363B42] bg-[#121416]">
                   {coverMedia ? (
-                    <Image
-                      src={`/api/autostudio/media/${encodeURIComponent(coverMedia.id)}`}
-                      alt={title}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
+                    <>
+                      <Image
+                        src={`/api/autostudio/media/${encodeURIComponent(coverMedia.id)}`}
+                        alt={title}
+                        fill
+                        unoptimized
+                        onClick={() => setLightboxIndex(activeCoverIdx)}
+                        className="cursor-zoom-in object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIndex(activeCoverIdx)}
+                        aria-label="Ver foto em tamanho real"
+                        title="Ver em tamanho real"
+                        data-testid="preview-page-expand-photo-btn"
+                        className="absolute right-3 top-3 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-black/70 text-[#F4F5F7] transition hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </>
                   ) : (
                     <div className="flex h-full items-center justify-center text-xs text-[#969DA6]">
                       Sem foto pública aprovada
@@ -346,7 +399,10 @@ export function ListingPreviewModal({
                   </p>
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {damageMedia.map((dm) => (
+                  {damageMedia.map((dm, dmgIdx) => {
+                    const targetIdx =
+                      regularMedia.length > 0 ? orderedMedia.length + dmgIdx : dmgIdx;
+                    return (
                     <div
                       key={dm.id}
                       className="space-y-2 rounded-lg border border-amber-500/30 bg-[#1C1F23] p-2.5"
@@ -360,14 +416,25 @@ export function ListingPreviewModal({
                           alt={`Avaria: ${getDamageTypeLabel(dm.damageType, isEs)}`}
                           fill
                           unoptimized
-                          className="object-contain"
+                          onClick={() => setLightboxIndex(targetIdx)}
+                          className="cursor-zoom-in object-contain"
                         />
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIndex(targetIdx)}
+                          aria-label="Ver foto em tamanho real"
+                          title="Ver em tamanho real"
+                          className="absolute right-2 top-2 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-black/70 text-[#F4F5F7] transition hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+                        >
+                          <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                       </div>
                       {dm.damageNotes ? (
                         <p className="text-[11px] text-amber-200">{dm.damageNotes}</p>
                       ) : null}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ) : null}
@@ -386,6 +453,11 @@ export function ListingPreviewModal({
           </Button>
         </div>
       </div>
+      <PhotoLightbox
+        items={previewLightboxItems}
+        activeIndex={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+      />
     </Dialog>
   );
 }
