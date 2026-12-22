@@ -559,3 +559,165 @@ def test_delete_draft_removes_orphan_vehicle_and_blocks_idor(studio_harness) -> 
     assert d2 in [
         d["id"] for d in client.get("/api/v1/autostudio/drafts", headers=headers_owner).json()
     ]
+
+
+def test_unique_angle_replacement_damages_and_delete(studio_harness) -> None:
+    client, db_path, make_jwt = studio_harness
+    veh_id = _seed_user_and_vehicle(db_path, "seller-dup", "sellerdup@example.com")
+    headers = {"Authorization": f"Bearer {make_jwt('seller-dup')}"}
+    raw_jpg = _build_vehicle_jpeg_with_exif()
+
+    draft_id = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers,
+        json={"vehicleId": veh_id, "title": "Teste ângulo único e avarias"},
+    ).json()["id"]
+
+    # 1. Primeiro upload em front_left_34 -> ok
+    s1 = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers,
+        json={
+            "draftId": draft_id,
+            "captureStepCode": "front_left_34",
+            "originalFilename": "front1.jpg",
+            "mimeType": "image/jpeg",
+            "expectedByteSize": len(raw_jpg),
+        },
+    ).json()
+    u1 = client.post(
+        s1["uploadUrl"],
+        headers=headers,
+        data={"uploadToken": s1["uploadToken"], "plateDetected": "true"},
+        files={"file": ("front1.jpg", raw_jpg, "image/jpeg")},
+    )
+    assert u1.status_code == 200
+    asset1 = u1.json()
+
+    # Aprova foto para deixar rascunho em 'ready'
+    anon1 = next(
+        v["id"] for v in asset1["versions"] if v["versionKind"] == "public_original_anonymized"
+    )
+    assert (
+        client.post(
+            "/api/v1/media/approvals",
+            headers=headers,
+            json={"draftId": draft_id, "mediaVersionIds": [anon1], "decision": "approved"},
+        ).status_code
+        == 200
+    )
+    detail = client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers).json()
+    assert detail["draft"]["status"] == "ready"
+
+    # 2. Segundo upload em front_left_34 SEM replaceExisting -> 422
+    dup_blocked = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers,
+        json={
+            "draftId": draft_id,
+            "captureStepCode": "front_left_34",
+            "originalFilename": "front2.jpg",
+            "mimeType": "image/jpeg",
+            "expectedByteSize": len(raw_jpg),
+        },
+    )
+    assert dup_blocked.status_code == 422
+
+    # 3. Segundo upload em front_left_34 COM replaceExisting=True -> substitui e reverte 'ready'
+    s2 = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers,
+        json={
+            "draftId": draft_id,
+            "captureStepCode": "front_left_34",
+            "originalFilename": "front2.jpg",
+            "mimeType": "image/jpeg",
+            "expectedByteSize": len(raw_jpg),
+            "replaceExisting": True,
+        },
+    )
+    assert s2.status_code == 201
+    s2_json = s2.json()
+    u2 = client.post(
+        s2_json["uploadUrl"],
+        headers=headers,
+        data={"uploadToken": s2_json["uploadToken"], "plateDetected": "true"},
+        files={"file": ("front2.jpg", raw_jpg, "image/jpeg")},
+    )
+    assert u2.status_code == 200
+    asset2 = u2.json()
+    assert asset2["id"] != asset1["id"]
+
+    detail_after_replace = client.get(
+        f"/api/v1/autostudio/drafts/{draft_id}", headers=headers
+    ).json()
+    fl_assets = [
+        a for a in detail_after_replace["assets"] if a["captureStepCode"] == "front_left_34"
+    ]
+    assert len(fl_assets) == 1
+    assert fl_assets[0]["id"] == asset2["id"]
+    assert detail_after_replace["draft"]["status"] == "in_preparation"
+
+    # 4. Múltiplos uploads em 'damages' com tipo e observação
+    for idx, (dtype, note) in enumerate(
+        [("scratch", "Para-choque dianteiro"), ("dent", "Porta traseira direita")]
+    ):
+        sd = client.post(
+            "/api/v1/media/upload-sessions",
+            headers=headers,
+            json={
+                "draftId": draft_id,
+                "captureStepCode": "damages",
+                "originalFilename": f"dmg{idx}.jpg",
+                "mimeType": "image/jpeg",
+                "expectedByteSize": len(raw_jpg),
+                "damageType": dtype,
+                "damageNotes": note,
+            },
+        )
+        assert sd.status_code == 201
+        sd_json = sd.json()
+        ud = client.post(
+            sd_json["uploadUrl"],
+            headers=headers,
+            data={"uploadToken": sd_json["uploadToken"], "plateDetected": "false"},
+            files={"file": (f"dmg{idx}.jpg", raw_jpg, "image/jpeg")},
+        )
+        assert ud.status_code == 200
+        assert ud.json()["damageType"] == dtype
+        assert ud.json()["damageNotes"] == note
+
+    detail_dmg = client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers).json()
+    dmg_assets = [a for a in detail_dmg["assets"] if a["captureStepCode"] == "damages"]
+    assert len(dmg_assets) == 2
+
+    # 5. Exclusão de asset reverte status 'ready' -> 'in_preparation' quando última aprovada sai
+    anon2 = next(
+        v["id"] for v in asset2["versions"] if v["versionKind"] == "public_original_anonymized"
+    )
+    assert (
+        client.post(
+            "/api/v1/media/approvals",
+            headers=headers,
+            json={"draftId": draft_id, "mediaVersionIds": [anon2], "decision": "approved"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers).json()["draft"][
+            "status"
+        ]
+        == "ready"
+    )
+
+    del_res = client.delete(f"/api/v1/autostudio/media/assets/{asset2['id']}", headers=headers)
+    assert del_res.status_code == 200
+    assert del_res.json() == {
+        "deletedAssetId": asset2["id"],
+        "draftId": draft_id,
+        "draftStatus": "in_preparation",
+    }
+    remaining = client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers).json()[
+        "assets"
+    ]
+    assert asset2["id"] not in [a["id"] for a in remaining]
