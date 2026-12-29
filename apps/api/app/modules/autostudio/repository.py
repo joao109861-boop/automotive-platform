@@ -1300,7 +1300,7 @@ class AutoStudioRepository:
     ) -> MediaAssetRead:
         asset_row = self.conn.execute(
             """
-            SELECT id, draft_id, upload_status
+            SELECT id, draft_id, upload_status, organization_id
             FROM media_assets
             WHERE id = ?
             """,
@@ -1309,6 +1309,7 @@ class AutoStudioRepository:
         if asset_row is None:
             raise ResourceNotFoundError("Media asset not found.")
         draft_id = str(asset_row[1])
+        org_id = str(asset_row[3]) if asset_row[3] is not None else None
         self._assert_draft_access(draft_id, user_id)
         if str(asset_row[2]) != "uploaded":
             raise BusinessRuleError("Asset upload must be completed before adjusting plate mask.")
@@ -1368,6 +1369,79 @@ class AutoStudioRepository:
             (asset_id,),
         ).fetchone()
 
+        # Regenera automaticamente versões de showroom_virtual já existentes sem custo
+        # extra de créditos e preservando o approval_status anterior de cada uma.
+        existing_showrooms = self.conn.execute(
+            """
+            SELECT id, template_id, storage_key
+            FROM media_versions
+            WHERE media_asset_id = ? AND version_kind = 'showroom_virtual'
+            ORDER BY created_at ASC, rowid ASC
+            """,
+            (asset_id,),
+        ).fetchall()
+        regenerated_showrooms: list[tuple[str, Any]] = []
+        if existing_showrooms:
+            branding_spec: BrandingSpec | None = None
+            if org_id:
+                b_row = self.conn.execute(
+                    """
+                    SELECT brand_label, primary_color_hex, accent_color_hex
+                    FROM showroom_branding WHERE organization_id = ?
+                    """,
+                    (org_id,),
+                ).fetchone()
+                if b_row is not None:
+                    branding_spec = BrandingSpec(
+                        brand_label=str(b_row[0]),
+                        primary_color_hex=str(b_row[1]),
+                        accent_color_hex=str(b_row[2]),
+                    )
+            for sr_row in existing_showrooms:
+                ver_id = str(sr_row[0])
+                tpl_id = str(sr_row[1]) if sr_row[1] is not None else "tpl-neutral-studio"
+                existing_key = str(sr_row[2])
+                tpl_row = self.conn.execute(
+                    """
+                    SELECT slug, name_pt, palette_top_hex, palette_bottom_hex,
+                           floor_hex, accent_hex
+                    FROM showroom_templates WHERE id = ?
+                    """,
+                    (tpl_id,),
+                ).fetchone()
+                if tpl_row is None:
+                    tpl_row = self.conn.execute(
+                        """
+                        SELECT slug, name_pt, palette_top_hex, palette_bottom_hex,
+                               floor_hex, accent_hex
+                        FROM showroom_templates WHERE id = 'tpl-neutral-studio'
+                        """
+                    ).fetchone()
+                if tpl_row is None:
+                    continue
+                tpl_spec = ShowroomSpec(
+                    slug=str(tpl_row[0]),
+                    name_label=str(tpl_row[1]),
+                    palette_top_hex=str(tpl_row[2]),
+                    palette_bottom_hex=str(tpl_row[3]),
+                    floor_hex=str(tpl_row[4]),
+                    accent_hex=str(tpl_row[5]),
+                )
+                sr_res = compose_virtual_showroom(
+                    raw_bytes,
+                    tpl_spec,
+                    plate_detected=payload.plate_detected,
+                    plate_bbox=bbox_tuple,
+                    branding=branding_spec,
+                )
+                self.storage.put_bytes(
+                    storage_key=existing_key,
+                    storage_scope="private",
+                    mime_type=sr_res.mime_type,
+                    content=sr_res.output_bytes,
+                )
+                regenerated_showrooms.append((ver_id, sr_res))
+
         def _commit_plate() -> None:
             self.conn.execute(
                 """
@@ -1422,6 +1496,25 @@ class AutoStudioRepository:
                         1 if payload.plate_detected else 0,
                         anon_res.vehicle_preservation_score,
                         now,
+                    ),
+                )
+            for ver_id, sr_res in regenerated_showrooms:
+                self.conn.execute(
+                    """
+                    UPDATE media_versions
+                    SET mime_type = ?, byte_size = ?, width_px = ?, height_px = ?,
+                        sha256_hash = ?, plate_anonymized = ?, vehicle_preservation_score = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        sr_res.mime_type,
+                        sr_res.byte_size,
+                        sr_res.width_px,
+                        sr_res.height_px,
+                        sr_res.sha256_hash,
+                        1 if payload.plate_detected else 0,
+                        sr_res.vehicle_preservation_score,
+                        ver_id,
                     ),
                 )
             self.conn.commit()
