@@ -314,3 +314,5 @@ export const partsQuoteCreateSchema = z.object({
   warrantyDays: z.number().int().min(0).max(1095).default(90),
   notes: z.string().trim().max(500).nullable().optional()
 });
+
+export * from "./plate-mask";

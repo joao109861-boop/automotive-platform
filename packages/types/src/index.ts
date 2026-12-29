@@ -2,6 +2,9 @@ export type CountryCode = "BR" | "PY";
 export type CurrencyCode = "BRL" | "PYG" | "USD";
 export type SupportedLocale = "pt-BR" | "es-PY";
 
+export type NormalizedBBox = [number, number, number, number];
+export type PlateMaskResizeCorner = "nw" | "ne" | "sw" | "se";
+
 export type ProfileType =
   | "buyer"
   | "private_seller"
