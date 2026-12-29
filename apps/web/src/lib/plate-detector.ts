@@ -1,6 +1,12 @@
 "use client";
 
-export type NormalizedBBox = [number, number, number, number];
+import {
+  clamp01,
+  rankPlateCandidateScore,
+  type NormalizedBBox
+} from "@automotive-platform/validation";
+
+export type { NormalizedBBox };
 
 export interface PlateDetectionOutput {
   detected: boolean;
@@ -21,11 +27,6 @@ type OrtSession = import("onnxruntime-web/wasm").InferenceSession;
 
 let ortModulePromise: Promise<OrtModule> | null = null;
 let sessionPromise: Promise<OrtSession> | null = null;
-
-function clamp01(value: number): number {
-  if (Number.isNaN(value)) return 0;
-  return Math.max(0, Math.min(1, value));
-}
 
 async function getOrtAndSession(): Promise<{ ort: OrtModule; session: OrtSession }> {
   if (!ortModulePromise) {
@@ -184,17 +185,26 @@ export async function detectLicensePlateInBrowser(
     const stride = 7; // [batch_id, x1, y1, x2, y2, class_id, score]
     const rowCount = Math.floor(raw.length / stride);
 
+    let bestRank = 0;
     let bestScore = 0;
     let bestBox: [number, number, number, number] | null = null;
 
     for (let r = 0; r < rowCount; r++) {
       const base = r * stride;
       const score = raw[base + 6] ?? 0;
-      if (score < CONFIDENCE_THRESHOLD || score <= bestScore) continue;
+      if (score < CONFIDENCE_THRESHOLD) continue;
       const bx1 = raw[base + 1] ?? 0;
       const by1 = raw[base + 2] ?? 0;
       const bx2 = raw[base + 3] ?? 0;
       const by2 = raw[base + 4] ?? 0;
+      const normX1 = clamp01(((bx1 - dw) / ratio) / origW);
+      const normY1 = clamp01(((by1 - dh) / ratio) / origH);
+      const normX2 = clamp01(((bx2 - dw) / ratio) / origW);
+      const normY2 = clamp01(((by2 - dh) / ratio) / origH);
+      if (normX2 <= normX1 || normY2 <= normY1) continue;
+      const rank = rankPlateCandidateScore([normX1, normY1, normX2, normY2], score);
+      if (rank <= bestRank) continue;
+      bestRank = rank;
       bestScore = score;
       bestBox = [bx1, by1, bx2, by2];
     }
