@@ -32,6 +32,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const vehiclesOfferedForSale = String(incoming.get("vehiclesOfferedForSale") ?? "1");
   const plateBboxJson = incoming.get("plateBboxJson");
   const replaceExisting = String(incoming.get("replaceExisting") ?? "false") === "true";
+  const autoApprove = String(incoming.get("autoApprove") ?? "false") === "true";
   const damageTypeRaw = incoming.get("damageType");
   const damageNotesRaw = incoming.get("damageNotes");
   const damageType = typeof damageTypeRaw === "string" ? damageTypeRaw.trim() : "";
@@ -73,6 +74,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   upstreamForm.append("uploadToken", sessionRes.data.uploadToken);
   upstreamForm.append("plateDetected", plateDetected);
   upstreamForm.append("vehiclesOfferedForSale", vehiclesOfferedForSale);
+  if (autoApprove) {
+    upstreamForm.append("autoApprove", "true");
+  }
   if (typeof plateBboxJson === "string" && plateBboxJson.trim()) {
     upstreamForm.append("plateBboxJson", plateBboxJson.trim());
   }
