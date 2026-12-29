@@ -12,7 +12,11 @@ import type {
   CommercialCatalogPayload,
   CommercialSummaryPayload
 } from "@/components/commercial/commercial-hub";
-import type { IdentityMePayload } from "@/components/portal/account-hub";
+import type {
+  IdentityMePayload,
+  VerificationsSummaryPayload
+} from "@/components/portal/account-hub";
+import type { DealerStorefrontPayload } from "@/components/dealers/dealer-storefront-view";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
 import type {
   OrgSellersOverview,
@@ -20,7 +24,11 @@ import type {
   StoreSellerItem
 } from "@/components/qr-sellers/types";
 import { ApiUnavailableState } from "@/components/layout/api-unavailable-state";
-import { SellWizard, type MyListingsPayload } from "@/components/sell/sell-wizard";
+import {
+  SellWizard,
+  type MyListingsPayload,
+  type SellWizardSellerMeta
+} from "@/components/sell/sell-wizard";
 import {
   callFastApiAuthenticated,
   getApiBaseUrl,
@@ -47,7 +55,8 @@ export default async function SellPage() {
     packagesRes,
     plansRes,
     commSummaryRes,
-    myListingsRes
+    myListingsRes,
+    verificationsRes
   ] = await Promise.all([
     callFastApiAuthenticated<IdentityMePayload>("/api/v1/identity/me", {
       method: "GET",
@@ -75,6 +84,10 @@ export default async function SellPage() {
       token: session.token
     }),
     callFastApiAuthenticated<MyListingsPayload>("/api/v1/marketplace/my-listings", {
+      method: "GET",
+      token: session.token
+    }),
+    callFastApiAuthenticated<VerificationsSummaryPayload>("/api/v1/verifications/me", {
       method: "GET",
       token: session.token
     })
@@ -134,17 +147,60 @@ export default async function SellPage() {
     notifications: []
   };
 
-  const primaryOrgId = identityRes.data.organizations[0]?.id ?? null;
+  const primaryDealerOrg =
+    identityRes.data.organizations.find((o) => o.orgType === "dealer") ?? null;
+  const primaryOrgId = primaryDealerOrg?.id ?? identityRes.data.organizations[0]?.id ?? null;
   let initialStoreSellers: StoreSellerItem[] = [];
   let initialStoreBranches: StoreBranchSettingsItem[] = [];
+  const identityVerified = Boolean(
+    verificationsRes.data?.badges?.some(
+      (b) => b.badgeCode === "identity_verified" && b.status === "active"
+    )
+  );
+  const initialSellerMeta: SellWizardSellerMeta = {
+    identityVerified,
+    dealerName: primaryDealerOrg?.name ?? null,
+    dealerLogoUrl: primaryDealerOrg?.logoUrl ?? null,
+    dealerVerificationStatus: primaryDealerOrg?.verificationStatus ?? null,
+    dealerAnyBranchVerified: primaryDealerOrg?.verificationStatus === "verified",
+    verifiedBranchIds: []
+  };
+
   if (primaryOrgId) {
-    const sellersRes = await callFastApiAuthenticated<OrgSellersOverview>(
-      `/api/v1/organizations/${encodeURIComponent(primaryOrgId)}/sellers`,
-      { method: "GET", token: session.token }
-    );
+    const [sellersRes, dealerRes] = await Promise.all([
+      callFastApiAuthenticated<OrgSellersOverview>(
+        `/api/v1/organizations/${encodeURIComponent(primaryOrgId)}/sellers`,
+        { method: "GET", token: session.token }
+      ),
+      primaryDealerOrg
+        ? fetch(`${baseApi}/api/v1/dealers/${encodeURIComponent(primaryDealerOrg.id)}`, {
+            cache: "no-store"
+          }).catch(() => null)
+        : Promise.resolve(null)
+    ]);
     if (sellersRes.data) {
       initialStoreSellers = sellersRes.data.sellers;
       initialStoreBranches = sellersRes.data.settings.branches;
+      if (!initialSellerMeta.dealerLogoUrl && sellersRes.data.settings.logoUrl) {
+        initialSellerMeta.dealerLogoUrl = sellersRes.data.settings.logoUrl;
+      }
+    }
+    if (dealerRes && dealerRes.ok) {
+      const store = (await dealerRes.json().catch(() => null)) as DealerStorefrontPayload | null;
+      if (store) {
+        initialSellerMeta.dealerName = store.name ?? initialSellerMeta.dealerName;
+        initialSellerMeta.dealerLogoUrl = store.logoUrl ?? initialSellerMeta.dealerLogoUrl;
+        initialSellerMeta.dealerVerificationStatus =
+          store.verificationStatus ?? initialSellerMeta.dealerVerificationStatus;
+        const verifiedIds = store.branches
+          .filter((b) => Boolean(b.physicalStoreVerified))
+          .map((b) => b.id);
+        initialSellerMeta.verifiedBranchIds = verifiedIds;
+        initialSellerMeta.dealerAnyBranchVerified =
+          Boolean(store.verifiedBadgeVisible) ||
+          store.verificationStatus === "verified" ||
+          verifiedIds.length > 0;
+      }
     }
   }
 
@@ -170,6 +226,7 @@ export default async function SellPage() {
       }
       initialStoreSellers={initialStoreSellers}
       initialStoreBranches={initialStoreBranches}
+      initialSellerMeta={initialSellerMeta}
     />
   );
 }
