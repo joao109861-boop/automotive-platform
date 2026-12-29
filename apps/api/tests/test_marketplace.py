@@ -281,6 +281,15 @@ def test_marketplace_controlled_publish_intent_search_compare_and_favorites(mkt_
     assert client.get(f"/api/v1/marketplace/media/{showroom_ver_id}").status_code == 200
     assert client.get(f"/api/v1/marketplace/media/{priv_ver['id']}").status_code == 403
 
+    # Detalhe público inclui metadados de identidade/selos do anunciante
+    detail_res = client.get(f"/api/v1/marketplace/listings/{listing_id}")
+    assert detail_res.status_code == 200
+    detail_json = detail_res.json()
+    assert detail_json["sellerDisplayName"] == "Particular Demo"
+    assert detail_json["sellerLogoUrl"] is None
+    assert detail_json["physicalStoreVerified"] is False
+    assert detail_json["identityVerified"] is False
+
     # 4. Busca natural & voz (AI Gateway sandbox com paidCallBlocked=True)
     intent_res = client.post(
         "/api/v1/marketplace/search/intent",

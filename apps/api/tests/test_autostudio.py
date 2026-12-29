@@ -888,3 +888,94 @@ def test_plate_mask_update_regenerates_showroom_preserving_approval_and_credits(
     assert cleared_sr["plateAnonymized"] is False
     assert cleared_sr["approvalStatus"] == "approved"
 
+
+def test_auto_approve_on_upload_and_plate_mask_update(studio_harness) -> None:
+    """autoApprove=true aprova versão pública no upload/ajuste mantendo original_private privada."""
+    client, db_path, make_jwt = studio_harness
+    veh_id = _seed_user_and_vehicle(db_path, "auto-app-user", "autoapp@example.com")
+    headers = {"Authorization": f"Bearer {make_jwt('auto-app-user')}"}
+
+    draft_id = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers,
+        json={"vehicleId": veh_id, "title": "Teste Auto Approve"},
+    ).json()["id"]
+
+    img = Image.new("RGB", (240, 160), color=(232, 236, 240))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([42, 54, 198, 130], fill=(42, 46, 52))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    raw_png = buf.getvalue()
+
+    sess = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers,
+        json={
+            "draftId": draft_id,
+            "captureStepCode": "front_left_34",
+            "originalFilename": "front.png",
+            "mimeType": "image/png",
+            "expectedByteSize": len(raw_png),
+        },
+    ).json()
+
+    upload_res = client.post(
+        sess["uploadUrl"],
+        headers=headers,
+        data={
+            "uploadToken": sess["uploadToken"],
+            "plateDetected": "true",
+            "plateBboxJson": "[0.38, 0.68, 0.62, 0.78]",
+            "vehiclesOfferedForSale": "1",
+            "autoApprove": "true",
+        },
+        files={"file": ("front.png", raw_png, "image/png")},
+    )
+    assert upload_res.status_code == 200
+    asset = upload_res.json()
+    asset_id = asset["id"]
+
+    priv_ver = next(v for v in asset["versions"] if v["versionKind"] == "original_private")
+    anon_ver = next(
+        v for v in asset["versions"] if v["versionKind"] == "public_original_anonymized"
+    )
+    assert priv_ver["storageScope"] == "private"
+    assert anon_ver["storageScope"] == "public_approved"
+    assert anon_ver["approvalStatus"] == "approved"
+
+    draft_detail = client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers).json()
+    assert draft_detail["draft"]["status"] == "ready"
+
+    # Ajuste de tarja com autoApprove=true mantém aprovação e registra auditoria
+    patch_res = client.patch(
+        f"/api/v1/autostudio/media/assets/{asset_id}/plate",
+        headers=headers,
+        json={
+            "plateDetected": True,
+            "plateBbox": [0.35, 0.66, 0.64, 0.79],
+            "autoApprove": True,
+        },
+    )
+    assert patch_res.status_code == 200
+    patched_anon = next(
+        v
+        for v in patch_res.json()["versions"]
+        if v["versionKind"] == "public_original_anonymized"
+    )
+    assert patched_anon["storageScope"] == "public_approved"
+    assert patched_anon["approvalStatus"] == "approved"
+
+    import sqlite3
+
+    conn = sqlite3.connect(db_path)
+    try:
+        cnt = conn.execute(
+            "SELECT COUNT(*) FROM approvals WHERE draft_id = ? AND decision = 'approved'",
+            (draft_id,),
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert cnt >= 2
+
+
