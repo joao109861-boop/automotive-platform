@@ -29,6 +29,8 @@ export function Dialog({
   useEffect(() => {
     if (!open) return;
     closeBtnRef.current?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -36,14 +38,17 @@ export function Dialog({
       }
     }
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-2 sm:p-4 backdrop-blur-xs"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -55,7 +60,7 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className={`w-full rounded-xl border border-[#363B42] bg-[#1C1F23] p-6 shadow-[0_12px_32px_-4px_rgba(0,0,0,0.65)] ${maxWidthClass}`}
+        className={`my-auto max-h-[92dvh] w-full overflow-y-auto rounded-xl border border-[#363B42] bg-[#1C1F23] p-4 sm:p-6 shadow-[0_12px_32px_-4px_rgba(0,0,0,0.65)] ${maxWidthClass}`}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
