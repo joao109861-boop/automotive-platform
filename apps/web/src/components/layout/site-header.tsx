@@ -123,13 +123,8 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
               >
                 AP
               </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate whitespace-nowrap text-sm font-bold tracking-tight text-[#F4F5F7] sm:text-base">
-                  {tCommon("brandProvisional")}
-                </span>
-                <span className="hidden whitespace-nowrap text-[10px] text-[#969DA6] xl:block">
-                  {tCommon("brandTagline")}
-                </span>
+              <span className="truncate whitespace-nowrap text-sm font-bold leading-none tracking-tight text-[#F4F5F7] sm:text-base">
+                {tCommon("brandProvisional")}
               </span>
             </Link>
           </div>
