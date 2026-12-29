@@ -750,3 +750,141 @@ def test_unique_angle_replacement_damages_and_delete(studio_harness) -> None:
         "assets"
     ]
     assert asset2["id"] not in [a["id"] for a in remaining]
+
+
+def test_plate_mask_update_regenerates_showroom_preserving_approval_and_credits(
+    studio_harness,
+) -> None:
+    """Ajustar tarja regenera original e showroom sem custo e preserva aprovação do showroom."""
+    client, db_path, make_jwt = studio_harness
+    veh_id = _seed_user_and_vehicle(db_path, "plate-sr", "plate-sr@example.com")
+    headers = {"Authorization": f"Bearer {make_jwt('plate-sr')}"}
+
+    draft_id = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers,
+        json={"vehicleId": veh_id, "title": "Teste Tarja Showroom"},
+    ).json()["id"]
+
+    # Foto vertical (retrato 240x400)
+    portrait_img = Image.new("RGB", (240, 400), color=(235, 238, 242))
+    draw = ImageDraw.Draw(portrait_img)
+    draw.rectangle([45, 160, 200, 320], fill=(120, 125, 130))
+    buf = io.BytesIO()
+    portrait_img.save(buf, format="PNG")
+    raw_png = buf.getvalue()
+
+    sess = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers,
+        json={
+            "draftId": draft_id,
+            "captureStepCode": "rear_left_34",
+            "originalFilename": "portrait.png",
+            "mimeType": "image/png",
+            "expectedByteSize": len(raw_png),
+        },
+    ).json()
+
+    upload_res = client.post(
+        sess["uploadUrl"],
+        headers=headers,
+        data={
+            "uploadToken": sess["uploadToken"],
+            "plateDetected": "true",
+            "plateBboxJson": "[0.50, 0.55, 0.78, 0.64]",
+            "vehiclesOfferedForSale": "1",
+        },
+        files={"file": ("portrait.png", raw_png, "image/png")},
+    )
+    assert upload_res.status_code == 200
+    asset = upload_res.json()
+    asset_id = asset["id"]
+    anon_ver = next(
+        v for v in asset["versions"] if v["versionKind"] == "public_original_anonymized"
+    )
+
+    # Cria e executa job de showroom virtual
+    job = client.post(
+        "/api/v1/jobs",
+        headers=headers,
+        json={
+            "draftId": draft_id,
+            "mediaAssetId": asset_id,
+            "jobType": "showroom_compose",
+            "templateId": "tpl-neutral-studio",
+            "idempotencyKey": "idem-plate-sr-1",
+            "simulateFailure": False,
+        },
+    )
+    assert job.status_code == 201
+    run_res = client.post(f"/api/v1/jobs/{job.json()['id']}/run", headers=headers)
+    assert run_res.status_code == 200
+    assert run_res.json()["status"] == "succeeded"
+    sr_ver_id = run_res.json()["resultVersionId"]
+
+    # Aprova ambas as versões
+    app_res = client.post(
+        "/api/v1/media/approvals",
+        headers=headers,
+        json={
+            "draftId": draft_id,
+            "mediaVersionIds": [anon_ver["id"], sr_ver_id],
+            "decision": "approved",
+        },
+    )
+    assert app_res.status_code == 200
+
+    acct_before = client.get("/api/v1/credits/account", headers=headers).json()
+    anon_bytes_before = client.get(anon_ver["contentUrl"], headers=headers).content
+    sr_bytes_before = client.get(
+        f"/api/v1/media/versions/{sr_ver_id}/content", headers=headers
+    ).content
+
+    # Ajusta tarja para nova posição
+    patch_res = client.patch(
+        f"/api/v1/autostudio/media/assets/{asset_id}/plate",
+        headers=headers,
+        json={"plateDetected": True, "plateBbox": [0.20, 0.60, 0.45, 0.70]},
+    )
+    assert patch_res.status_code == 200
+    updated_asset = patch_res.json()
+    updated_anon = next(
+        v for v in updated_asset["versions"] if v["versionKind"] == "public_original_anonymized"
+    )
+    updated_sr = next(
+        v for v in updated_asset["versions"] if v["versionKind"] == "showroom_virtual"
+    )
+
+    assert updated_anon["plateAnonymized"] is True
+    assert updated_anon["approvalStatus"] == "pending_approval"
+    assert updated_sr["plateAnonymized"] is True
+    assert updated_sr["approvalStatus"] == "approved"
+
+    anon_bytes_after = client.get(updated_anon["contentUrl"], headers=headers).content
+    sr_bytes_after = client.get(updated_sr["contentUrl"], headers=headers).content
+    assert anon_bytes_after != anon_bytes_before
+    assert sr_bytes_after != sr_bytes_before
+
+    acct_after = client.get("/api/v1/credits/account", headers=headers).json()
+    assert acct_after["availableCredits"] == acct_before["availableCredits"]
+    assert acct_after["reservedCredits"] == acct_before["reservedCredits"]
+
+    # Remove tarja (sem placa)
+    clear_res = client.patch(
+        f"/api/v1/autostudio/media/assets/{asset_id}/plate",
+        headers=headers,
+        json={"plateDetected": False, "plateBbox": None},
+    )
+    assert clear_res.status_code == 200
+    cleared = clear_res.json()
+    cleared_anon = next(
+        v for v in cleared["versions"] if v["versionKind"] == "public_original_anonymized"
+    )
+    cleared_sr = next(
+        v for v in cleared["versions"] if v["versionKind"] == "showroom_virtual"
+    )
+    assert cleared_anon["plateAnonymized"] is False
+    assert cleared_sr["plateAnonymized"] is False
+    assert cleared_sr["approvalStatus"] == "approved"
+
