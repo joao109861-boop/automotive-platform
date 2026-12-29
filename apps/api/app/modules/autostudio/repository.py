@@ -1103,6 +1103,7 @@ class AutoStudioRepository:
         plate_detected: bool,
         plate_bbox: tuple[float, float, float, float] | None,
         vehicles_offered_for_sale: int,
+        auto_approve: bool = False,
     ) -> MediaAssetRead:
         asset_row = self.conn.execute(
             """
@@ -1224,6 +1225,8 @@ class AutoStudioRepository:
                     now,
                 ),
             )
+            anon_scope = "public_approved" if auto_approve else "private"
+            anon_approval_status = "approved" if auto_approve else "pending_approval"
             self.conn.execute(
                 """
                 INSERT INTO media_versions (
@@ -1231,12 +1234,13 @@ class AutoStudioRepository:
                     storage_key, mime_type, byte_size, width_px, height_px, sha256_hash,
                     is_virtual_environment, plate_anonymized, vehicle_preservation_score,
                     approval_status, approved_by_user_id, approved_at, created_at
-                ) VALUES (?, ?, 'public_original_anonymized', NULL, NULL, 'private',
-                          ?, ?, ?, ?, ?, ?, 0, ?, ?, 'pending_approval', NULL, NULL, ?)
+                ) VALUES (?, ?, 'public_original_anonymized', NULL, NULL, ?,
+                          ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     anon_version_id,
                     asset_id,
+                    anon_scope,
                     anon_key,
                     anon_res.mime_type,
                     anon_res.byte_size,
@@ -1245,9 +1249,28 @@ class AutoStudioRepository:
                     anon_res.sha256_hash,
                     1 if plate_detected else 0,
                     anon_res.vehicle_preservation_score,
+                    anon_approval_status,
+                    user_id if auto_approve else None,
+                    now if auto_approve else None,
                     now,
                 ),
             )
+            if auto_approve:
+                self.conn.execute(
+                    """
+                    INSERT INTO approvals (
+                        id, draft_id, media_version_id, actor_user_id, decision, notes, created_at
+                    ) VALUES (?, ?, ?, ?, 'approved', ?, ?)
+                    """,
+                    (
+                        str(uuid4()),
+                        draft_id,
+                        anon_version_id,
+                        user_id,
+                        "auto_approved_on_sell_wizard_upload",
+                        now,
+                    ),
+                )
             if vehicles_offered_for_sale >= 2:
                 self.conn.execute(
                     """
@@ -1284,6 +1307,35 @@ class AutoStudioRepository:
                         "under_review",
                         user_id,
                         "multi_vehicle_moderation_triggered",
+                    )
+            if auto_approve:
+                open_mod = self.conn.execute(
+                    """
+                    SELECT COUNT(*) FROM moderation_cases
+                    WHERE draft_id = ? AND status IN ('open', 'split_suggested', 'rejected')
+                    """,
+                    (draft_id,),
+                ).fetchone()
+                cur_status_row = self.conn.execute(
+                    "SELECT status FROM listing_drafts WHERE id = ?",
+                    (draft_id,),
+                ).fetchone()
+                cur_status = str(cur_status_row[0]) if cur_status_row else str(draft[5])
+                if (not open_mod or int(open_mod[0]) == 0) and cur_status != "ready":
+                    self.conn.execute(
+                        """
+                        UPDATE listing_drafts
+                        SET status = 'ready', updated_at = ?, auto_saved_at = ?
+                        WHERE id = ?
+                        """,
+                        (now, now, draft_id),
+                    )
+                    self._record_status_history(
+                        draft_id,
+                        cur_status,
+                        "ready",
+                        user_id,
+                        "media_auto_approved_on_upload",
                     )
             if capture_step_code != "damages":
                 self._reconcile_draft_ready_status_tx(draft_id, user_id)
@@ -1451,14 +1503,18 @@ class AutoStudioRepository:
                 """,
                 (1 if payload.plate_detected else 0, bbox_json, now, asset_id),
             )
+            anon_scope = "public_approved" if payload.auto_approve else "private"
+            anon_approval_status = "approved" if payload.auto_approve else "pending_approval"
+            anon_ver_id: str
             if existing_anon is not None:
+                anon_ver_id = str(existing_anon[0])
                 self.conn.execute(
                     """
                     UPDATE media_versions
                     SET storage_key = ?, mime_type = ?, byte_size = ?, width_px = ?,
                         height_px = ?, sha256_hash = ?, plate_anonymized = ?,
-                        vehicle_preservation_score = ?, approval_status = 'pending_approval',
-                        approved_by_user_id = NULL, approved_at = NULL
+                        vehicle_preservation_score = ?, storage_scope = ?,
+                        approval_status = ?, approved_by_user_id = ?, approved_at = ?
                     WHERE id = ?
                     """,
                     (
@@ -1470,10 +1526,15 @@ class AutoStudioRepository:
                         anon_res.sha256_hash,
                         1 if payload.plate_detected else 0,
                         anon_res.vehicle_preservation_score,
-                        str(existing_anon[0]),
+                        anon_scope,
+                        anon_approval_status,
+                        user_id if payload.auto_approve else None,
+                        now if payload.auto_approve else None,
+                        anon_ver_id,
                     ),
                 )
             else:
+                anon_ver_id = str(uuid4())
                 self.conn.execute(
                     """
                     INSERT INTO media_versions (
@@ -1481,12 +1542,13 @@ class AutoStudioRepository:
                         storage_key, mime_type, byte_size, width_px, height_px, sha256_hash,
                         is_virtual_environment, plate_anonymized, vehicle_preservation_score,
                         approval_status, approved_by_user_id, approved_at, created_at
-                    ) VALUES (?, ?, 'public_original_anonymized', NULL, NULL, 'private',
-                              ?, ?, ?, ?, ?, ?, 0, ?, ?, 'pending_approval', NULL, NULL, ?)
+                    ) VALUES (?, ?, 'public_original_anonymized', NULL, NULL, ?,
+                              ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        str(uuid4()),
+                        anon_ver_id,
                         asset_id,
+                        anon_scope,
                         anon_key,
                         anon_res.mime_type,
                         anon_res.byte_size,
@@ -1495,9 +1557,56 @@ class AutoStudioRepository:
                         anon_res.sha256_hash,
                         1 if payload.plate_detected else 0,
                         anon_res.vehicle_preservation_score,
+                        anon_approval_status,
+                        user_id if payload.auto_approve else None,
+                        now if payload.auto_approve else None,
                         now,
                     ),
                 )
+            if payload.auto_approve:
+                self.conn.execute(
+                    """
+                    INSERT INTO approvals (
+                        id, draft_id, media_version_id, actor_user_id, decision, notes, created_at
+                    ) VALUES (?, ?, ?, ?, 'approved', ?, ?)
+                    """,
+                    (
+                        str(uuid4()),
+                        draft_id,
+                        anon_ver_id,
+                        user_id,
+                        "auto_approved_on_plate_mask_update",
+                        now,
+                    ),
+                )
+                open_mod = self.conn.execute(
+                    """
+                    SELECT COUNT(*) FROM moderation_cases
+                    WHERE draft_id = ? AND status IN ('open', 'split_suggested', 'rejected')
+                    """,
+                    (draft_id,),
+                ).fetchone()
+                cur_status_row = self.conn.execute(
+                    "SELECT status FROM listing_drafts WHERE id = ?",
+                    (draft_id,),
+                ).fetchone()
+                cur_status = str(cur_status_row[0]) if cur_status_row else "in_preparation"
+                if (not open_mod or int(open_mod[0]) == 0) and cur_status != "ready":
+                    self.conn.execute(
+                        """
+                        UPDATE listing_drafts
+                        SET status = 'ready', updated_at = ?, auto_saved_at = ?
+                        WHERE id = ?
+                        """,
+                        (now, now, draft_id),
+                    )
+                    self._record_status_history(
+                        draft_id,
+                        cur_status,
+                        "ready",
+                        user_id,
+                        "media_auto_approved_on_plate_mask_update",
+                    )
             for ver_id, sr_res in regenerated_showrooms:
                 self.conn.execute(
                     """

@@ -239,6 +239,7 @@ async def upload_media_binary(
     vehicles_offered_for_sale: Annotated[
         int, Form(alias="vehiclesOfferedForSale", ge=1, le=20)
     ] = 1,
+    auto_approve: Annotated[bool, Form(alias="autoApprove")] = False,
 ) -> MediaAssetRead:
     raw_bytes = await file.read()
     plate_bbox: tuple[float, float, float, float] | None = None
@@ -268,6 +269,7 @@ async def upload_media_binary(
                 plate_detected=plate_detected,
                 plate_bbox=plate_bbox,
                 vehicles_offered_for_sale=vehicles_offered_for_sale,
+                auto_approve=auto_approve,
             )
         except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
             raise _map_error(exc) from exc

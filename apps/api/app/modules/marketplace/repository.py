@@ -1096,22 +1096,130 @@ class MarketplaceRepository:
             int(cond_row[2]) if cond_row and cond_row[2] is not None else None
         )
         owner_meta = self.conn.execute(
-            "SELECT owner_user_id, organization_id FROM listings WHERE id = ?",
+            "SELECT owner_user_id, organization_id, branch_id FROM listings WHERE id = ?",
             (listing_id,),
         ).fetchone()
         threshold_row = self.conn.execute(
             "SELECT offers_enabled FROM private_offer_thresholds WHERE listing_id = ?",
             (listing_id,),
         ).fetchone()
+        owner_user_id = str(owner_meta[0]) if owner_meta and owner_meta[0] is not None else None
         org_public_id = (
             str(owner_meta[1]) if owner_meta and owner_meta[1] is not None else None
         )
+        branch_public_id = (
+            str(owner_meta[2]) if owner_meta and owner_meta[2] is not None else None
+        )
         pro_public_user_id = (
-            str(owner_meta[0])
-            if owner_meta and summary.seller_profile_type == "independent_pro"
+            owner_user_id
+            if owner_user_id and summary.seller_profile_type == "independent_pro"
             else None
         )
         offers_enabled = bool(threshold_row[0]) if threshold_row is not None else True
+
+        identity_verified = False
+        if owner_user_id:
+            id_badge_row = self.conn.execute(
+                """
+                SELECT 1 FROM verification_badges
+                WHERE subject_type = 'user'
+                  AND subject_id = ?
+                  AND badge_code = 'identity_verified'
+                  AND status = 'active'
+                LIMIT 1
+                """,
+                (owner_user_id,),
+            ).fetchone()
+            identity_verified = id_badge_row is not None
+
+        seller_display_name: str | None = None
+        seller_logo_url: str | None = None
+        physical_store_verified = False
+        org_slug: str | None = None
+        pro_slug: str | None = None
+
+        if summary.seller_profile_type == "dealer" and org_public_id:
+            org_row = self.conn.execute(
+                """
+                SELECT name, slug, logo_url, verification_status
+                FROM organizations
+                WHERE id = ?
+                """,
+                (org_public_id,),
+            ).fetchone()
+            if org_row is not None:
+                seller_display_name = str(org_row[0]) if org_row[0] is not None else None
+                org_slug = str(org_row[1]) if org_row[1] is not None else None
+                seller_logo_url = str(org_row[2]) if org_row[2] is not None else None
+                if str(org_row[3] or "") == "verified":
+                    physical_store_verified = True
+            if not physical_store_verified:
+                if branch_public_id:
+                    branch_badge = self.conn.execute(
+                        """
+                        SELECT 1 FROM verification_badges
+                        WHERE subject_type = 'branch'
+                          AND subject_id = ?
+                          AND badge_code = 'physical_store_verified'
+                          AND status = 'active'
+                        LIMIT 1
+                        """,
+                        (branch_public_id,),
+                    ).fetchone()
+                    physical_store_verified = branch_badge is not None
+                else:
+                    any_branch_badge = self.conn.execute(
+                        """
+                        SELECT 1 FROM branches b
+                        JOIN verification_badges vb
+                          ON vb.subject_type = 'branch'
+                         AND vb.subject_id = b.id
+                         AND vb.badge_code = 'physical_store_verified'
+                         AND vb.status = 'active'
+                        WHERE b.organization_id = ?
+                          AND b.status = 'active'
+                        LIMIT 1
+                        """,
+                        (org_public_id,),
+                    ).fetchone()
+                    physical_store_verified = any_branch_badge is not None
+        elif summary.seller_profile_type == "independent_pro" and owner_user_id:
+            pro_row = self.conn.execute(
+                """
+                SELECT display_name, slug, logo_url
+                FROM profiles
+                WHERE user_id = ? AND profile_type = 'independent_pro'
+                LIMIT 1
+                """,
+                (owner_user_id,),
+            ).fetchone()
+            if pro_row is not None:
+                seller_display_name = str(pro_row[0]) if pro_row[0] is not None else None
+                pro_slug = str(pro_row[1]) if pro_row[1] is not None else None
+                seller_logo_url = str(pro_row[2]) if pro_row[2] is not None else None
+            # Regra de negócio: loja virtual nunca recebe selo de loja física.
+            physical_store_verified = False
+        elif summary.seller_profile_type == "private_seller" and owner_user_id:
+            priv_row = self.conn.execute(
+                """
+                SELECT display_name
+                FROM profiles
+                WHERE user_id = ? AND profile_type = 'private_seller'
+                LIMIT 1
+                """,
+                (owner_user_id,),
+            ).fetchone()
+            if priv_row is not None and priv_row[0]:
+                seller_display_name = str(priv_row[0])
+            else:
+                user_row = self.conn.execute(
+                    "SELECT name FROM user WHERE id = ? LIMIT 1",
+                    (owner_user_id,),
+                ).fetchone()
+                if user_row is not None and user_row[0]:
+                    seller_display_name = str(user_row[0])
+            seller_logo_url = None
+            physical_store_verified = False
 
         initial_tco = calculate_tco(
             TcoCalculationRequest(
@@ -1135,7 +1243,13 @@ class MarketplaceRepository:
             hasServiceRecords=bool(cond_row[1]) if cond_row else False,
             declaredAnnualInsuranceMinor=declared_insurance,
             organizationId=org_public_id,
+            organizationSlug=org_slug,
             proSellerUserId=pro_public_user_id,
+            proSellerSlug=pro_slug,
+            sellerDisplayName=seller_display_name,
+            sellerLogoUrl=seller_logo_url,
+            physicalStoreVerified=physical_store_verified,
+            identityVerified=identity_verified,
             offersEnabled=offers_enabled,
             locationNotice=location_notice,
             steeringPosition=str(row[19]),

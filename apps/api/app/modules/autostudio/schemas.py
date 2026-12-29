@@ -254,6 +254,7 @@ class MediaAssetDeleteRead(BaseModel):
 class AssetPlateUpdateRequest(BaseModel):
     plate_detected: bool = Field(alias="plateDetected")
     plate_bbox: list[float] | None = Field(default=None, alias="plateBbox")
+    auto_approve: bool = Field(default=False, alias="autoApprove")
 
     model_config = {"populate_by_name": True}
 
