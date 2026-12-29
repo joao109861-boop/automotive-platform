@@ -1,21 +1,32 @@
 "use client";
 
-import { EyeOff, Loader2, RefreshCw, Sparkles } from "lucide-react";
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { NormalizedBBox } from "@/lib/plate-detector";
+import {
+  clientPointToNormalized,
+  computeRenderedImageRect,
+  createTapPlateBBox,
+  DEFAULT_MANUAL_PLATE_BBOX,
+  drawNormalizedBBox,
+  moveNormalizedBBox,
+  resizeNormalizedBBox,
+  type NormalizedBBox,
+  type PlateMaskResizeCorner
+} from "@automotive-platform/validation";
+import { EyeOff, Loader2, Maximize2, Minimize2, RefreshCw, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 
 type DragMode =
   | { kind: "move"; startX: number; startY: number; initial: NormalizedBBox }
-  | { kind: "resize"; corner: "nw" | "ne" | "sw" | "se"; startX: number; startY: number; initial: NormalizedBBox }
+  | {
+      kind: "resize";
+      corner: PlateMaskResizeCorner;
+      startX: number;
+      startY: number;
+      initial: NormalizedBBox;
+    }
   | { kind: "draw"; startX: number; startY: number };
 
-const MIN_W = 0.04;
-const MIN_H = 0.03;
-
-function clamp01(value: number): number {
-  return Math.max(0, Math.min(1, value));
-}
+const CORNERS: readonly PlateMaskResizeCorner[] = ["nw", "ne", "sw", "se"];
 
 export function PlateMaskEditor({
   imageUrl,
@@ -25,7 +36,8 @@ export function PlateMaskEditor({
   confidence = null,
   manuallyAdjusted = false,
   onChange,
-  onRunAutoDetect
+  onRunAutoDetect,
+  onSkipDetect
 }: {
   imageUrl: string;
   plateDetected: boolean;
@@ -35,40 +47,78 @@ export function PlateMaskEditor({
   manuallyAdjusted?: boolean;
   onChange: (next: { plateDetected: boolean; bbox: NormalizedBBox | null; manual: boolean }) => void;
   onRunAutoDetect?: () => void;
+  onSkipDetect?: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [drag, setDrag] = useState<DragMode | null>(null);
+  const [expanded, setExpanded] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        setExpanded(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown, true);
+    };
+  }, [expanded]);
 
   function toNormalized(clientX: number, clientY: number): { nx: number; ny: number } | null {
-    const el = containerRef.current;
+    const el = imgRef.current ?? containerRef.current;
     if (!el) return null;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
-    return {
-      nx: clamp01((clientX - rect.left) / rect.width),
-      ny: clamp01((clientY - rect.top) / rect.height)
-    };
+
+    const img = imgRef.current;
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const rendered = computeRenderedImageRect(
+        rect.width,
+        rect.height,
+        img.naturalWidth,
+        img.naturalHeight
+      );
+      return clientPointToNormalized(clientX, clientY, {
+        left: rect.left + rendered.left,
+        top: rect.top + rendered.top,
+        width: rendered.width,
+        height: rendered.height
+      });
+    }
+
+    return clientPointToNormalized(clientX, clientY, {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height
+    });
   }
 
   function handleContainerPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!plateDetected || bbox) return;
+    if (!plateDetected || bbox || detecting) return;
     const pt = toNormalized(event.clientX, event.clientY);
     if (!pt) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setDrag({ kind: "draw", startX: pt.nx, startY: pt.ny });
-    const x1 = clamp01(pt.nx - 0.08);
-    const y1 = clamp01(pt.ny - 0.035);
-    const x2 = clamp01(pt.nx + 0.08);
-    const y2 = clamp01(pt.ny + 0.035);
     onChange({
       plateDetected: true,
-      bbox: [x1, y1, Math.max(x1 + MIN_W, x2), Math.max(y1 + MIN_H, y2)],
+      bbox: createTapPlateBBox(pt.nx, pt.ny),
       manual: true
     });
   }
 
   function handleBoxPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!bbox) return;
+    if (!bbox || detecting) return;
     event.stopPropagation();
     const pt = toNormalized(event.clientX, event.clientY);
     if (!pt) return;
@@ -78,9 +128,9 @@ export function PlateMaskEditor({
 
   function handleCornerPointerDown(
     event: ReactPointerEvent<HTMLButtonElement>,
-    corner: "nw" | "ne" | "sw" | "se"
+    corner: PlateMaskResizeCorner
   ) {
-    if (!bbox) return;
+    if (!bbox || detecting) return;
     event.stopPropagation();
     const pt = toNormalized(event.clientX, event.clientY);
     if (!pt) return;
@@ -100,52 +150,28 @@ export function PlateMaskEditor({
     if (!pt) return;
 
     if (drag.kind === "draw") {
-      const x1 = Math.min(drag.startX, pt.nx);
-      const y1 = Math.min(drag.startY, pt.ny);
-      const x2 = Math.max(drag.startX, pt.nx);
-      const y2 = Math.max(drag.startY, pt.ny);
-      if (x2 - x1 >= MIN_W && y2 - y1 >= MIN_H) {
-        onChange({ plateDetected: true, bbox: [x1, y1, x2, y2], manual: true });
+      const drawn = drawNormalizedBBox(drag.startX, drag.startY, pt.nx, pt.ny);
+      if (drawn) {
+        onChange({ plateDetected: true, bbox: drawn, manual: true });
       }
       return;
     }
 
     const dx = pt.nx - drag.startX;
     const dy = pt.ny - drag.startY;
-    const [ix1, iy1, ix2, iy2] = drag.initial;
 
     if (drag.kind === "move") {
-      const w = ix2 - ix1;
-      const h = iy2 - iy1;
-      const nx1 = Math.max(0, Math.min(1 - w, ix1 + dx));
-      const ny1 = Math.max(0, Math.min(1 - h, iy1 + dy));
       onChange({
         plateDetected: true,
-        bbox: [nx1, ny1, nx1 + w, ny1 + h],
+        bbox: moveNormalizedBBox(drag.initial, dx, dy),
         manual: true
       });
       return;
     }
 
-    let x1 = ix1;
-    let y1 = iy1;
-    let x2 = ix2;
-    let y2 = iy2;
-    if (drag.corner === "nw" || drag.corner === "sw") {
-      x1 = Math.max(0, Math.min(ix2 - MIN_W, ix1 + dx));
-    }
-    if (drag.corner === "ne" || drag.corner === "se") {
-      x2 = Math.min(1, Math.max(ix1 + MIN_W, ix2 + dx));
-    }
-    if (drag.corner === "nw" || drag.corner === "ne") {
-      y1 = Math.max(0, Math.min(iy2 - MIN_H, iy1 + dy));
-    }
-    if (drag.corner === "sw" || drag.corner === "se") {
-      y2 = Math.min(1, Math.max(iy1 + MIN_H, iy2 + dy));
-    }
     onChange({
       plateDetected: true,
-      bbox: [x1, y1, x2, y2],
+      bbox: resizeNormalizedBBox(drag.initial, drag.corner, dx, dy),
       manual: true
     });
   }
@@ -168,32 +194,53 @@ export function PlateMaskEditor({
           ? `Placa detectada pela IA (${Math.round(confidence * 100)}%)`
           : "Posicione a tarja sobre a placa";
 
-  return (
-    <div className="space-y-2" data-testid="plate-mask-editor">
+  const interactiveStage = (isFullscreen: boolean) => (
+    <div
+      className={`flex w-full items-center justify-center overflow-hidden rounded-lg border border-[#363B42] bg-[#121416] p-3 ${
+        isFullscreen ? "min-h-0 flex-1 border-[#282C31]" : ""
+      }`}
+    >
       <div
         ref={containerRef}
         onPointerDown={handleContainerPointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className={`relative w-full overflow-hidden rounded-lg border border-[#363B42] bg-[#121416] select-none touch-none ${
-          plateDetected && !bbox ? "cursor-crosshair" : ""
+        className={`relative inline-block max-w-full leading-none select-none touch-none ${
+          plateDetected && !bbox && !detecting ? "cursor-crosshair" : ""
         }`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={imgRef}
           src={imageUrl}
           alt="Prévia para posicionamento da tarja da placa"
           draggable={false}
-          className="block h-auto max-h-[380px] w-full object-contain"
+          className={
+            isFullscreen
+              ? "block h-auto max-h-[76dvh] w-auto max-w-[94vw]"
+              : "block h-auto max-h-[52dvh] w-auto max-w-full sm:max-h-[380px]"
+          }
         />
 
         {detecting ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#121416]/55 backdrop-blur-[1px]">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#FF6B00]/60 bg-[#1C1F23] px-3 py-1.5 text-xs font-medium text-[#FF9140]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#121416]/60 px-3 backdrop-blur-[1px]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#FF6B00]/60 bg-[#1C1F23] px-3 py-1.5 text-center text-xs font-medium text-[#FF9140]">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
               Analisando placa localmente (YOLOv9)...
             </span>
+            {onSkipDetect ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={onSkipDetect}
+                data-testid="plate-skip-detect-btn"
+                className="h-8 bg-[#1C1F23]/95 text-[11px]"
+              >
+                Posicionar manualmente
+              </Button>
+            ) : null}
           </div>
         ) : null}
 
@@ -208,7 +255,9 @@ export function PlateMaskEditor({
               width: `${(bbox[2] - bbox[0]) * 100}%`,
               height: `${(bbox[3] - bbox[1]) * 100}%`
             }}
-            className="absolute cursor-move rounded-[4px] border-2 border-[#FF6B00] bg-[#121416]/90 shadow-lg"
+            className={`absolute cursor-move touch-none rounded-[4px] border-2 border-[#FF6B00] bg-[#121416]/90 shadow-lg ${
+              drag ? "ring-2 ring-[#FF9140]/70" : ""
+            }`}
           >
             <div className="h-[22%] w-full bg-[#FF6B00]" />
             <div className="flex h-[78%] items-center justify-center overflow-hidden px-0.5">
@@ -217,93 +266,152 @@ export function PlateMaskEditor({
               </span>
             </div>
 
-            {(["nw", "ne", "sw", "se"] as const).map((corner) => {
+            {CORNERS.map((corner) => {
               const posClass =
                 corner === "nw"
-                  ? "-left-1.5 -top-1.5 cursor-nwse-resize"
+                  ? "left-0 top-0 cursor-nwse-resize"
                   : corner === "ne"
-                    ? "-right-1.5 -top-1.5 cursor-nesw-resize"
+                    ? "left-full top-0 cursor-nesw-resize"
                     : corner === "sw"
-                      ? "-bottom-1.5 -left-1.5 cursor-nesw-resize"
-                      : "-bottom-1.5 -right-1.5 cursor-nwse-resize";
+                      ? "left-0 top-full cursor-nesw-resize"
+                      : "left-full top-full cursor-nwse-resize";
               return (
                 <button
                   key={corner}
                   type="button"
                   aria-label={`Redimensionar tarja (${corner})`}
                   onPointerDown={(e) => handleCornerPointerDown(e, corner)}
-                  className={`absolute h-3 w-3 rounded-full border border-[#121416] bg-[#FF9140] shadow ${posClass}`}
-                />
+                  className={`absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140] ${posClass}`}
+                >
+                  <span className="h-3.5 w-3.5 rounded-full border-2 border-[#121416] bg-[#FF9140] shadow-md transition-transform active:scale-125" />
+                </button>
               );
             })}
           </div>
         ) : null}
       </div>
+    </div>
+  );
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#363B42] bg-[#1C1F23] px-2.5 py-2 text-[11px]">
-        <span className="inline-flex items-center gap-1.5 text-[#D1D5DB]">
-          {detecting ? (
-            <Loader2 className="h-3 w-3 animate-spin text-[#FF9140]" aria-hidden="true" />
-          ) : plateDetected ? (
-            <Sparkles className="h-3 w-3 text-[#FF9140]" aria-hidden="true" />
-          ) : (
-            <EyeOff className="h-3 w-3 text-[#969DA6]" aria-hidden="true" />
-          )}
-          {statusText}
-        </span>
+  const toolbar = (isFullscreen: boolean) => (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#363B42] bg-[#1C1F23] px-2.5 py-2 text-[11px]">
+      <span className="inline-flex items-center gap-1.5 text-[#D1D5DB]">
+        {detecting ? (
+          <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[#FF9140]" aria-hidden="true" />
+        ) : plateDetected ? (
+          <Sparkles className="h-3 w-3 shrink-0 text-[#FF9140]" aria-hidden="true" />
+        ) : (
+          <EyeOff className="h-3 w-3 shrink-0 text-[#969DA6]" aria-hidden="true" />
+        )}
+        {statusText}
+      </span>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {onRunAutoDetect ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={detecting}
-              onClick={onRunAutoDetect}
-              data-testid="plate-redetect-btn"
-              className="h-7 px-2 text-[11px]"
-            >
-              <RefreshCw className="h-3 w-3" aria-hidden="true" />
-              Re-detectar IA
-            </Button>
-          ) : null}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {!isFullscreen ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setExpanded(true)}
+            data-testid="plate-expand-btn"
+            className="h-7 px-2 text-[11px]"
+          >
+            <Maximize2 className="h-3 w-3" aria-hidden="true" />
+            Expandir
+          </Button>
+        ) : null}
 
-          {plateDetected ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => onChange({ plateDetected: false, bbox: null, manual: true })}
-              data-testid="plate-mark-none-btn"
-              className="h-7 px-2 text-[11px]"
-            >
-              Sem placa
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                onChange({
-                  plateDetected: true,
-                  bbox: [0.32, 0.56, 0.56, 0.66],
-                  manual: true
-                })
-              }
-              data-testid="plate-mark-manual-btn"
-              className="h-7 px-2 text-[11px]"
-            >
-              Marcar placa manual
-            </Button>
-          )}
-        </div>
+        {onRunAutoDetect ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={detecting}
+            onClick={onRunAutoDetect}
+            data-testid="plate-redetect-btn"
+            className="h-7 px-2 text-[11px]"
+          >
+            <RefreshCw className="h-3 w-3" aria-hidden="true" />
+            Re-detectar IA
+          </Button>
+        ) : null}
+
+        {plateDetected ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => onChange({ plateDetected: false, bbox: null, manual: true })}
+            data-testid="plate-mark-none-btn"
+            className="h-7 px-2 text-[11px]"
+          >
+            Sem placa
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              onChange({
+                plateDetected: true,
+                bbox: [...DEFAULT_MANUAL_PLATE_BBOX] as NormalizedBBox,
+                manual: true
+              })
+            }
+            data-testid="plate-mark-manual-btn"
+            className="h-7 px-2 text-[11px]"
+          >
+            Marcar placa manual
+          </Button>
+        )}
       </div>
+    </div>
+  );
 
-      {plateDetected ? (
+  return (
+    <div className="space-y-2" data-testid="plate-mask-editor">
+      {!expanded ? (
+        <>
+          {interactiveStage(false)}
+          {toolbar(false)}
+        </>
+      ) : (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-between gap-3 bg-[#121416]/95 p-3 sm:p-6 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ajuste fino da tarja da placa"
+        >
+          <div className="flex w-full max-w-5xl items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-[#F4F5F7]">Ajuste fino da tarja</p>
+              <p className="text-[11px] text-[#969DA6]">
+                Arraste a tarja ou os cantos laranja para cobrir exatamente a placa.
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              onClick={() => setExpanded(false)}
+              data-testid="plate-collapse-btn"
+            >
+              <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Concluir
+            </Button>
+          </div>
+          <div className="flex min-h-0 w-full max-w-5xl flex-1 items-center justify-center">
+            {interactiveStage(true)}
+          </div>
+          <div className="w-full max-w-5xl">{toolbar(true)}</div>
+        </div>
+      )}
+
+      {plateDetected && !expanded ? (
         <p className="text-[10px] text-[#969DA6]">
           Arraste a tarja ou os cantos laranja para ajustar exatamente sobre a placa. A correção
-          manual fica salva para melhorar a detecção futura.
+          manual fica salva para manter a anonimização fiel em todas as versões.
         </p>
       ) : null}
     </div>
