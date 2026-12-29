@@ -24,10 +24,9 @@ import {
   Sparkles,
   Tag,
   Trash2,
-  UploadCloud,
   X
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ProfileType, SupportedLocale } from "@automotive-platform/types";
 import { DEFAULT_MANUAL_PLATE_BBOX } from "@automotive-platform/validation";
 import { DAMAGE_TYPE_OPTIONS, getDamageTypeLabel, type DamageTypeCode } from "@/lib/damage-types";
@@ -59,6 +58,15 @@ export interface MyListingsPayload {
   items: MarketplaceListingSummary[];
   activePrivateCount: number;
   freePrivateQuotaRemaining: number;
+}
+
+export interface SellWizardSellerMeta {
+  identityVerified: boolean;
+  dealerName: string | null;
+  dealerLogoUrl: string | null;
+  dealerVerificationStatus: string | null;
+  dealerAnyBranchVerified: boolean;
+  verifiedBranchIds: string[];
 }
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
 import { ListingPreviewModal } from "@/components/sell/listing-preview-modal";
@@ -187,7 +195,15 @@ export function SellWizard({
     freePrivateQuotaRemaining: 1
   },
   initialStoreSellers = [],
-  initialStoreBranches = []
+  initialStoreBranches = [],
+  initialSellerMeta = {
+    identityVerified: false,
+    dealerName: null,
+    dealerLogoUrl: null,
+    dealerVerificationStatus: null,
+    dealerAnyBranchVerified: false,
+    verifiedBranchIds: []
+  }
 }: {
   initialIdentity: IdentityMePayload;
   initialVehicles: readonly PhysicalVehicleItem[];
@@ -203,6 +219,7 @@ export function SellWizard({
   initialMyListings?: MyListingsPayload;
   initialStoreSellers?: readonly StoreSellerItem[];
   initialStoreBranches?: readonly StoreBranchSettingsItem[];
+  initialSellerMeta?: SellWizardSellerMeta;
 }) {
   const tSell = useTranslations("sell");
   const tStudio = useTranslations("autostudio");
@@ -284,18 +301,12 @@ export function SellWizard({
     captureSteps[0]?.code ?? "front_left_34"
   );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const uploadDetectSeqRef = useRef<number>(0);
   const adjustDetectSeqRef = useRef<number>(0);
   const [damageType, setDamageType] = useState<DamageTypeCode>("scratch");
   const [damageNotes, setDamageNotes] = useState<string>("");
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState<boolean>(false);
+  const [pendingReplaceFile, setPendingReplaceFile] = useState<File | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [plateDetected, setPlateDetected] = useState<boolean>(true);
-  const [plateBbox, setPlateBbox] = useState<NormalizedBBox | null>(null);
-  const [plateDetecting, setPlateDetecting] = useState<boolean>(false);
-  const [plateConfidence, setPlateConfidence] = useState<number | null>(null);
-  const [plateManual, setPlateManual] = useState<boolean>(false);
-  const [selectedPreviewUrl, setSelectedPreviewUrl] = useState<string | null>(null);
   const [adjustingAsset, setAdjustingAsset] = useState<AutoStudioMediaAsset | null>(null);
   const [adjustPlateDetected, setAdjustPlateDetected] = useState<boolean>(true);
   const [adjustBbox, setAdjustBbox] = useState<NormalizedBBox | null>(null);
@@ -303,15 +314,6 @@ export function SellWizard({
   const [adjustConfidence, setAdjustConfidence] = useState<number | null>(null);
   const [adjustManual, setAdjustManual] = useState<boolean>(false);
   const [mediaBust, setMediaBust] = useState<number>(0);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (selectedPreviewUrl) {
-        URL.revokeObjectURL(selectedPreviewUrl);
-      }
-    };
-  }, [selectedPreviewUrl]);
   const [quote, setQuote] = useState<QuotePreview | null>(null);
   const [showPresaleDrawer, setShowPresaleDrawer] = useState<boolean>(false);
 
@@ -502,6 +504,70 @@ export function SellWizard({
     () => publicVersions.filter((v) => v.approvalStatus === "approved").length,
     [publicVersions]
   );
+  const previewSellerMeta = useMemo(() => {
+    const activeProProfile = identity.profiles.find(
+      (p) => p.profileType === "independent_pro" && p.status === "active"
+    );
+    const activePrivateProfile = identity.profiles.find(
+      (p) => p.profileType === "private_seller" && p.status === "active"
+    );
+    const chosenBranch =
+      initialStoreBranches.find((b) => b.id === publishBranchId) ?? null;
+    const chosenSeller =
+      initialStoreSellers.find((s) => s.id === publishSellerId) ?? null;
+
+    if (effectiveSeller === "dealer") {
+      const branchVerified = publishBranchId
+        ? initialSellerMeta.verifiedBranchIds.includes(publishBranchId) ||
+          initialSellerMeta.dealerVerificationStatus === "verified"
+        : initialSellerMeta.dealerAnyBranchVerified;
+      return {
+        displayName:
+          initialSellerMeta.dealerName ??
+          identity.organizations.find((o) => o.orgType === "dealer")?.name ??
+          null,
+        logoUrl: initialSellerMeta.dealerLogoUrl,
+        physicalStoreVerified: branchVerified,
+        identityVerified: initialSellerMeta.identityVerified,
+        branchName: chosenBranch ? `${chosenBranch.name} (${chosenBranch.city})` : null,
+        stockCode: publishStockCode.trim() || null,
+        responsibleSeller: chosenSeller
+          ? { displayName: chosenSeller.displayName, jobTitle: chosenSeller.jobTitle }
+          : null
+      };
+    }
+
+    if (effectiveSeller === "independent_pro") {
+      return {
+        displayName: activeProProfile?.displayName ?? identity.user.name,
+        logoUrl: activeProProfile?.logoUrl ?? null,
+        physicalStoreVerified: false,
+        identityVerified: initialSellerMeta.identityVerified,
+        branchName: null,
+        stockCode: null,
+        responsibleSeller: null
+      };
+    }
+
+    return {
+      displayName: activePrivateProfile?.displayName ?? identity.user.name,
+      logoUrl: null,
+      physicalStoreVerified: false,
+      identityVerified: initialSellerMeta.identityVerified,
+      branchName: null,
+      stockCode: null,
+      responsibleSeller: null
+    };
+  }, [
+    effectiveSeller,
+    identity,
+    initialSellerMeta,
+    initialStoreBranches,
+    initialStoreSellers,
+    publishBranchId,
+    publishSellerId,
+    publishStockCode
+  ]);
   const openModerationCount = useMemo(
     () =>
       (activeDetail?.moderationCases ?? []).filter((mc) =>
@@ -944,61 +1010,18 @@ export function SellWizard({
     }
   }
 
-  async function runAutoDetectForFile(file: File) {
-    const seq = ++uploadDetectSeqRef.current;
-    setPlateDetecting(true);
-    setPlateConfidence(null);
-    setPlateManual(false);
-    try {
-      const res = await detectLicensePlateInBrowser(file);
-      if (uploadDetectSeqRef.current !== seq) return;
-      if (res.detected && res.bbox) {
-        setPlateDetected(true);
-        setPlateBbox(res.bbox);
-        setPlateConfidence(res.confidence);
-      } else {
-        setPlateDetected(false);
-        setPlateBbox(null);
-        setPlateConfidence(0);
-      }
-    } catch {
-      if (uploadDetectSeqRef.current !== seq) return;
-      setPlateDetected(true);
-      setPlateBbox([...DEFAULT_MANUAL_PLATE_BBOX] as NormalizedBBox);
-      setPlateConfidence(0);
-    } finally {
-      if (uploadDetectSeqRef.current === seq) {
-        setPlateDetecting(false);
-      }
-    }
-  }
-
-  function handleSkipUploadDetect() {
-    uploadDetectSeqRef.current += 1;
-    setPlateDetecting(false);
-    setPlateDetected(true);
-    setPlateBbox([...DEFAULT_MANUAL_PLATE_BBOX] as NormalizedBBox);
-    setPlateConfidence(0);
-    setPlateManual(true);
-  }
-
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    uploadDetectSeqRef.current += 1;
     const file = event.target.files?.[0] ?? null;
-    if (selectedPreviewUrl) {
-      URL.revokeObjectURL(selectedPreviewUrl);
+    if (!file) return;
+    if (
+      captureStepCode !== "damages" &&
+      (activeDetail?.assets ?? []).some((a) => a.captureStepCode === captureStepCode)
+    ) {
+      setPendingReplaceFile(file);
+      setConfirmReplaceOpen(true);
+      return;
     }
-    setSelectedFile(file);
-    setPlateBbox(null);
-    setPlateConfidence(null);
-    setPlateManual(false);
-    if (file) {
-      setSelectedPreviewUrl(URL.createObjectURL(file));
-      void runAutoDetectForFile(file);
-    } else {
-      setPlateDetecting(false);
-      setSelectedPreviewUrl(null);
-    }
+    void uploadFileImmediately(file, false);
   }
 
   async function runAutoDetectForAsset(asset: AutoStudioMediaAsset) {
@@ -1082,7 +1105,8 @@ export function SellWizard({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             plateDetected: adjustPlateDetected,
-            plateBbox: adjustPlateDetected && adjustBbox ? adjustBbox : null
+            plateBbox: adjustPlateDetected && adjustBbox ? adjustBbox : null,
+            autoApprove: true
           })
         }
       );
@@ -1096,27 +1120,46 @@ export function SellWizard({
       setAdjustingAsset(null);
       setMediaBust(Date.now());
       await refreshDraftState(activeDetail.draft.id);
-      setStatusMessage("Tarja atualizada e foto anonimizada regenerada com sucesso.");
+      setStatusMessage("Tarja atualizada e foto anonimizada pronta para o anúncio.");
     } finally {
       setBusyAction(null);
     }
   }
 
-  async function performPhotoUpload(replaceExisting: boolean) {
-    if (!activeDetail || !selectedFile) return;
+  async function uploadFileImmediately(file: File, replaceExisting: boolean) {
+    if (!activeDetail) return;
+    const shouldDetectPlate = activeStep?.angleGroup === "exterior";
     setBusyAction("upload");
     setErrorMessage(null);
-    setStatusMessage(null);
+    setStatusMessage(
+      shouldDetectPlate ? "Detectando placa e enviando foto..." : "Enviando foto..."
+    );
     try {
+      let detectedFlag = false;
+      let detectedBbox: NormalizedBBox | null = null;
+      if (shouldDetectPlate) {
+        try {
+          const det = await detectLicensePlateInBrowser(file);
+          if (det.detected && det.bbox) {
+            detectedFlag = true;
+            detectedBbox = det.bbox;
+          }
+        } catch {
+          detectedFlag = false;
+          detectedBbox = null;
+        }
+      }
+
       const form = new FormData();
-      form.append("file", selectedFile);
+      form.append("file", file);
       form.append("draftId", activeDetail.draft.id);
       form.append("captureStepCode", captureStepCode);
-      form.append("plateDetected", plateDetected ? "true" : "false");
-      if (plateDetected && plateBbox) {
-        form.append("plateBboxJson", JSON.stringify(plateBbox));
+      form.append("plateDetected", detectedFlag ? "true" : "false");
+      if (detectedFlag && detectedBbox) {
+        form.append("plateBboxJson", JSON.stringify(detectedBbox));
       }
       form.append("vehiclesOfferedForSale", "1");
+      form.append("autoApprove", "true");
       if (replaceExisting) {
         form.append("replaceExisting", "true");
       }
@@ -1138,17 +1181,6 @@ export function SellWizard({
         setErrorMessage(body?.detail?.message ?? "Falha ao enviar foto validada.");
         return;
       }
-      if (selectedPreviewUrl) {
-        URL.revokeObjectURL(selectedPreviewUrl);
-      }
-      setSelectedPreviewUrl(null);
-      setSelectedFile(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-      setPlateBbox(null);
-      setPlateConfidence(null);
-      setPlateManual(false);
       if (captureStepCode === "damages") {
         setDamageNotes("");
       } else {
@@ -1170,26 +1202,17 @@ export function SellWizard({
       await refreshDraftState(activeDetail.draft.id);
       setStatusMessage(
         replaceExisting
-          ? "Foto substituída com sucesso no cofre privado e versão pública regenerada."
-          : "Foto validada sem EXIF no cofre privado e versão pública anonimizada gerada."
+          ? "Foto substituída e pronta para o anúncio."
+          : "Foto enviada e pronta para o anúncio."
       );
     } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      setPendingReplaceFile(null);
       setConfirmReplaceOpen(false);
       setBusyAction(null);
     }
-  }
-
-  async function handleUploadPhoto(event: FormEvent) {
-    event.preventDefault();
-    if (!activeDetail || !selectedFile) return;
-    if (
-      captureStepCode !== "damages" &&
-      (activeDetail.assets ?? []).some((a) => a.captureStepCode === captureStepCode)
-    ) {
-      setConfirmReplaceOpen(true);
-      return;
-    }
-    await performPhotoUpload(false);
   }
 
   async function handleDeleteAsset(assetId: string) {
@@ -1286,11 +1309,20 @@ export function SellWizard({
     }
   }
 
+  async function handleAdvanceToStep3() {
+    if (!activeDetail) return;
+    if (pendingApprovalIds.length > 0) {
+      const ok = await handleApprovalDecision(pendingApprovalIds, "approved");
+      if (!ok) return;
+    }
+    goToStep(3);
+  }
+
   async function handleApprovalDecision(
     versionIds: string[],
     decision: "approved" | "rejected"
-  ) {
-    if (!activeDetail || versionIds.length === 0) return;
+  ): Promise<boolean> {
+    if (!activeDetail || versionIds.length === 0) return false;
     setBusyAction(`approval-${decision}`);
     setErrorMessage(null);
     try {
@@ -1308,14 +1340,15 @@ export function SellWizard({
           detail?: { message?: string };
         } | null;
         setErrorMessage(err?.detail?.message ?? "Erro ao registrar aprovação.");
-        return;
+        return false;
       }
       await refreshDraftState(activeDetail.draft.id);
       setStatusMessage(
         decision === "approved"
-          ? "Fotos aprovadas! Rascunho liberado para contratação e publicação."
+          ? "Fotos liberadas! Rascunho pronto para contratação e publicação."
           : "Versão rejeitada pelo anunciante."
       );
+      return true;
     } finally {
       setBusyAction(null);
     }
@@ -1407,8 +1440,24 @@ export function SellWizard({
     }
   }
 
-  async function handlePublishListing(event: FormEvent) {
+  function handleOpenReviewPreview(event: FormEvent) {
     event.preventDefault();
+    if (!activeDetail) return;
+    if (isActiveVehicleMissingIdentifier) {
+      setErrorMessage(
+        "Informe e valide o VIN / Chassi da unidade física antes de concluir e publicar o anúncio."
+      );
+      return;
+    }
+    if (!parsedPublishMinor) {
+      setErrorMessage("Informe um preço válido maior que zero.");
+      return;
+    }
+    setErrorMessage(null);
+    setPreviewOpen(true);
+  }
+
+  async function handleConfirmPublishFromPreview() {
     if (!activeDetail) return;
     if (isActiveVehicleMissingIdentifier) {
       setErrorMessage(
@@ -1424,6 +1473,10 @@ export function SellWizard({
     setErrorMessage(null);
     setStatusMessage(null);
     try {
+      if (pendingApprovalIds.length > 0) {
+        const ok = await handleApprovalDecision(pendingApprovalIds, "approved");
+        if (!ok) return;
+      }
       const res = await fetch("/api/marketplace/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1453,6 +1506,7 @@ export function SellWizard({
         setErrorMessage(body?.detail?.message ?? "Não foi possível publicar o anúncio.");
         return;
       }
+      setPreviewOpen(false);
       setPublishedListingId(body.summary.id);
       await Promise.all([
         refreshDraftState(activeDetail.draft.id),
@@ -2057,7 +2111,7 @@ export function SellWizard({
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <form onSubmit={handleUploadPhoto} className="space-y-3">
+                  <div className="space-y-3">
                     <Select
                       label={tStudio("stepLabel")}
                       value={captureStepCode}
@@ -2097,7 +2151,8 @@ export function SellWizard({
                     {captureStepCode === "damages" ? (
                       <div className="space-y-3 rounded-lg border border-amber-500/40 bg-[#1C1F23] p-3">
                         <p className="text-[11px] text-amber-200">
-                          Fotos de avarias serão exibidas com destaque no bloco{" "}
+                          Preencha o tipo e a descrição opcional <strong>antes</strong> de escolher
+                          o arquivo. Fotos de avarias aparecem em{" "}
                           <strong>Transparência: Avarias e Detalhes Reais</strong> e nunca viram
                           foto de capa.
                         </p>
@@ -2134,48 +2189,19 @@ export function SellWizard({
                         data-testid="sell-file-input"
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
+                        disabled={busyAction === "upload"}
                         onChange={handleFileChange}
-                        className="block w-full max-w-full min-w-0 rounded-lg border border-[#363B42] bg-[#1C1F23] px-3 py-2 text-xs text-[#F4F5F7] file:mr-3 file:rounded file:border-0 file:bg-[#FF6B00] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#121416]"
+                        className="block w-full max-w-full min-w-0 rounded-lg border border-[#363B42] bg-[#1C1F23] px-3 py-2 text-xs text-[#F4F5F7] file:mr-3 file:rounded file:border-0 file:bg-[#FF6B00] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#121416] disabled:opacity-50"
                       />
                     </div>
-                    {selectedPreviewUrl ? (
-                      <PlateMaskEditor
-                        imageUrl={selectedPreviewUrl}
-                        plateDetected={plateDetected}
-                        bbox={plateBbox}
-                        detecting={plateDetecting}
-                        confidence={plateConfidence}
-                        manuallyAdjusted={plateManual}
-                        onChange={(next) => {
-                          setPlateDetected(next.plateDetected);
-                          setPlateBbox(next.bbox);
-                          setPlateManual(next.manual);
-                        }}
-                        onRunAutoDetect={
-                          selectedFile ? () => void runAutoDetectForFile(selectedFile) : undefined
-                        }
-                        onSkipDetect={handleSkipUploadDetect}
-                      />
-                    ) : (
-                      <Checkbox
-                        id="sell-plate-check"
-                        label={tStudio("plateToggle")}
-                        checked={plateDetected}
-                        onChange={(e) => setPlateDetected(e.target.checked)}
-                      />
-                    )}
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      className="w-full"
-                      disabled={!selectedFile || plateDetecting}
-                      loading={busyAction === "upload"}
-                      data-testid="sell-upload-btn"
-                    >
-                      <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                      {tStudio("uploadBtn")}
-                    </Button>
-                  </form>
+                    <p className="text-[11px] leading-relaxed text-[#969DA6]">
+                      {busyAction === "upload"
+                        ? "Processando e enviando foto..."
+                        : activeStep?.angleGroup === "exterior"
+                          ? "Envio imediato ao selecionar a foto: a placa é detectada automaticamente e você pode ajustar a tarja depois no card."
+                          : "Envio imediato ao selecionar a foto (sem detecção de placa para ângulos internos, detalhes e avarias)."}
+                    </p>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -2261,31 +2287,15 @@ export function SellWizard({
 
                 <Card>
                   <CardHeader>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <CardTitle className="flex items-center gap-2">
-                          <ImageIcon className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
-                          Revisão e Aprovação das Fotos Públicas
-                        </CardTitle>
-                        <CardDescription>
-                          Aprove ao menos 1 foto pública (placa oculta) para destravar a publicação.
-                        </CardDescription>
-                      </div>
-                      {pendingApprovalIds.length > 0 ? (
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          loading={busyAction === "approval-approved"}
-                          onClick={() =>
-                            void handleApprovalDecision(pendingApprovalIds, "approved")
-                          }
-                          data-testid="sell-approve-all-btn"
-                        >
-                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                          {tStudio("approveAllBtn")} ({pendingApprovalIds.length})
-                        </Button>
-                      ) : null}
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <ImageIcon className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                        Fotos Públicas do Anúncio
+                      </CardTitle>
+                      <CardDescription>
+                        As fotos enviadas já ficam prontas para publicação. Use &ldquo;Ajustar
+                        tarja&rdquo; caso precise corrigir a ocultação da placa.
+                      </CardDescription>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -2310,24 +2320,17 @@ export function SellWizard({
                               isDamage ? "border-amber-500/40" : "border-[#363B42]"
                             }`}
                           >
-                            <div className="flex flex-wrap items-center justify-between gap-1.5">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <Badge variant={ver.isVirtualEnvironment ? "accent" : "default"}>
-                                  {ver.isVirtualEnvironment
-                                    ? "Ambiente virtual"
-                                    : "Original anonimizada"}
-                                </Badge>
-                                {isDamage ? (
-                                  <Badge variant="warning">
-                                    Avaria: {getDamageTypeLabel(parentAsset?.damageType, isEs)}
-                                  </Badge>
-                                ) : null}
-                              </div>
-                              <Badge
-                                variant={ver.approvalStatus === "approved" ? "ok" : "warning"}
-                              >
-                                {ver.approvalStatus}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Badge variant={ver.isVirtualEnvironment ? "accent" : "default"}>
+                                {ver.isVirtualEnvironment
+                                  ? "Ambiente virtual"
+                                  : "Original anonimizada"}
                               </Badge>
+                              {isDamage ? (
+                                <Badge variant="warning">
+                                  Avaria: {getDamageTypeLabel(parentAsset?.damageType, isEs)}
+                                </Badge>
+                              ) : null}
                             </div>
                             {stepMeta ? (
                               <p className="text-[11px] font-medium text-[#F4F5F7]">
@@ -2378,22 +2381,6 @@ export function SellWizard({
                               </span>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <Button
-                                type="button"
-                                variant="primary"
-                                size="sm"
-                                onClick={() => void handleApprovalDecision([ver.id], "approved")}
-                              >
-                                {tStudio("approveBtn")}
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => void handleApprovalDecision([ver.id], "rejected")}
-                              >
-                                {tStudio("rejectBtn")}
-                              </Button>
                               {parentAsset ? (
                                 <Button
                                   type="button"
@@ -2515,11 +2502,14 @@ export function SellWizard({
                       <Button
                         type="button"
                         variant="primary"
+                        loading={busyAction === "approval-approved"}
                         disabled={
-                          activeDetail.draft.status !== "ready" &&
-                          activeDetail.draft.status !== "published"
+                          (activeDetail.draft.status !== "ready" &&
+                            activeDetail.draft.status !== "published" &&
+                            publicVersions.length === 0) ||
+                          openModerationCount > 0
                         }
-                        onClick={() => goToStep(3)}
+                        onClick={() => void handleAdvanceToStep3()}
                         data-testid="sell-goto-step-3"
                       >
                         Avançar para Pacote / Assinatura →
@@ -2924,11 +2914,11 @@ export function SellWizard({
                   <p className="text-xs text-emerald-300">
                     Este rascunho já foi publicado no Marketplace.
                   </p>
-                ) : activeDetail.draft.status !== "ready" || approvedVersionsCount === 0 ? (
+                ) : activeDetail.draft.status !== "ready" && approvedVersionsCount === 0 && publicVersions.length === 0 ? (
                   <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-950/20 p-4 text-xs text-amber-200">
                     <p>
-                      Para publicar, é necessário aprovar ao menos 1 foto pública no Passo 2 (status
-                      atual: <strong>{activeDetail.draft.status}</strong>).
+                      Para publicar, envie ao menos 1 foto pública no Passo 2 (status atual:{" "}
+                      <strong>{activeDetail.draft.status}</strong>).
                     </p>
                     <Button
                       type="button"
@@ -2936,7 +2926,7 @@ export function SellWizard({
                       variant="secondary"
                       onClick={() => goToStep(2)}
                     >
-                      Ir para Passo 2 (Aprovar fotos)
+                      Ir para Passo 2 (Enviar fotos)
                     </Button>
                   </div>
                 ) : (
@@ -3005,7 +2995,7 @@ export function SellWizard({
                       </div>
                     ) : null}
 
-                    <form onSubmit={handlePublishListing} className="space-y-4">
+                    <form onSubmit={handleOpenReviewPreview} className="space-y-4">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Input
                         label="Preço anunciado (valor normal)"
@@ -3180,26 +3170,15 @@ export function SellWizard({
                         <Button type="button" variant="outline" onClick={() => goToStep(3)}>
                           ← Voltar ao Pacote / Assinatura
                         </Button>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            iconLeft={<Eye className="h-4 w-4" aria-hidden="true" />}
-                            onClick={() => setPreviewOpen(true)}
-                            data-testid="sell-preview-btn"
-                          >
-                            Pré-visualizar anúncio
-                          </Button>
-                          <Button
-                            type="submit"
-                            variant="primary"
-                            disabled={isActiveVehicleMissingIdentifier}
-                            loading={busyAction === "publish"}
-                            data-testid="sell-publish-btn"
-                          >
-                            Publicar anúncio no Marketplace
-                          </Button>
-                        </div>
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          disabled={isActiveVehicleMissingIdentifier}
+                          iconLeft={<Eye className="h-4 w-4" aria-hidden="true" />}
+                          data-testid="sell-preview-btn"
+                        >
+                          Ver anúncio
+                        </Button>
                       </div>
                     </div>
                   </form>
@@ -3216,22 +3195,32 @@ export function SellWizard({
                     description={publishDescription}
                     acceptsExchange={publishAcceptsExchange}
                     sellerType={effectiveSeller}
+                    sellerDisplayName={previewSellerMeta.displayName}
+                    sellerLogoUrl={previewSellerMeta.logoUrl}
+                    physicalStoreVerified={previewSellerMeta.physicalStoreVerified}
+                    identityVerified={previewSellerMeta.identityVerified}
+                    branchName={previewSellerMeta.branchName}
+                    stockCode={previewSellerMeta.stockCode}
+                    responsibleSeller={previewSellerMeta.responsibleSeller}
                     vehicle={activeDraftVehicle}
-                    approvedMediaVersions={publicVersions
-                      .filter((v) => v.approvalStatus === "approved")
-                      .map((v) => {
-                        const parent = activeDetail?.assets.find((a) => a.id === v.mediaAssetId);
-                        return {
-                          id: v.id,
-                          versionKind: v.versionKind,
-                          isVirtualEnvironment: v.isVirtualEnvironment,
-                          captureStepCode: parent?.captureStepCode ?? null,
-                          damageType: parent?.damageType ?? null,
-                          damageNotes: parent?.damageNotes ?? null
-                        };
-                      })}
+                    configurationId={activeDraftVehicle?.configurationId ?? null}
+                    approvedMediaVersions={publicVersions.map((v) => {
+                      const parent = activeDetail?.assets.find((a) => a.id === v.mediaAssetId);
+                      return {
+                        id: v.id,
+                        versionKind: v.versionKind,
+                        isVirtualEnvironment: v.isVirtualEnvironment,
+                        plateAnonymized: v.plateAnonymized,
+                        captureStepCode: parent?.captureStepCode ?? null,
+                        damageType: parent?.damageType ?? null,
+                        damageNotes: parent?.damageNotes ?? null
+                      };
+                    })}
                     expiresAt={activeDetail.draft.expiresAt}
                     interiorColor={interiorColor}
+                    onConfirmPublish={() => void handleConfirmPublishFromPreview()}
+                    publishing={busyAction === "publish" || busyAction === "approval-approved"}
+                    publishDisabled={isActiveVehicleMissingIdentifier}
                   />
                   </div>
                 )}
@@ -3278,7 +3267,11 @@ export function SellWizard({
       <Dialog
         open={confirmReplaceOpen}
         onClose={() => {
-          if (busyAction !== "upload") setConfirmReplaceOpen(false);
+          if (busyAction !== "upload") {
+            setConfirmReplaceOpen(false);
+            setPendingReplaceFile(null);
+            if (fileInputRef.current) fileInputRef.current.value = "";
+          }
         }}
         title="Substituir foto deste ângulo?"
         description={
@@ -3294,7 +3287,11 @@ export function SellWizard({
             variant="outline"
             size="sm"
             disabled={busyAction === "upload"}
-            onClick={() => setConfirmReplaceOpen(false)}
+            onClick={() => {
+              setConfirmReplaceOpen(false);
+              setPendingReplaceFile(null);
+              if (fileInputRef.current) fileInputRef.current.value = "";
+            }}
           >
             Cancelar
           </Button>
@@ -3303,7 +3300,11 @@ export function SellWizard({
             variant="primary"
             size="sm"
             loading={busyAction === "upload"}
-            onClick={() => void performPhotoUpload(true)}
+            onClick={() => {
+              if (pendingReplaceFile) {
+                void uploadFileImmediately(pendingReplaceFile, true);
+              }
+            }}
             data-testid="sell-confirm-replace-photo-btn"
           >
             Confirmar substituição

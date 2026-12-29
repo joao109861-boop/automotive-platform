@@ -28,6 +28,7 @@ import {
   WhatsAppIcon
 } from "@/components/marketplace/listing-quick-actions";
 import type { MarketplaceListingSummary } from "@/components/marketplace/marketplace-explorer";
+import { SellerIdentityBadges } from "@/components/marketplace/seller-identity-badges";
 import type { TradeInItem } from "@/components/portal/account-hub";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
 import { formatMinorCurrency, formatMinorToMajorInput, parseMajorToMinorCurrency } from "@/lib/format";
@@ -63,7 +64,13 @@ export interface MarketplaceListingDetailPayload {
   hasServiceRecords: boolean;
   declaredAnnualInsuranceMinor: number | null;
   organizationId?: string | null;
+  organizationSlug?: string | null;
   proSellerUserId?: string | null;
+  proSellerSlug?: string | null;
+  sellerDisplayName?: string | null;
+  sellerLogoUrl?: string | null;
+  physicalStoreVerified?: boolean;
+  identityVerified?: boolean;
   offersEnabled?: boolean;
   locationNotice: string;
   steeringPosition: string;
@@ -459,9 +466,18 @@ export function ListingDetailView({
           <Card className="min-w-0 overflow-hidden">
             <CardHeader>
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0 flex-1 space-y-2">
+                  <SellerIdentityBadges
+                    sellerProfileType={s.sellerProfileType}
+                    displayName={detail.sellerDisplayName ?? s.organizationName}
+                    logoUrl={detail.sellerLogoUrl ?? s.organizationLogoUrl}
+                    physicalStoreVerified={detail.physicalStoreVerified}
+                    identityVerified={detail.identityVerified}
+                    branchName={s.branchName}
+                    stockCode={s.stockCode}
+                    responsibleSeller={s.responsibleSeller}
+                  />
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge variant="accent">{s.sellerProfileType}</Badge>
                     <Badge variant="default">Mercado origem: {s.originMarketCode}</Badge>
                     {s.acceptsExchange ? <Badge variant="ok">Aceita permuta</Badge> : null}
                   </div>
@@ -779,6 +795,17 @@ export function ListingDetailView({
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
+              <SellerIdentityBadges
+                sellerProfileType={s.sellerProfileType}
+                displayName={detail.sellerDisplayName ?? s.organizationName}
+                logoUrl={detail.sellerLogoUrl ?? s.organizationLogoUrl}
+                physicalStoreVerified={detail.physicalStoreVerified}
+                identityVerified={detail.identityVerified}
+                branchName={s.branchName}
+                stockCode={s.stockCode}
+                responsibleSeller={s.responsibleSeller}
+                compact
+              />
               {detail.organizationId ? (
                 <Link
                   href={`/dealers/${encodeURIComponent(detail.organizationId)}`}

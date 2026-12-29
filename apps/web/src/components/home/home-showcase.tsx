@@ -172,17 +172,9 @@ export function HomeShowcase() {
 
         <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14">
           <div className="max-w-3xl space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="accent">{tHome("heroEyebrow")}</Badge>
-              <Badge variant="synthetic">{tCommon("syntheticBadge")}</Badge>
-            </div>
-
             <h1 className="text-2xl font-bold tracking-tight text-[#F4F5F7] sm:text-4xl">
               {tHome("heroTitle")}
             </h1>
-            <p className="text-sm leading-relaxed text-[#969DA6] sm:text-base">
-              {tHome("heroSubtitle")}
-            </p>
 
             {/* Busca por texto + microfone fallback */}
             {isDiscoveryShortcut ? (

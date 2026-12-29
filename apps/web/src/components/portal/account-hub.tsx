@@ -55,6 +55,7 @@ export interface IdentityMePayload {
     verificationStatus: "unverified" | "pending_review" | "verified" | "rejected";
     commercialAddress: string | null;
     responsibleName: string | null;
+    logoUrl?: string | null;
     myRole: "owner" | "manager" | "member" | null;
     createdAt: string;
   }>;
