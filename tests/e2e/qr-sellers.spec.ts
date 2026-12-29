@@ -126,12 +126,11 @@ test.describe("QR Code, Compartilhamento, Equipe Comercial & WhatsApp", () => {
       mimeType: "image/png",
       buffer: pngBuffer
     });
-    await dealerPage.getByTestId("sell-upload-btn").click();
-    await expect(dealerPage.getByTestId("sell-status-msg")).toContainText("Foto validada");
+    await expect(dealerPage.getByTestId("sell-status-msg")).toContainText("Foto enviada");
 
     await expect(dealerPage.getByTestId("sell-quote-btn")).toBeDisabled();
     await expect(dealerPage.getByTestId("sell-run-showroom-btn")).toBeDisabled();
-    await dealerPage.getByTestId("sell-approve-all-btn").click();
+    await expect(dealerPage.getByTestId("sell-goto-step-3")).toBeEnabled();
     await dealerPage.getByTestId("sell-goto-step-3").click();
 
     // Ativar plano sandbox dealer
@@ -152,6 +151,11 @@ test.describe("QR Code, Compartilhamento, Equipe Comercial & WhatsApp", () => {
       await dealerPage.getByTestId("sell-responsible-seller-select").selectOption(carlosVal);
     }
     await dealerPage.getByTestId("sell-stock-code-input").fill(`PM-${suffix}`);
+    await dealerPage.getByTestId("sell-preview-btn").click();
+    await expect(dealerPage.getByTestId("listing-preview-modal")).toBeVisible();
+    await expect(dealerPage.getByTestId("sell-preview-page-view")).toContainText(
+      "Loja Física / Concessionária"
+    );
     await dealerPage.getByTestId("sell-publish-btn").click();
 
     // 4. Validar painel pós-publicação: QR Code, URL permanente e estúdio de ficha comercial

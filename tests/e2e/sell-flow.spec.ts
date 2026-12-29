@@ -135,20 +135,18 @@ test.describe("Fluxo Unificado de Anúncio e Venda (/app/sell)", () => {
     await page.getByTestId("sell-draft-price-input").fill("148000");
     await page.getByTestId("sell-create-draft-btn").click();
 
-    // 4. Passo 2: Upload de foto, orçamento + showroom virtual e aprovação em lote
+    // 4. Passo 2: Upload imediato ao selecionar arquivo (auto-aprovado no /app/sell)
     await expect(page.getByTestId("sell-file-input")).toBeVisible();
     await page.getByTestId("sell-file-input").setInputFiles({
       name: "corolla-sell.png",
       mimeType: "image/png",
       buffer: pngBuffer
     });
-    await page.getByTestId("sell-upload-btn").click();
-    await expect(page.getByTestId("sell-status-msg")).toContainText("Foto validada");
+    await expect(page.getByTestId("sell-status-msg")).toContainText("Foto enviada");
 
     await expect(page.getByTestId("sell-quote-btn")).toBeDisabled();
     await expect(page.getByTestId("sell-run-showroom-btn")).toBeDisabled();
 
-    await page.getByTestId("sell-approve-all-btn").click();
     await expect(page.getByTestId("sell-goto-step-3")).toBeEnabled();
     await page.getByTestId("sell-goto-step-3").click();
 
@@ -157,9 +155,12 @@ test.describe("Fluxo Unificado de Anúncio e Venda (/app/sell)", () => {
     await expect(page.getByTestId("sell-paid-orders-box")).toBeVisible();
     await page.getByTestId("sell-goto-step-4").click();
 
-    // 6. Passo 4: Revisar, publicar, configurar Mesa de Negócios e abrir anúncio publicado
+    // 6. Passo 4: Revisar anúncio completo (preview 1:1), confirmar publicação e configurar Mesa de Negócios
     await expect(page.getByTestId("sell-publish-price-input")).toHaveValue("148000");
     await page.getByTestId("sell-publish-city-input").fill("Curitiba");
+    await page.getByTestId("sell-preview-btn").click();
+    await expect(page.getByTestId("listing-preview-modal")).toBeVisible();
+    await expect(page.getByTestId("sell-preview-page-view")).toContainText("Vendedor Particular");
     await page.getByTestId("sell-publish-btn").click();
 
     await expect(page.getByTestId("sell-publish-success")).toBeVisible();

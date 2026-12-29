@@ -128,13 +128,15 @@ test.describe("Marco 1 — Cadastros, Visitante, Particular 1 Grátis, Verifica�
       mimeType: "image/png",
       buffer: pngBuffer
     });
-    await pageSeller.getByTestId("sell-upload-btn").click();
-    await pageSeller.getByTestId("sell-approve-all-btn").click();
+    await expect(pageSeller.getByTestId("sell-status-msg")).toContainText("Foto enviada");
+    await expect(pageSeller.getByTestId("sell-goto-step-3")).toBeEnabled();
     await pageSeller.getByTestId("sell-goto-step-3").click();
 
     await expect(pageSeller.getByTestId("sell-free-quota-banner")).toBeVisible();
     await pageSeller.getByTestId("sell-goto-step-4").click();
     await pageSeller.getByTestId("sell-publish-city-input").fill("Curitiba");
+    await pageSeller.getByTestId("sell-preview-btn").click();
+    await expect(pageSeller.getByTestId("listing-preview-modal")).toBeVisible();
     await pageSeller.getByTestId("sell-publish-btn").click();
     await expect(pageSeller.getByTestId("sell-publish-success")).toBeVisible();
 
