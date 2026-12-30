@@ -23,6 +23,7 @@ from app.core.security import ActiveUserContext, require_active_user
 from app.modules.autostudio.repository import AutoStudioRepository
 from app.modules.autostudio.schemas import (
     ApprovalRecordRead,
+    AssetDamageUpdateRequest,
     AssetPlateUpdateRequest,
     CreditAccountRead,
     DraftCreateRequest,
@@ -285,6 +286,22 @@ def update_media_asset_plate(
     with get_db_connection(settings) as conn:
         try:
             return AutoStudioRepository(conn).update_asset_plate_mask(
+                user.user_id, asset_id, payload
+            )
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _map_error(exc) from exc
+
+
+@router.patch("/autostudio/media/assets/{asset_id}/damage", response_model=MediaAssetRead)
+def update_media_asset_damage(
+    asset_id: str,
+    payload: AssetDamageUpdateRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> MediaAssetRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return AutoStudioRepository(conn).update_asset_damage_details(
                 user.user_id, asset_id, payload
             )
         except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:

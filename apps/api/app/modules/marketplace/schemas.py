@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.modules.autostudio.schemas import DamageMarkerPoint, TireCondition
 from app.modules.vehicle_master.schemas import SpecificationProvenanceRead
 
 CurrencyCode = Literal["BRL", "PYG", "USD"]
@@ -49,6 +50,9 @@ class ListingPublishRequest(BaseModel):
     declared_annual_insurance_minor: int | None = Field(
         default=None, alias="declaredAnnualInsuranceMinor", ge=0
     )
+    no_damages_declared: bool | None = Field(default=None, alias="noDamagesDeclared")
+    front_tires_condition: TireCondition | None = Field(default=None, alias="frontTiresCondition")
+    rear_tires_condition: TireCondition | None = Field(default=None, alias="rearTiresCondition")
     branch_id: str | None = Field(default=None, alias="branchId")
     responsible_seller_id: str | None = Field(default=None, alias="responsibleSellerId")
     backup_seller_id: str | None = Field(default=None, alias="backupSellerId")
@@ -78,6 +82,7 @@ class PublicListingMediaRead(BaseModel):
     capture_step_code: str | None = Field(default=None, alias="captureStepCode")
     damage_type: str | None = Field(default=None, alias="damageType")
     damage_notes: str | None = Field(default=None, alias="damageNotes")
+    damage_markers: list[DamageMarkerPoint] = Field(default_factory=list, alias="damageMarkers")
     url: str
 
     model_config = {"populate_by_name": True}
@@ -193,6 +198,9 @@ class ListingDetailRead(BaseModel):
     condition_summary: str = Field(alias="conditionSummary")
     has_service_records: bool = Field(alias="hasServiceRecords")
     declared_annual_insurance_minor: int | None = Field(alias="declaredAnnualInsuranceMinor")
+    no_damages_declared: bool = Field(default=False, alias="noDamagesDeclared")
+    front_tires_condition: str | None = Field(default=None, alias="frontTiresCondition")
+    rear_tires_condition: str | None = Field(default=None, alias="rearTiresCondition")
     organization_id: str | None = Field(default=None, alias="organizationId")
     organization_slug: str | None = Field(default=None, alias="organizationSlug")
     pro_seller_user_id: str | None = Field(default=None, alias="proSellerUserId")

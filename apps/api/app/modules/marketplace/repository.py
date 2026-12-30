@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from app.core.database import run_with_lock_retry
 from app.modules.autostudio.repository import AutoStudioRepository
+from app.modules.autostudio.schemas import DamageMarkerPoint
 from app.modules.autostudio.storage import MediaStorage
 from app.modules.identity.repository import (
     BusinessRuleError,
@@ -186,7 +187,7 @@ class MarketplaceRepository:
 
         approved_versions = self.conn.execute(
             """
-            SELECT v.id, v.is_virtual_environment, v.plate_anonymized
+            SELECT v.id, v.is_virtual_environment, v.plate_anonymized, a.capture_step_code
             FROM media_versions v
             JOIN media_assets a ON a.id = v.media_asset_id
             LEFT JOIN photo_capture_steps pcs ON pcs.code = a.capture_step_code
@@ -205,6 +206,42 @@ class MarketplaceRepository:
             raise BusinessRuleError(
                 "At least one approved public image version (non-private) is required."
             )
+
+        draft_cond_row = self.conn.execute(
+            """
+            SELECT no_damages_declared, front_tires_condition, rear_tires_condition
+            FROM listing_drafts WHERE id = ?
+            """,
+            (payload.draft_id,),
+        ).fetchone()
+        has_damage_photo = any(str(v[3] or "") == "damages" for v in approved_versions)
+        final_no_damages = (
+            False
+            if has_damage_photo
+            else (
+                bool(payload.no_damages_declared)
+                if payload.no_damages_declared is not None
+                else (bool(draft_cond_row[0]) if draft_cond_row else False)
+            )
+        )
+        final_front_tires = (
+            payload.front_tires_condition
+            if "front_tires_condition" in payload.model_fields_set
+            else (
+                str(draft_cond_row[1])
+                if draft_cond_row and draft_cond_row[1] is not None
+                else None
+            )
+        )
+        final_rear_tires = (
+            payload.rear_tires_condition
+            if "rear_tires_condition" in payload.model_fields_set
+            else (
+                str(draft_cond_row[2])
+                if draft_cond_row and draft_cond_row[2] is not None
+                else None
+            )
+        )
 
         veh_row = self.conn.execute(
             "SELECT id, configuration_id, organization_id FROM vehicles WHERE id = ?",
@@ -506,8 +543,9 @@ class MarketplaceRepository:
                 INSERT INTO listing_conditions (
                     id, listing_id, condition_summary, accepts_financing_external,
                     has_service_records, declared_annual_insurance_minor,
-                    declared_insurance_currency, updated_at
-                ) VALUES (?, ?, ?, 1, ?, ?, ?, ?)
+                    declared_insurance_currency, no_damages_declared,
+                    front_tires_condition, rear_tires_condition, updated_at
+                ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     str(uuid4()),
@@ -518,6 +556,9 @@ class MarketplaceRepository:
                     payload.currency_code
                     if payload.declared_annual_insurance_minor is not None
                     else None,
+                    1 if final_no_damages else 0,
+                    final_front_tires,
+                    final_rear_tires,
                     now,
                 ),
             )
@@ -1061,7 +1102,8 @@ class MarketplaceRepository:
 
         cond_row = self.conn.execute(
             """
-            SELECT condition_summary, has_service_records, declared_annual_insurance_minor
+            SELECT condition_summary, has_service_records, declared_annual_insurance_minor,
+                   no_damages_declared, front_tires_condition, rear_tires_condition
             FROM listing_conditions WHERE listing_id = ?
             """,
             (listing_id,),
@@ -1070,7 +1112,8 @@ class MarketplaceRepository:
             """
             SELECT lm.id, lm.media_version_id, lm.sort_order, lm.is_cover,
                    lm.is_virtual_environment, lm.plate_anonymized,
-                   ma.capture_step_code, ma.damage_type, ma.damage_notes
+                   ma.capture_step_code, ma.damage_type, ma.damage_notes,
+                   ma.damage_markers_json
             FROM listing_media lm
             JOIN media_versions mv ON mv.id = lm.media_version_id
             JOIN media_assets ma ON ma.id = mv.media_asset_id
@@ -1235,6 +1278,21 @@ class MarketplaceRepository:
             else "Perfil comercial: região/cidade informada para atendimento."
         )
 
+        def _parse_damage_markers(raw_val: Any) -> list[DamageMarkerPoint]:
+            if not raw_val:
+                return []
+            try:
+                parsed = json.loads(str(raw_val))
+                if isinstance(parsed, list):
+                    return [
+                        DamageMarkerPoint.model_validate(item)
+                        for item in parsed[:10]
+                        if isinstance(item, dict)
+                    ]
+            except (ValueError, TypeError):
+                return []
+            return []
+
         return ListingDetailRead(
             summary=summary,
             description=str(row[21]),
@@ -1242,6 +1300,15 @@ class MarketplaceRepository:
             conditionSummary=str(cond_row[0]) if cond_row else "Condição declarada pelo vendedor.",
             hasServiceRecords=bool(cond_row[1]) if cond_row else False,
             declaredAnnualInsuranceMinor=declared_insurance,
+            noDamagesDeclared=(
+                bool(cond_row[3]) if cond_row and len(cond_row) > 3 and cond_row[3] is not None else False
+            ),
+            frontTiresCondition=(
+                str(cond_row[4]) if cond_row and len(cond_row) > 4 and cond_row[4] is not None else None
+            ),
+            rearTiresCondition=(
+                str(cond_row[5]) if cond_row and len(cond_row) > 5 and cond_row[5] is not None else None
+            ),
             organizationId=org_public_id,
             organizationSlug=org_slug,
             proSellerUserId=pro_public_user_id,
@@ -1265,6 +1332,7 @@ class MarketplaceRepository:
                     captureStepCode=str(m[6]) if len(m) > 6 and m[6] is not None else None,
                     damageType=str(m[7]) if len(m) > 7 and m[7] is not None else None,
                     damageNotes=str(m[8]) if len(m) > 8 and m[8] is not None else None,
+                    damageMarkers=_parse_damage_markers(m[9] if len(m) > 9 else None),
                     url=f"/api/v1/marketplace/media/{m[1]}",
                 )
                 for m in media_rows

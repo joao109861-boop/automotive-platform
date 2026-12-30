@@ -11,11 +11,25 @@ DamageType = Literal[
     "scratch",
     "dent",
     "paint",
+    "repaired_touchup",
     "wheel_tire",
     "interior",
     "glass_light",
     "other",
 ]
+TireCondition = Literal[
+    "at_limit",
+    "25_pct",
+    "50_pct",
+    "75_pct",
+    "newly_replaced",
+]
+
+
+class DamageMarkerPoint(BaseModel):
+    x: float = Field(ge=0.0, le=1.0)
+    y: float = Field(ge=0.0, le=1.0)
+    r: float = Field(default=0.08, ge=0.02, le=0.35)
 DraftStatus = Literal[
     "draft",
     "under_review",
@@ -133,6 +147,9 @@ class DraftUpdateRequest(BaseModel):
     currency_code: CurrencyCode | None = Field(default=None, alias="currencyCode")
     selected_template_id: str | None = Field(default=None, alias="selectedTemplateId")
     notes: str | None = Field(default=None, max_length=4000)
+    no_damages_declared: bool | None = Field(default=None, alias="noDamagesDeclared")
+    front_tires_condition: TireCondition | None = Field(default=None, alias="frontTiresCondition")
+    rear_tires_condition: TireCondition | None = Field(default=None, alias="rearTiresCondition")
     status: str | None = Field(default=None, min_length=2, max_length=40)
     transition_reason: str | None = Field(default=None, alias="transitionReason", max_length=200)
 
@@ -150,6 +167,9 @@ class DraftSummaryRead(BaseModel):
     currency_code: CurrencyCode = Field(alias="currencyCode")
     selected_template_id: str | None = Field(alias="selectedTemplateId")
     notes: str | None
+    no_damages_declared: bool = Field(default=False, alias="noDamagesDeclared")
+    front_tires_condition: str | None = Field(default=None, alias="frontTiresCondition")
+    rear_tires_condition: str | None = Field(default=None, alias="rearTiresCondition")
     auto_saved_at: str = Field(alias="autoSavedAt")
     created_at: str = Field(alias="createdAt")
     updated_at: str = Field(alias="updatedAt")
@@ -180,7 +200,10 @@ class UploadSessionCreateRequest(BaseModel):
     expected_byte_size: int = Field(alias="expectedByteSize", gt=0, le=8_388_608)
     replace_existing: bool = Field(default=False, alias="replaceExisting")
     damage_type: DamageType | None = Field(default=None, alias="damageType")
-    damage_notes: str | None = Field(default=None, alias="damageNotes", max_length=120)
+    damage_notes: str | None = Field(default=None, alias="damageNotes", max_length=300)
+    damage_markers: list[DamageMarkerPoint] | None = Field(
+        default=None, alias="damageMarkers", max_length=10
+    )
 
     model_config = {"populate_by_name": True}
 
@@ -237,6 +260,7 @@ class MediaAssetRead(BaseModel):
     plate_bbox: list[float] | None = Field(default=None, alias="plateBbox")
     damage_type: str | None = Field(default=None, alias="damageType")
     damage_notes: str | None = Field(default=None, alias="damageNotes")
+    damage_markers: list[DamageMarkerPoint] = Field(default_factory=list, alias="damageMarkers")
     versions: list[MediaVersionRead]
     created_at: str = Field(alias="createdAt")
 
@@ -255,6 +279,16 @@ class AssetPlateUpdateRequest(BaseModel):
     plate_detected: bool = Field(alias="plateDetected")
     plate_bbox: list[float] | None = Field(default=None, alias="plateBbox")
     auto_approve: bool = Field(default=False, alias="autoApprove")
+
+    model_config = {"populate_by_name": True}
+
+
+class AssetDamageUpdateRequest(BaseModel):
+    damage_type: DamageType = Field(alias="damageType")
+    damage_notes: str | None = Field(default=None, alias="damageNotes", max_length=300)
+    damage_markers: list[DamageMarkerPoint] | None = Field(
+        default=None, alias="damageMarkers", max_length=10
+    )
 
     model_config = {"populate_by_name": True}
 

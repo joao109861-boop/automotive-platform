@@ -4,17 +4,28 @@ from __future__ import annotations
 
 INITIAL_SANDBOX_CREDITS = 25
 MAX_DAMAGE_PHOTOS_PER_DRAFT = 10
+MAX_DAMAGE_MARKERS_PER_ASSET = 10
+MAX_DAMAGE_NOTES_LEN = 300
 
 ALLOWED_DAMAGE_TYPES: frozenset[str] = frozenset(
     {
         "scratch",
         "dent",
         "paint",
+        "repaired_touchup",
         "wheel_tire",
         "interior",
         "glass_light",
         "other",
     }
+)
+
+ALLOWED_TIRE_CONDITIONS: tuple[str, ...] = (
+    "at_limit",
+    "25_pct",
+    "50_pct",
+    "75_pct",
+    "newly_replaced",
 )
 
 JOB_CREDIT_COSTS: dict[str, int] = {

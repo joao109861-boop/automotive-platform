@@ -18,6 +18,8 @@ from app.modules.autostudio.constants import (
     BLOCKED_STAGE05_STATUSES,
     INITIAL_SANDBOX_CREDITS,
     JOB_CREDIT_COSTS,
+    MAX_DAMAGE_MARKERS_PER_ASSET,
+    MAX_DAMAGE_NOTES_LEN,
     MAX_DAMAGE_PHOTOS_PER_DRAFT,
     PHOTO_CAPTURE_STEPS,
     SHOWROOM_TEMPLATES,
@@ -32,9 +34,11 @@ from app.modules.autostudio.pipeline import (
 )
 from app.modules.autostudio.schemas import (
     ApprovalRecordRead,
+    AssetDamageUpdateRequest,
     AssetPlateUpdateRequest,
     CreditAccountRead,
     CreditLedgerEntryRead,
+    DamageMarkerPoint,
     DraftCreateRequest,
     DraftDeleteRead,
     DraftDetailRead,
@@ -250,7 +254,8 @@ class AutoStudioRepository:
             """
             SELECT id, vehicle_id, owner_user_id, organization_id, title, status,
                    asking_price_minor, currency_code, selected_template_id,
-                   notes, auto_saved_at, created_at, updated_at
+                   notes, auto_saved_at, created_at, updated_at,
+                   no_damages_declared, front_tires_condition, rear_tires_condition
             FROM listing_drafts
             WHERE id = ?
             """,
@@ -541,6 +546,13 @@ class AutoStudioRepository:
             currencyCode=row[7],
             selectedTemplateId=str(row[8]) if row[8] is not None else None,
             notes=str(row[9]) if row[9] is not None else None,
+            noDamagesDeclared=bool(row[13]) if len(row) > 13 and row[13] is not None else False,
+            frontTiresCondition=(
+                str(row[14]) if len(row) > 14 and row[14] is not None else None
+            ),
+            rearTiresCondition=(
+                str(row[15]) if len(row) > 15 and row[15] is not None else None
+            ),
             autoSavedAt=str(row[10]),
             createdAt=created_at_str,
             updatedAt=str(row[12]),
@@ -739,7 +751,8 @@ class AutoStudioRepository:
             """
             SELECT DISTINCT d.id, d.vehicle_id, d.owner_user_id, d.organization_id, d.title,
                    d.status, d.asking_price_minor, d.currency_code, d.selected_template_id,
-                   d.notes, d.auto_saved_at, d.created_at, d.updated_at
+                   d.notes, d.auto_saved_at, d.created_at, d.updated_at,
+                   d.no_damages_declared, d.front_tires_condition, d.rear_tires_condition
             FROM listing_drafts d
             LEFT JOIN memberships m
               ON m.organization_id = d.organization_id
@@ -819,16 +832,67 @@ class AutoStudioRepository:
             if "notes" in payload.model_fields_set
             else (str(current[9]) if current[9] is not None else None)
         )
+        cur_no_damages = bool(current[13]) if len(current) > 13 and current[13] is not None else False
+        if "no_damages_declared" in payload.model_fields_set and payload.no_damages_declared is True:
+            dmg_cnt_row = self.conn.execute(
+                """
+                SELECT COUNT(*) FROM media_assets
+                WHERE draft_id = ? AND capture_step_code = 'damages'
+                  AND upload_status = 'uploaded'
+                """,
+                (draft_id,),
+            ).fetchone()
+            if dmg_cnt_row and int(dmg_cnt_row[0]) > 0:
+                raise BusinessRuleError(
+                    "Exclua as fotos de avarias antes de declarar ausência de defeitos."
+                )
+        next_no_damages = (
+            bool(payload.no_damages_declared)
+            if "no_damages_declared" in payload.model_fields_set
+            and payload.no_damages_declared is not None
+            else cur_no_damages
+        )
+        cur_front_tires = (
+            str(current[14]) if len(current) > 14 and current[14] is not None else None
+        )
+        cur_rear_tires = (
+            str(current[15]) if len(current) > 15 and current[15] is not None else None
+        )
+        next_front_tires = (
+            payload.front_tires_condition
+            if "front_tires_condition" in payload.model_fields_set
+            else cur_front_tires
+        )
+        next_rear_tires = (
+            payload.rear_tires_condition
+            if "rear_tires_condition" in payload.model_fields_set
+            else cur_rear_tires
+        )
 
         def _update() -> None:
             self.conn.execute(
                 """
                 UPDATE listing_drafts
                 SET title = ?, status = ?, asking_price_minor = ?, currency_code = ?,
-                    selected_template_id = ?, notes = ?, auto_saved_at = ?, updated_at = ?
+                    selected_template_id = ?, notes = ?, no_damages_declared = ?,
+                    front_tires_condition = ?, rear_tires_condition = ?,
+                    auto_saved_at = ?, updated_at = ?
                 WHERE id = ?
                 """,
-                (title, next_status, asking_price, currency, tpl_id, notes, now, now, draft_id),
+                (
+                    title,
+                    next_status,
+                    asking_price,
+                    currency,
+                    tpl_id,
+                    notes,
+                    1 if next_no_damages else 0,
+                    next_front_tires,
+                    next_rear_tires,
+                    now,
+                    now,
+                    draft_id,
+                ),
             )
             if next_status != current_status:
                 self._record_status_history(
@@ -1008,13 +1072,18 @@ class AutoStudioRepository:
 
         damage_type: str | None = None
         damage_notes: str | None = None
+        damage_markers_json: str | None = None
         if payload.capture_step_code == "damages":
             candidate_type = payload.damage_type or "other"
             if candidate_type not in ALLOWED_DAMAGE_TYPES:
                 raise BusinessRuleError(f"Invalid damage type: {candidate_type}.")
             damage_type = candidate_type
             cleaned_notes = (payload.damage_notes or "").strip()
-            damage_notes = cleaned_notes[:120] if cleaned_notes else None
+            damage_notes = cleaned_notes[:MAX_DAMAGE_NOTES_LEN] if cleaned_notes else None
+            if payload.damage_markers:
+                damage_markers_json = json.dumps(
+                    [m.model_dump() for m in payload.damage_markers[:MAX_DAMAGE_MARKERS_PER_ASSET]]
+                )
             dmg_count_row = self.conn.execute(
                 """
                 SELECT COUNT(*) FROM media_assets
@@ -1060,9 +1129,9 @@ class AutoStudioRepository:
                     original_filename, mime_type, byte_size, width_px, height_px,
                     sha256_hash, exif_stripped, upload_status, moderation_status,
                     detected_vehicle_count, plate_detected, plate_bbox_json,
-                    damage_type, damage_notes, created_at, updated_at
+                    damage_type, damage_notes, damage_markers_json, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, 'private', 'pending', ?, ?, ?, ?, 0, 0,
-                          'pending', 1, 'pending_upload', 'pending', 1, 0, NULL, ?, ?, ?, ?)
+                          'pending', 1, 'pending_upload', 'pending', 1, 0, NULL, ?, ?, ?, ?, ?)
                 """,
                 (
                     asset_id,
@@ -1077,6 +1146,7 @@ class AutoStudioRepository:
                     payload.expected_byte_size,
                     damage_type,
                     damage_notes,
+                    damage_markers_json,
                     now,
                     now,
                 ),
@@ -1337,6 +1407,15 @@ class AutoStudioRepository:
                         user_id,
                         "media_auto_approved_on_upload",
                     )
+            if capture_step_code == "damages":
+                self.conn.execute(
+                    """
+                    UPDATE listing_drafts
+                    SET no_damages_declared = 0, updated_at = ?, auto_saved_at = ?
+                    WHERE id = ?
+                    """,
+                    (now, now, draft_id),
+                )
             if capture_step_code != "damages":
                 self._reconcile_draft_ready_status_tx(draft_id, user_id)
             self.conn.commit()
@@ -1631,6 +1710,55 @@ class AutoStudioRepository:
         run_with_lock_retry(_commit_plate)
         return self._load_media_asset(asset_id)
 
+    def update_asset_damage_details(
+        self,
+        user_id: str,
+        asset_id: str,
+        payload: AssetDamageUpdateRequest,
+    ) -> MediaAssetRead:
+        asset_row = self.conn.execute(
+            """
+            SELECT id, draft_id, capture_step_code, upload_status
+            FROM media_assets
+            WHERE id = ?
+            """,
+            (asset_id,),
+        ).fetchone()
+        if asset_row is None:
+            raise ResourceNotFoundError("Media asset not found.")
+        draft_id = str(asset_row[1])
+        self._assert_draft_access(draft_id, user_id)
+        if str(asset_row[2]) != "damages":
+            raise BusinessRuleError("Somente fotos de avarias podem editar tipo, nota e marcações.")
+        if str(asset_row[3]) != "uploaded":
+            raise BusinessRuleError("Asset upload must be completed before editing damage details.")
+        if payload.damage_type not in ALLOWED_DAMAGE_TYPES:
+            raise BusinessRuleError(f"Invalid damage type: {payload.damage_type}.")
+
+        cleaned_notes = (payload.damage_notes or "").strip()
+        damage_notes = cleaned_notes[:MAX_DAMAGE_NOTES_LEN] if cleaned_notes else None
+        markers_list = payload.damage_markers or []
+        markers_json = (
+            json.dumps([m.model_dump() for m in markers_list[:MAX_DAMAGE_MARKERS_PER_ASSET]])
+            if markers_list
+            else None
+        )
+        now = _utc_now()
+
+        def _commit_damage() -> None:
+            self.conn.execute(
+                """
+                UPDATE media_assets
+                SET damage_type = ?, damage_notes = ?, damage_markers_json = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (payload.damage_type, damage_notes, markers_json, now, asset_id),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_commit_damage)
+        return self._load_media_asset(asset_id)
+
     def _load_media_asset(self, asset_id: str) -> MediaAssetRead:
         row = self.conn.execute(
             """
@@ -1638,7 +1766,7 @@ class AutoStudioRepository:
                    storage_backend, original_filename, mime_type, byte_size,
                    width_px, height_px, exif_stripped, upload_status, moderation_status,
                    detected_vehicle_count, plate_detected, plate_bbox_json, created_at,
-                   damage_type, damage_notes
+                   damage_type, damage_notes, damage_markers_json
             FROM media_assets
             WHERE id = ?
             """,
@@ -1686,6 +1814,16 @@ class AutoStudioRepository:
                     parsed_bbox = [float(v) for v in raw_bbox]
             except (ValueError, TypeError):
                 parsed_bbox = None
+        parsed_markers: list[DamageMarkerPoint] = []
+        if len(row) > 20 and row[20]:
+            try:
+                raw_markers = json.loads(str(row[20]))
+                if isinstance(raw_markers, list):
+                    for item in raw_markers[:MAX_DAMAGE_MARKERS_PER_ASSET]:
+                        if isinstance(item, dict):
+                            parsed_markers.append(DamageMarkerPoint.model_validate(item))
+            except (ValueError, TypeError):
+                parsed_markers = []
         return MediaAssetRead(
             id=str(row[0]),
             draftId=str(row[1]),
@@ -1706,6 +1844,7 @@ class AutoStudioRepository:
             plateBbox=parsed_bbox,
             damageType=str(row[18]) if len(row) > 18 and row[18] is not None else None,
             damageNotes=str(row[19]) if len(row) > 19 and row[19] is not None else None,
+            damageMarkers=parsed_markers,
             versions=versions,
             createdAt=str(row[17]),
         )
