@@ -262,6 +262,9 @@ def test_marketplace_controlled_publish_intent_search_compare_and_favorites(mkt_
         "city": "São Paulo",
         "description": "Corolla híbrido flex completo com placa ocultada no AutoStudio.",
         "acceptsExchange": True,
+        "noDamagesDeclared": True,
+        "frontTiresCondition": "50_pct",
+        "rearTiresCondition": "75_pct",
     }
     assert (
         client.post("/api/v1/listings/publish", headers=headers_buyer, json=pub_payload).status_code
@@ -289,6 +292,9 @@ def test_marketplace_controlled_publish_intent_search_compare_and_favorites(mkt_
     assert detail_json["sellerLogoUrl"] is None
     assert detail_json["physicalStoreVerified"] is False
     assert detail_json["identityVerified"] is False
+    assert detail_json["noDamagesDeclared"] is True
+    assert detail_json["frontTiresCondition"] == "50_pct"
+    assert detail_json["rearTiresCondition"] == "75_pct"
 
     # 4. Busca natural & voz (AI Gateway sandbox com paidCallBlocked=True)
     intent_res = client.post(

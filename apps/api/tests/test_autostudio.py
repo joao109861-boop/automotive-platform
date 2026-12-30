@@ -979,3 +979,122 @@ def test_auto_approve_on_upload_and_plate_mask_update(studio_harness) -> None:
     assert cnt >= 2
 
 
+def test_damage_markers_notes_no_damages_and_tire_conditions(studio_harness) -> None:
+    """Cobre repaired_touchup, nota até 300 chars, marcadores, noDamages e pneus."""
+    client, db_path, make_jwt = studio_harness
+    veh_id = _seed_user_and_vehicle(db_path, "dmg-user", "dmguser@example.com")
+    headers = {"Authorization": f"Bearer {make_jwt('dmg-user')}"}
+
+    draft_id = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers,
+        json={"vehicleId": veh_id, "title": "Teste Avarias e Pneus"},
+    ).json()["id"]
+
+    # Salvar estado dos pneus e declaração de ausência de defeitos
+    draft_upd = client.patch(
+        f"/api/v1/autostudio/drafts/{draft_id}",
+        headers=headers,
+        json={
+            "noDamagesDeclared": True,
+            "frontTiresCondition": "75_pct",
+            "rearTiresCondition": "newly_replaced",
+        },
+    )
+    assert draft_upd.status_code == 200
+    assert draft_upd.json()["noDamagesDeclared"] is True
+    assert draft_upd.json()["frontTiresCondition"] == "75_pct"
+    assert draft_upd.json()["rearTiresCondition"] == "newly_replaced"
+
+    # Subir foto de avaria com repaired_touchup e nota > 120 chars (até 300)
+    long_note = (
+        "Para-choque traseiro com pintura feita recentemente, não houve colisão nem troca de peça; "
+        "foi apenas um ralado superficial de estacionamento retocado em oficina especializada."
+    )
+    assert len(long_note) > 120 and len(long_note) <= 300
+
+    img = Image.new("RGB", (240, 160), color=(220, 224, 230))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    raw_png = buf.getvalue()
+
+    sess = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers,
+        json={
+            "draftId": draft_id,
+            "captureStepCode": "damages",
+            "originalFilename": "bumper.png",
+            "mimeType": "image/png",
+            "expectedByteSize": len(raw_png),
+            "damageType": "repaired_touchup",
+            "damageNotes": long_note,
+        },
+    )
+    assert sess.status_code == 201
+    sess_json = sess.json()
+
+    up = client.post(
+        sess_json["uploadUrl"],
+        headers=headers,
+        data={
+            "uploadToken": sess_json["uploadToken"],
+            "plateDetected": "false",
+            "vehiclesOfferedForSale": "1",
+            "autoApprove": "true",
+        },
+        files={"file": ("bumper.png", raw_png, "image/png")},
+    )
+    assert up.status_code == 200
+    asset = up.json()
+    asset_id = asset["id"]
+    assert asset["damageType"] == "repaired_touchup"
+    assert asset["damageNotes"] == long_note
+
+    # Subir foto de avaria deve desmarcar noDamagesDeclared automaticamente
+    detail_after_upload = client.get(
+        f"/api/v1/autostudio/drafts/{draft_id}", headers=headers
+    ).json()
+    assert detail_after_upload["draft"]["noDamagesDeclared"] is False
+
+    # Tentar marcar noDamagesDeclared=true com foto de avaria deve falhar (422)
+    blocked = client.patch(
+        f"/api/v1/autostudio/drafts/{draft_id}",
+        headers=headers,
+        json={"noDamagesDeclared": True},
+    )
+    assert blocked.status_code == 422
+
+    # Editar tipo, nota e adicionar 2 marcadores circulares
+    edit_res = client.patch(
+        f"/api/v1/autostudio/media/assets/{asset_id}/damage",
+        headers=headers,
+        json={
+            "damageType": "paint",
+            "damageNotes": "Dois pontos de retoque no para-choque.",
+            "damageMarkers": [
+                {"x": 0.3, "y": 0.4, "r": 0.08},
+                {"x": 0.72, "y": 0.55, "r": 0.1},
+            ],
+        },
+    )
+    assert edit_res.status_code == 200
+    edited = edit_res.json()
+    assert edited["damageType"] == "paint"
+    assert edited["damageNotes"] == "Dois pontos de retoque no para-choque."
+    assert len(edited["damageMarkers"]) == 2
+    assert edited["damageMarkers"][0]["x"] == 0.3
+
+    # Excluir foto permite marcar noDamagesDeclared=true novamente
+    del_res = client.delete(f"/api/v1/autostudio/media/assets/{asset_id}", headers=headers)
+    assert del_res.status_code == 200
+    ok_again = client.patch(
+        f"/api/v1/autostudio/drafts/{draft_id}",
+        headers=headers,
+        json={"noDamagesDeclared": True},
+    )
+    assert ok_again.status_code == 200
+    assert ok_again.json()["noDamagesDeclared"] is True
+
+
+
