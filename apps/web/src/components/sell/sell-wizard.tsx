@@ -13,11 +13,13 @@ import {
   Clock,
   Coins,
   CreditCard,
+  Disc,
   Eye,
   FileCheck2,
   Handshake,
   Image as ImageIcon,
   Maximize2,
+  Pencil,
   Plus,
   ShieldCheck,
   SlidersHorizontal,
@@ -29,7 +31,16 @@ import {
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ProfileType, SupportedLocale } from "@automotive-platform/types";
 import { DEFAULT_MANUAL_PLATE_BBOX } from "@automotive-platform/validation";
-import { DAMAGE_TYPE_OPTIONS, getDamageTypeLabel, type DamageTypeCode } from "@/lib/damage-types";
+import {
+  DAMAGE_TYPE_OPTIONS,
+  MAX_DAMAGE_NOTES_LEN,
+  MAX_DAMAGE_PHOTOS_PER_DRAFT,
+  TIRE_CONDITION_OPTIONS,
+  getDamageTypeLabel,
+  type DamageMarkerPoint,
+  type DamageTypeCode,
+  type TireConditionCode
+} from "@/lib/damage-types";
 import type {
   AutoStudioCaptureStep,
   AutoStudioCreditAccount,
@@ -39,7 +50,10 @@ import type {
   AutoStudioMediaAsset,
   AutoStudioTemplate
 } from "@/components/autostudio/autostudio-workspace";
+import { DamageMarkerEditor } from "@/components/autostudio/damage-marker-editor";
 import { PlateMaskEditor } from "@/components/autostudio/plate-mask-editor";
+import { DamagePhotoOverlay } from "@/components/marketplace/damage-photo-overlay";
+import { TireConditionDisplay } from "@/components/marketplace/tire-condition-display";
 import {
   detectLicensePlateInBrowser,
   type NormalizedBBox
@@ -297,13 +311,22 @@ export function SellWizard({
   );
 
   // Passo 2 — Fotos & AutoStudio
+  const vehicleCaptureSteps = useMemo(
+    () => captureSteps.filter((s) => s.code !== "damages"),
+    [captureSteps]
+  );
   const [captureStepCode, setCaptureStepCode] = useState<string>(
-    captureSteps[0]?.code ?? "front_left_34"
+    captureSteps.find((s) => s.code !== "damages")?.code ?? "front_left_34"
   );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const damageFileInputRef = useRef<HTMLInputElement | null>(null);
   const adjustDetectSeqRef = useRef<number>(0);
   const [damageType, setDamageType] = useState<DamageTypeCode>("scratch");
   const [damageNotes, setDamageNotes] = useState<string>("");
+  const [editingDamageAsset, setEditingDamageAsset] = useState<AutoStudioMediaAsset | null>(null);
+  const [editDamageType, setEditDamageType] = useState<DamageTypeCode>("scratch");
+  const [editDamageNotes, setEditDamageNotes] = useState<string>("");
+  const [editDamageMarkers, setEditDamageMarkers] = useState<DamageMarkerPoint[]>([]);
   const [confirmReplaceOpen, setConfirmReplaceOpen] = useState<boolean>(false);
   const [pendingReplaceFile, setPendingReplaceFile] = useState<File | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -467,9 +490,29 @@ export function SellWizard({
       ),
     [activeDetail]
   );
+  const regularPublicVersions = useMemo(
+    () =>
+      publicVersions.filter((ver) => {
+        const parent = activeDetail?.assets.find((a) => a.id === ver.mediaAssetId);
+        return parent?.captureStepCode !== "damages";
+      }),
+    [publicVersions, activeDetail]
+  );
+  const damagePublicVersions = useMemo(
+    () =>
+      publicVersions.filter((ver) => {
+        const parent = activeDetail?.assets.find((a) => a.id === ver.mediaAssetId);
+        return parent?.captureStepCode === "damages";
+      }),
+    [publicVersions, activeDetail]
+  );
+  const orderedLightboxVersions = useMemo(
+    () => [...regularPublicVersions, ...damagePublicVersions],
+    [regularPublicVersions, damagePublicVersions]
+  );
   const reviewLightboxItems = useMemo<LightboxPhotoItem[]>(
     () =>
-      publicVersions.map((ver) => {
+      orderedLightboxVersions.map((ver) => {
         const parentAsset = activeDetail?.assets.find((a) => a.id === ver.mediaAssetId);
         const stepMeta = captureSteps.find((s) => s.code === parentAsset?.captureStepCode);
         const isDamage = parentAsset?.captureStepCode === "damages";
@@ -488,10 +531,11 @@ export function SellWizard({
               ? "Ambiente virtual"
               : "Original anonimizada",
           badgeVariant: isDamage ? "warning" : ver.isVirtualEnvironment ? "accent" : "default",
-          subtitle: isDamage ? parentAsset?.damageNotes ?? null : null
+          subtitle: isDamage ? parentAsset?.damageNotes ?? null : null,
+          damageMarkers: isDamage ? parentAsset?.damageMarkers ?? [] : undefined
         };
       }),
-    [publicVersions, activeDetail, captureSteps, isEs, mediaBust]
+    [orderedLightboxVersions, activeDetail, captureSteps, isEs, mediaBust]
   );
   const pendingApprovalIds = useMemo(
     () =>
@@ -1457,6 +1501,140 @@ export function SellWizard({
     setPreviewOpen(true);
   }
 
+  async function handleToggleNoDamages(checked: boolean) {
+    if (!activeDetail) return;
+    setBusyAction("no-damages");
+    setErrorMessage(null);
+    try {
+      const res = await fetch(
+        `/api/autostudio/drafts/${encodeURIComponent(activeDetail.draft.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ noDamagesDeclared: checked })
+        }
+      );
+      const body = (await res.json().catch(() => null)) as {
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(body?.detail?.message ?? "Falha ao atualizar declaração de avarias.");
+        return;
+      }
+      await refreshDraftState(activeDetail.draft.id);
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleUpdateTireCondition(
+    position: "front" | "rear",
+    value: TireConditionCode | ""
+  ) {
+    if (!activeDetail) return;
+    setBusyAction(`tires-${position}`);
+    setErrorMessage(null);
+    try {
+      const payload =
+        position === "front"
+          ? { frontTiresCondition: value || null }
+          : { rearTiresCondition: value || null };
+      const res = await fetch(
+        `/api/autostudio/drafts/${encodeURIComponent(activeDetail.draft.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }
+      );
+      if (!res.ok) {
+        setErrorMessage("Falha ao salvar estado dos pneus.");
+        return;
+      }
+      await refreshDraftState(activeDetail.draft.id);
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleUploadDamagePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file || !activeDetail) return;
+    setBusyAction("upload-damage");
+    setErrorMessage(null);
+    setStatusMessage("Enviando foto de avaria...");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("draftId", activeDetail.draft.id);
+      form.append("captureStepCode", "damages");
+      // Sem detecção automática de placa em avarias (upload instantâneo)
+      form.append("plateDetected", "false");
+      form.append("vehiclesOfferedForSale", "1");
+      form.append("autoApprove", "true");
+      form.append("damageType", damageType);
+      if (damageNotes.trim()) {
+        form.append("damageNotes", damageNotes.trim().slice(0, MAX_DAMAGE_NOTES_LEN));
+      }
+      const res = await fetch("/api/autostudio/upload", {
+        method: "POST",
+        body: form
+      });
+      const body = (await res.json().catch(() => null)) as {
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(body?.detail?.message ?? "Falha ao enviar foto de avaria.");
+        return;
+      }
+      setDamageNotes("");
+      await refreshDraftState(activeDetail.draft.id);
+      setStatusMessage("Foto de avaria enviada na área de transparência.");
+    } finally {
+      if (damageFileInputRef.current) damageFileInputRef.current.value = "";
+      setBusyAction(null);
+    }
+  }
+
+  function handleOpenEditDamage(asset: AutoStudioMediaAsset) {
+    setEditingDamageAsset(asset);
+    setEditDamageType((asset.damageType as DamageTypeCode) || "scratch");
+    setEditDamageNotes(asset.damageNotes ?? "");
+    setEditDamageMarkers(asset.damageMarkers ? [...asset.damageMarkers] : []);
+  }
+
+  async function handleSaveEditedDamage() {
+    if (!activeDetail || !editingDamageAsset) return;
+    setBusyAction("save-damage");
+    setErrorMessage(null);
+    try {
+      const res = await fetch(
+        `/api/autostudio/assets/${encodeURIComponent(editingDamageAsset.id)}/damage`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            damageType: editDamageType,
+            damageNotes: editDamageNotes.trim() || null,
+            damageMarkers: editDamageMarkers
+          })
+        }
+      );
+      const body = (await res.json().catch(() => null)) as {
+        detail?: { message?: string };
+      } | null;
+      if (!res.ok) {
+        setErrorMessage(body?.detail?.message ?? "Falha ao salvar nota e marcações da avaria.");
+        return;
+      }
+      setEditingDamageAsset(null);
+      await refreshDraftState(activeDetail.draft.id);
+      setStatusMessage("Nota e marcações da avaria salvas.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handleConfirmPublishFromPreview() {
     if (!activeDetail) return;
     if (isActiveVehicleMissingIdentifier) {
@@ -1495,7 +1673,10 @@ export function SellWizard({
           branchId: publishBranchId || null,
           responsibleSellerId: publishSellerId || null,
           backupSellerId: publishBackupSellerId || null,
-          stockCode: publishStockCode.trim() || null
+          stockCode: publishStockCode.trim() || null,
+          noDamagesDeclared: Boolean(activeDetail.draft.noDamagesDeclared),
+          frontTiresCondition: activeDetail.draft.frontTiresCondition ?? null,
+          rearTiresCondition: activeDetail.draft.rearTiresCondition ?? null
         })
       });
       const body = (await res.json().catch(() => null)) as {
@@ -2106,8 +2287,8 @@ export function SellWizard({
                     {tStudio("captureTitle")}
                   </CardTitle>
                   <CardDescription>
-                    {uploadedStepCodes.size} / {captureSteps.length} ângulos registrados ·
-                    carroceria 100% preservada
+                    {vehicleCaptureSteps.filter((s) => uploadedStepCodes.has(s.code)).length} /{" "}
+                    {vehicleCaptureSteps.length} ângulos registrados · carroceria 100% preservada
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -2117,17 +2298,10 @@ export function SellWizard({
                       value={captureStepCode}
                       onChange={(e) => setCaptureStepCode(e.target.value)}
                       data-testid="sell-capture-step-select"
-                      options={captureSteps.map((step) => {
+                      options={vehicleCaptureSteps.map((step) => {
                         const count = stepCounts.get(step.code) ?? 0;
                         const prefix = count > 0 ? "✓ " : "";
-                        const suffix =
-                          step.code === "damages"
-                            ? count > 0
-                              ? `(${count})`
-                              : "(opc.)"
-                            : step.isRequired
-                              ? "*"
-                              : "(opc.)";
+                        const suffix = step.isRequired ? "*" : "(opc.)";
                         return {
                           value: step.code,
                           label: `${prefix}${step.sortOrder}. ${isEs ? step.titleEs : step.titlePt} ${suffix}`
@@ -2147,34 +2321,6 @@ export function SellWizard({
                           confirmação para substituir a anterior.
                         </span>
                       </p>
-                    ) : null}
-                    {captureStepCode === "damages" ? (
-                      <div className="space-y-3 rounded-lg border border-amber-500/40 bg-[#1C1F23] p-3">
-                        <p className="text-[11px] text-amber-200">
-                          Preencha o tipo e a descrição opcional <strong>antes</strong> de escolher
-                          o arquivo. Fotos de avarias aparecem em{" "}
-                          <strong>Transparência: Avarias e Detalhes Reais</strong> e nunca viram
-                          foto de capa.
-                        </p>
-                        <Select
-                          label="Tipo de avaria"
-                          value={damageType}
-                          onChange={(e) => setDamageType(e.target.value as DamageTypeCode)}
-                          data-testid="sell-damage-type-select"
-                          options={DAMAGE_TYPE_OPTIONS.map((opt) => ({
-                            value: opt.value,
-                            label: isEs ? opt.labelEs : opt.labelPt
-                          }))}
-                        />
-                        <Input
-                          label="Local / breve descrição da avaria (opcional)"
-                          value={damageNotes}
-                          onChange={(e) => setDamageNotes(e.target.value)}
-                          maxLength={120}
-                          placeholder="Ex.: Para-choque traseiro direito"
-                          data-testid="sell-damage-notes-input"
-                        />
-                      </div>
                     ) : null}
                     <div className="space-y-1.5">
                       <label
@@ -2299,13 +2445,13 @@ export function SellWizard({
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {publicVersions.length === 0 ? (
+                    {regularPublicVersions.length === 0 ? (
                       <p className="text-xs text-[#969DA6]">
                         Envie uma foto ao lado para visualizar a versão pública anonimizada.
                       </p>
                     ) : (
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {publicVersions.map((ver, idx) => {
+                        {regularPublicVersions.map((ver, idx) => {
                           const parentAsset = activeDetail?.assets.find(
                             (a) => a.id === ver.mediaAssetId
                           );
@@ -2515,6 +2661,249 @@ export function SellWizard({
                         Avançar para Pacote / Assinatura →
                       </Button>
                     </div>
+                  </CardContent>
+                </Card>
+
+                {/* Seção dedicada de Avarias, Retoques & Transparência */}
+                <Card className="border-amber-500/30" data-testid="sell-damages-card">
+                  <CardHeader>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <CardTitle className="flex items-center gap-2 text-amber-300">
+                          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          Avarias, Retoques &amp; Transparência
+                        </CardTitle>
+                        <CardDescription>
+                          Envie fotos de riscos, amassados ou retoques realizados (até{" "}
+                          {MAX_DAMAGE_PHOTOS_PER_DRAFT} fotos) ou declare ausência de defeitos.
+                        </CardDescription>
+                      </div>
+                      <Badge variant="default">
+                        {damagePublicVersions.length}/{MAX_DAMAGE_PHOTOS_PER_DRAFT}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4 text-xs">
+                    <div className="space-y-2 rounded-lg border border-[#363B42] bg-[#1C1F23] p-3">
+                      <Checkbox
+                        id="sell-no-damages-check"
+                        label="Declarar: Sem defeitos a serem expostos"
+                        disabled={
+                          damagePublicVersions.length > 0 || busyAction === "no-damages"
+                        }
+                        checked={Boolean(activeDetail.draft.noDamagesDeclared)}
+                        onChange={(e) => void handleToggleNoDamages(e.target.checked)}
+                        data-testid="sell-no-damages-checkbox"
+                      />
+                      {damagePublicVersions.length > 0 ? (
+                        <p className="text-[11px] text-[#969DA6]">
+                          Existem fotos de avarias enviadas — a declaração é desmarcada
+                          automaticamente.
+                        </p>
+                      ) : activeDetail.draft.noDamagesDeclared ? (
+                        <p className="text-[11px] text-emerald-300">
+                          Será exibido no anúncio: <strong>Vendedor informa ausência de problemas a serem mostrados</strong>.
+                        </p>
+                      ) : null}
+                    </div>
+
+                    {damagePublicVersions.length < MAX_DAMAGE_PHOTOS_PER_DRAFT ? (
+                      <div className="grid grid-cols-1 gap-3 rounded-lg border border-amber-500/30 bg-[#1C1F23] p-3 sm:grid-cols-2">
+                        <Select
+                          label="Tipo de avaria / detalhe"
+                          value={damageType}
+                          onChange={(e) => setDamageType(e.target.value as DamageTypeCode)}
+                          data-testid="sell-damage-type-select"
+                          options={DAMAGE_TYPE_OPTIONS.map((opt) => ({
+                            value: opt.value,
+                            label: isEs ? opt.labelEs : opt.labelPt
+                          }))}
+                        />
+                        <div className="space-y-1">
+                          <label
+                            htmlFor="sell-damage-file-input"
+                            className="block text-xs font-medium text-[#F4F5F7]"
+                          >
+                            Adicionar foto (envio imediato)
+                          </label>
+                          <input
+                            ref={damageFileInputRef}
+                            id="sell-damage-file-input"
+                            data-testid="sell-damage-file-input"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={busyAction === "upload-damage"}
+                            onChange={(e) => void handleUploadDamagePhoto(e)}
+                            className="block w-full rounded-lg border border-[#363B42] bg-[#121416] px-3 py-1.5 text-xs text-[#F4F5F7] file:mr-2 file:rounded file:border-0 file:bg-[#FF6B00] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[#121416] disabled:opacity-50"
+                          />
+                        </div>
+                        <div className="space-y-1 sm:col-span-2">
+                          <div className="flex items-center justify-between">
+                            <label
+                              htmlFor="sell-damage-notes"
+                              className="font-medium text-[#F4F5F7]"
+                            >
+                              Nota explicativa (opcional — também editável depois no card)
+                            </label>
+                            <span className="text-[11px] text-[#969DA6] tabular-nums">
+                              {damageNotes.length}/{MAX_DAMAGE_NOTES_LEN}
+                            </span>
+                          </div>
+                          <textarea
+                            id="sell-damage-notes"
+                            rows={2}
+                            maxLength={MAX_DAMAGE_NOTES_LEN}
+                            value={damageNotes}
+                            onChange={(e) =>
+                              setDamageNotes(e.target.value.slice(0, MAX_DAMAGE_NOTES_LEN))
+                            }
+                            placeholder="Ex.: Para-choque com pintura feita, não houve choque e somente ralado."
+                            data-testid="sell-damage-notes-input"
+                            className="w-full rounded-lg border border-[#363B42] bg-[#121416] px-3 py-2 text-xs text-[#F4F5F7]"
+                          />
+                        </div>
+                        <p className="text-[11px] text-[#969DA6] sm:col-span-2">
+                          Sem detecção automática de placa em avarias (envio instantâneo). Se a
+                          foto mostrar a placa, use &ldquo;Ajustar tarja&rdquo; no card abaixo.
+                        </p>
+                      </div>
+                    ) : null}
+
+                    {damagePublicVersions.length > 0 ? (
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        {damagePublicVersions.map((ver, dmgIdx) => {
+                          const parentAsset = activeDetail?.assets.find(
+                            (a) => a.id === ver.mediaAssetId
+                          );
+                          const lbIdx = regularPublicVersions.length + dmgIdx;
+                          return (
+                            <div
+                              key={ver.id}
+                              className="space-y-2 rounded-lg border border-amber-500/40 bg-[#1C1F23] p-3"
+                            >
+                              <Badge variant="warning">
+                                {getDamageTypeLabel(parentAsset?.damageType, isEs)}
+                              </Badge>
+                              <DamagePhotoOverlay
+                                src={`/api/autostudio/media/${encodeURIComponent(ver.id)}${mediaBust ? `?t=${mediaBust}` : ""}`}
+                                alt={`Avaria: ${getDamageTypeLabel(parentAsset?.damageType, isEs)}`}
+                                markers={parentAsset?.damageMarkers ?? []}
+                                onExpand={() => setLightboxIndex(lbIdx)}
+                                expandTestId={`sell-expand-photo-${ver.id}`}
+                              />
+                              {parentAsset?.damageNotes ? (
+                                <p className="rounded bg-[#282C31] px-2.5 py-1.5 text-[11px] text-amber-200">
+                                  {parentAsset.damageNotes}
+                                </p>
+                              ) : (
+                                <p className="text-[11px] italic text-[#969DA6]">
+                                  Sem nota — clique em &ldquo;Editar nota e marcação&rdquo; para
+                                  descrever.
+                                </p>
+                              )}
+                              <div className="flex flex-wrap items-center gap-2">
+                                {parentAsset ? (
+                                  <>
+                                    <Button
+                                      type="button"
+                                      variant="secondary"
+                                      size="sm"
+                                      onClick={() => handleOpenEditDamage(parentAsset)}
+                                      data-testid={`sell-edit-damage-${ver.mediaAssetId}`}
+                                    >
+                                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                      Editar nota e marcação
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleOpenAdjustPlate(parentAsset)}
+                                      data-testid={`sell-adjust-plate-${ver.mediaAssetId}`}
+                                    >
+                                      <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                                      Ajustar tarja
+                                    </Button>
+                                  </>
+                                ) : null}
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  loading={busyAction === `delete-asset-${ver.mediaAssetId}`}
+                                  onClick={() => void handleDeleteAsset(ver.mediaAssetId)}
+                                  data-testid={`sell-delete-asset-${ver.mediaAssetId}`}
+                                  className="text-red-400 hover:text-red-300"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Excluir foto
+                                </Button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
+
+                {/* Estado dos Pneus (Dianteiros / Traseiros) */}
+                <Card data-testid="sell-tires-card">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Disc className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                      Estado dos Pneus (Opcional)
+                    </CardTitle>
+                    <CardDescription>
+                      Indique a vida útil estimada dos pneus dianteiros e traseiros em %.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Select
+                        label="Pneus dianteiros"
+                        value={activeDetail.draft.frontTiresCondition ?? ""}
+                        disabled={busyAction === "tires-front"}
+                        data-testid="sell-front-tires-select"
+                        onChange={(e) =>
+                          void handleUpdateTireCondition(
+                            "front",
+                            e.target.value as TireConditionCode | ""
+                          )
+                        }
+                        options={[
+                          { value: "", label: "Não informado" },
+                          ...TIRE_CONDITION_OPTIONS.map((opt) => ({
+                            value: opt.value,
+                            label: isEs ? opt.labelEs : opt.labelPt
+                          }))
+                        ]}
+                      />
+                      <Select
+                        label="Pneus traseiros"
+                        value={activeDetail.draft.rearTiresCondition ?? ""}
+                        disabled={busyAction === "tires-rear"}
+                        data-testid="sell-rear-tires-select"
+                        onChange={(e) =>
+                          void handleUpdateTireCondition(
+                            "rear",
+                            e.target.value as TireConditionCode | ""
+                          )
+                        }
+                        options={[
+                          { value: "", label: "Não informado" },
+                          ...TIRE_CONDITION_OPTIONS.map((opt) => ({
+                            value: opt.value,
+                            label: isEs ? opt.labelEs : opt.labelPt
+                          }))
+                        ]}
+                      />
+                    </div>
+                    <TireConditionDisplay
+                      frontTiresCondition={activeDetail.draft.frontTiresCondition}
+                      rearTiresCondition={activeDetail.draft.rearTiresCondition}
+                      isEs={isEs}
+                    />
                   </CardContent>
                 </Card>
               </div>
@@ -3204,6 +3593,9 @@ export function SellWizard({
                     responsibleSeller={previewSellerMeta.responsibleSeller}
                     vehicle={activeDraftVehicle}
                     configurationId={activeDraftVehicle?.configurationId ?? null}
+                    noDamagesDeclared={Boolean(activeDetail.draft.noDamagesDeclared)}
+                    frontTiresCondition={activeDetail.draft.frontTiresCondition ?? null}
+                    rearTiresCondition={activeDetail.draft.rearTiresCondition ?? null}
                     approvedMediaVersions={publicVersions.map((v) => {
                       const parent = activeDetail?.assets.find((a) => a.id === v.mediaAssetId);
                       return {
@@ -3213,7 +3605,8 @@ export function SellWizard({
                         plateAnonymized: v.plateAnonymized,
                         captureStepCode: parent?.captureStepCode ?? null,
                         damageType: parent?.damageType ?? null,
-                        damageNotes: parent?.damageNotes ?? null
+                        damageNotes: parent?.damageNotes ?? null,
+                        damageMarkers: parent?.damageMarkers ?? []
                       };
                     })}
                     expiresAt={activeDetail.draft.expiresAt}
@@ -3365,6 +3758,60 @@ export function SellWizard({
                   data-testid="sell-save-adjusted-plate-btn"
                 >
                   Salvar e re-gerar foto
+                </Button>
+              </div>
+            </div>
+          );
+        })() : null}
+      </Dialog>
+      <Dialog
+        open={Boolean(editingDamageAsset)}
+        onClose={() => {
+          if (busyAction !== "save-damage") setEditingDamageAsset(null);
+        }}
+        title="Editar nota e marcação da avaria"
+        description="Adicione um ou mais círculos indicando o local do detalhe e descreva em uma única nota explicativa."
+        maxWidthClass="max-w-3xl max-h-[90vh] overflow-y-auto"
+        closeLabel="Fechar"
+      >
+        {editingDamageAsset ? (() => {
+          const pubVer = editingDamageAsset.versions.find(
+            (v) => v.versionKind === "public_original_anonymized"
+          );
+          if (!pubVer) return null;
+          return (
+            <div className="space-y-4">
+              <DamageMarkerEditor
+                imageUrl={`/api/autostudio/media/${encodeURIComponent(pubVer.id)}${mediaBust ? `?t=${mediaBust}` : ""}`}
+                damageType={editDamageType}
+                damageNotes={editDamageNotes}
+                markers={editDamageMarkers}
+                isEs={isEs}
+                onChange={(next) => {
+                  setEditDamageType(next.damageType);
+                  setEditDamageNotes(next.damageNotes);
+                  setEditDamageMarkers(next.markers);
+                }}
+              />
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busyAction === "save-damage"}
+                  onClick={() => setEditingDamageAsset(null)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  loading={busyAction === "save-damage"}
+                  onClick={() => void handleSaveEditedDamage()}
+                  data-testid="sell-save-damage-details-btn"
+                >
+                  Salvar alterações
                 </Button>
               </div>
             </div>

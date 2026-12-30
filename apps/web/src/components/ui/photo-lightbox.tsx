@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, EyeOff, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
+import type { DamageMarkerPoint } from "@/lib/damage-types";
 import { Badge } from "@/components/ui/badge";
 
 export interface LightboxPhotoItem {
@@ -13,6 +14,7 @@ export interface LightboxPhotoItem {
   badgeLabel?: string;
   badgeVariant?: "default" | "accent" | "ok" | "warning";
   subtitle?: string | null;
+  damageMarkers?: readonly DamageMarkerPoint[];
 }
 
 export interface PhotoLightboxProps {
@@ -30,6 +32,7 @@ export function PhotoLightbox({
 }: PhotoLightboxProps) {
   const [internalIndex, setInternalIndex] = useState<number>(activeIndex ?? 0);
   const [zoomed, setZoomed] = useState<boolean>(false);
+  const [showMarkers, setShowMarkers] = useState<boolean>(true);
   const touchStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const lastTapRef = useRef<{ x: number; y: number; t: number } | null>(null);
 
@@ -51,6 +54,7 @@ export function PhotoLightbox({
 
   useEffect(() => {
     setZoomed(false);
+    setShowMarkers(true);
   }, [currentIndex]);
 
   function goToIndex(next: number) {
@@ -183,6 +187,27 @@ export function PhotoLightbox({
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {currentItem.damageMarkers && currentItem.damageMarkers.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setShowMarkers((prev) => !prev)}
+              aria-label={showMarkers ? "Ocultar destaque" : "Mostrar destaque"}
+              data-testid="lightbox-markers-toggle"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#1C1F23] px-3 text-xs font-semibold text-[#F4F5F7] transition hover:border-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
+            >
+              {showMarkers ? (
+                <>
+                  <EyeOff className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                  <span className="hidden sm:inline">Ocultar destaque</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="h-4 w-4 text-[#FF9140]" aria-hidden="true" />
+                  <span className="hidden sm:inline">Mostrar destaque</span>
+                </>
+              )}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setZoomed((prev) => !prev)}
@@ -234,25 +259,81 @@ export function PhotoLightbox({
               }
             }}
           >
+            <div className="relative inline-block leading-none">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={currentItem.url}
+                alt={currentItem.alt}
+                onDoubleClick={() => setZoomed(false)}
+                onClick={() => setZoomed(false)}
+                className="max-h-none max-w-none min-w-[125%] cursor-zoom-out select-none rounded sm:min-w-0"
+                draggable={false}
+              />
+              {showMarkers && currentItem.damageMarkers && currentItem.damageMarkers.length > 0 ? (
+                <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                  {currentItem.damageMarkers.map((pt, idx) => {
+                    const sizePct = Math.max(4, Math.min(70, pt.r * 200));
+                    return (
+                      <div
+                        key={idx}
+                        style={{
+                          left: `${pt.x * 100}%`,
+                          top: `${pt.y * 100}%`,
+                          width: `${sizePct}%`,
+                          aspectRatio: "1 / 1",
+                          transform: "translate(-50%, -50%)"
+                        }}
+                        className="absolute flex items-start justify-end rounded-full border-2 border-[#FF6B00] bg-[#FF6B00]/15 shadow-[0_0_0_1px_rgba(18,20,22,0.85)]"
+                      >
+                        {currentItem.damageMarkers!.length > 1 ? (
+                          <span className="-mr-2 -mt-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#FF6B00] text-[10px] font-bold text-[#121416] shadow">
+                            {idx + 1}
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <div className="relative inline-block leading-none">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={currentItem.url}
               alt={currentItem.alt}
-              onDoubleClick={() => setZoomed(false)}
-              onClick={() => setZoomed(false)}
-              className="max-h-none max-w-none min-w-[125%] cursor-zoom-out select-none rounded sm:min-w-0"
+              onDoubleClick={() => setZoomed(true)}
+              className="max-h-[80vh] max-w-[94vw] cursor-zoom-in select-none rounded object-contain shadow-2xl"
               draggable={false}
             />
+            {showMarkers && currentItem.damageMarkers && currentItem.damageMarkers.length > 0 ? (
+              <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                {currentItem.damageMarkers.map((pt, idx) => {
+                  const sizePct = Math.max(4, Math.min(70, pt.r * 200));
+                  return (
+                    <div
+                      key={idx}
+                      style={{
+                        left: `${pt.x * 100}%`,
+                        top: `${pt.y * 100}%`,
+                        width: `${sizePct}%`,
+                        aspectRatio: "1 / 1",
+                        transform: "translate(-50%, -50%)"
+                      }}
+                      className="absolute flex items-start justify-end rounded-full border-2 border-[#FF6B00] bg-[#FF6B00]/15 shadow-[0_0_0_1px_rgba(18,20,22,0.85)]"
+                    >
+                      {currentItem.damageMarkers!.length > 1 ? (
+                        <span className="-mr-2 -mt-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#FF6B00] text-[10px] font-bold text-[#121416] shadow">
+                          {idx + 1}
+                        </span>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
-        ) : (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={currentItem.url}
-            alt={currentItem.alt}
-            onDoubleClick={() => setZoomed(true)}
-            className="max-h-[80vh] max-w-[94vw] cursor-zoom-in select-none rounded object-contain shadow-2xl"
-            draggable={false}
-          />
         )}
 
         {items.length > 1 ? (

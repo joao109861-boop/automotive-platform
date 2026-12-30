@@ -20,9 +20,11 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { CurrencyCode, SupportedLocale } from "@automotive-platform/types";
-import { getDamageTypeLabel } from "@/lib/damage-types";
+import { getDamageTypeLabel, type DamageMarkerPoint } from "@/lib/damage-types";
 import { useCompare } from "@/components/compare-context";
 import { useFavorites } from "@/components/favorites-context";
+import { DamagePhotoOverlay } from "@/components/marketplace/damage-photo-overlay";
+import { TireConditionDisplay } from "@/components/marketplace/tire-condition-display";
 import {
   WhatsAppContactButton,
   WhatsAppIcon
@@ -63,6 +65,9 @@ export interface MarketplaceListingDetailPayload {
   conditionSummary: string;
   hasServiceRecords: boolean;
   declaredAnnualInsuranceMinor: number | null;
+  noDamagesDeclared?: boolean;
+  frontTiresCondition?: string | null;
+  rearTiresCondition?: string | null;
   organizationId?: string | null;
   organizationSlug?: string | null;
   proSellerUserId?: string | null;
@@ -85,6 +90,7 @@ export interface MarketplaceListingDetailPayload {
     captureStepCode?: string | null;
     damageType?: string | null;
     damageNotes?: string | null;
+    damageMarkers?: DamageMarkerPoint[];
     url: string;
   }>;
   specifications: Array<{
@@ -514,7 +520,8 @@ export function ListingDetailView({
                         title: s.title,
                         badgeLabel: `Avaria: ${getDamageTypeLabel(m.damageType, isEs)}`,
                         badgeVariant: "warning" as const,
-                        subtitle: m.damageNotes ?? null
+                        subtitle: m.damageNotes ?? null,
+                        damageMarkers: m.damageMarkers ?? []
                       }))
                     : [])
                 ];
@@ -577,47 +584,50 @@ export function ListingDetailView({
                             const targetIdx =
                               regularMedia.length > 0 ? mainGallery.length + dmgIdx : dmgIdx;
                             return (
-                            <div
-                              key={m.id}
-                              className="space-y-2 rounded-lg border border-amber-500/30 bg-[#121416] p-2.5"
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                                <Badge variant="warning">
-                                  Avaria: {getDamageTypeLabel(m.damageType, isEs)}
-                                </Badge>
-                                <span className="text-[#969DA6]">
-                                  Placa oculta: {m.plateAnonymized ? "Sim" : "N/A"}
-                                </span>
-                              </div>
-                              <div className="relative aspect-[16/10] w-full overflow-hidden rounded bg-[#1C1F23]">
-                                <Image
+                              <div
+                                key={m.id}
+                                className="space-y-2 rounded-lg border border-amber-500/30 bg-[#121416] p-2.5"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                                  <Badge variant="warning">
+                                    Avaria: {getDamageTypeLabel(m.damageType, isEs)}
+                                  </Badge>
+                                  <span className="text-[#969DA6]">
+                                    Placa oculta: {m.plateAnonymized ? "Sim" : "N/A"}
+                                  </span>
+                                </div>
+                                <DamagePhotoOverlay
                                   src={`/api/marketplace/media/${encodeURIComponent(m.mediaVersionId)}`}
                                   alt={`Avaria: ${getDamageTypeLabel(m.damageType, isEs)}`}
-                                  fill
-                                  unoptimized
-                                  onClick={() => setLightboxIndex(targetIdx)}
-                                  className="cursor-zoom-in object-contain"
+                                  markers={m.damageMarkers ?? []}
+                                  onExpand={() => setLightboxIndex(targetIdx)}
+                                  expandTestId={`listing-expand-photo-${m.id}`}
                                 />
-                                <button
-                                  type="button"
-                                  onClick={() => setLightboxIndex(targetIdx)}
-                                  aria-label="Ver foto em tamanho real"
-                                  title="Ver em tamanho real"
-                                  data-testid={`listing-expand-photo-${m.id}`}
-                                  className="absolute right-2 top-2 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-black/70 text-[#F4F5F7] transition hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
-                                >
-                                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                </button>
+                                {m.damageNotes ? (
+                                  <p className="text-xs text-amber-200">{m.damageNotes}</p>
+                                ) : null}
                               </div>
-                              {m.damageNotes ? (
-                                <p className="text-xs text-amber-200">{m.damageNotes}</p>
-                              ) : null}
-                            </div>
                             );
                           })}
                         </div>
                       </section>
+                    ) : detail.noDamagesDeclared ? (
+                      <section
+                        className="flex items-center gap-2.5 rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-3.5 text-xs text-emerald-200"
+                        data-testid="listing-no-damages-notice"
+                      >
+                        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                        <span>
+                          <strong>Vendedor informa ausência de problemas a serem mostrados.</strong>
+                        </span>
+                      </section>
                     ) : null}
+
+                    <TireConditionDisplay
+                      frontTiresCondition={detail.frontTiresCondition}
+                      rearTiresCondition={detail.rearTiresCondition}
+                      isEs={isEs}
+                    />
                     <PhotoLightbox
                       items={lightboxItems}
                       activeIndex={lightboxIndex}

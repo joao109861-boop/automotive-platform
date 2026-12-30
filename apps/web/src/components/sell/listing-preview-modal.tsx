@@ -20,10 +20,12 @@ import {
 import { useEffect, useState } from "react";
 import type { SupportedLocale } from "@automotive-platform/types";
 import type { CatalogConfigurationDetail } from "@/components/catalog/catalog-explorer";
+import { DamagePhotoOverlay } from "@/components/marketplace/damage-photo-overlay";
 import type { MarketplaceTcoResult } from "@/components/marketplace/listing-detail";
 import { SellerIdentityBadges } from "@/components/marketplace/seller-identity-badges";
+import { TireConditionDisplay } from "@/components/marketplace/tire-condition-display";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
-import { getDamageTypeLabel } from "@/lib/damage-types";
+import { getDamageTypeLabel, type DamageMarkerPoint } from "@/lib/damage-types";
 import { formatMileageKm, formatMinorCurrency } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +41,7 @@ export interface PreviewMediaVersion {
   captureStepCode?: string | null;
   damageType?: string | null;
   damageNotes?: string | null;
+  damageMarkers?: readonly DamageMarkerPoint[];
 }
 
 export interface ListingPreviewModalProps {
@@ -64,6 +67,9 @@ export interface ListingPreviewModalProps {
   vehicle: PhysicalVehicleItem | null;
   configurationId?: string | null;
   conditionSummary?: string;
+  noDamagesDeclared?: boolean;
+  frontTiresCondition?: string | null;
+  rearTiresCondition?: string | null;
   approvedMediaVersions: readonly PreviewMediaVersion[];
   expiresAt?: string;
   interiorColor?: string;
@@ -95,6 +101,9 @@ export function ListingPreviewModal({
   vehicle,
   configurationId,
   conditionSummary,
+  noDamagesDeclared = false,
+  frontTiresCondition = null,
+  rearTiresCondition = null,
   approvedMediaVersions,
   expiresAt,
   interiorColor,
@@ -202,7 +211,8 @@ export function ListingPreviewModal({
           title: title,
           badgeLabel: `Avaria: ${getDamageTypeLabel(dm.damageType, isEs)}`,
           badgeVariant: "warning" as const,
-          subtitle: dm.damageNotes ?? null
+          subtitle: dm.damageNotes ?? null,
+          damageMarkers: dm.damageMarkers ?? []
         }))
       : [])
   ];
@@ -484,25 +494,12 @@ export function ListingPreviewModal({
                                   Placa oculta: {m.plateAnonymized ? "Sim" : "N/A"}
                                 </span>
                               </div>
-                              <div className="relative aspect-[16/10] w-full overflow-hidden rounded bg-[#1C1F23]">
-                                <Image
-                                  src={`/api/autostudio/media/${encodeURIComponent(m.id)}`}
-                                  alt={`Avaria: ${getDamageTypeLabel(m.damageType, isEs)}`}
-                                  fill
-                                  unoptimized
-                                  onClick={() => setLightboxIndex(targetIdx)}
-                                  className="cursor-zoom-in object-contain"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => setLightboxIndex(targetIdx)}
-                                  aria-label="Ver foto em tamanho real"
-                                  title="Ver em tamanho real"
-                                  className="absolute right-2 top-2 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-white/15 bg-black/70 text-[#F4F5F7] transition hover:border-[#FF9140] hover:text-[#FF9140] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9140]"
-                                >
-                                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                </button>
-                              </div>
+                              <DamagePhotoOverlay
+                                src={`/api/autostudio/media/${encodeURIComponent(m.id)}`}
+                                alt={`Avaria: ${getDamageTypeLabel(m.damageType, isEs)}`}
+                                markers={m.damageMarkers ?? []}
+                                onExpand={() => setLightboxIndex(targetIdx)}
+                              />
                               {m.damageNotes ? (
                                 <p className="text-xs text-amber-200">{m.damageNotes}</p>
                               ) : null}
@@ -511,7 +508,23 @@ export function ListingPreviewModal({
                         })}
                       </div>
                     </section>
+                  ) : noDamagesDeclared ? (
+                    <section
+                      className="flex items-center gap-2.5 rounded-lg border border-emerald-500/40 bg-emerald-950/20 p-3.5 text-xs text-emerald-200"
+                      data-testid="sell-preview-no-damages-notice"
+                    >
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                      <span>
+                        <strong>Vendedor informa ausência de problemas a serem mostrados.</strong>
+                      </span>
+                    </section>
                   ) : null}
+
+                  <TireConditionDisplay
+                    frontTiresCondition={frontTiresCondition}
+                    rearTiresCondition={rearTiresCondition}
+                    isEs={isEs}
+                  />
 
                   <div className="grid grid-cols-1 gap-3 rounded-lg border border-[#363B42] bg-[#1C1F23] p-4 text-xs sm:grid-cols-2">
                     <p className="flex items-center gap-1.5 text-[#F4F5F7]">
