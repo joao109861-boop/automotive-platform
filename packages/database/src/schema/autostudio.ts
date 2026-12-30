@@ -91,6 +91,11 @@ export const listingDrafts = sqliteTable(
       onDelete: "set null"
     }),
     notes: text("notes"),
+    noDamagesDeclared: integer("no_damages_declared", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    frontTiresCondition: text("front_tires_condition"),
+    rearTiresCondition: text("rear_tires_condition"),
     autoSavedAt: text("auto_saved_at").notNull(),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull()
@@ -164,6 +169,9 @@ export const mediaAssets = sqliteTable(
     detectedVehicleCount: integer("detected_vehicle_count").notNull().default(1),
     plateDetected: integer("plate_detected", { mode: "boolean" }).notNull().default(false),
     plateBboxJson: text("plate_bbox_json"),
+    damageType: text("damage_type"),
+    damageNotes: text("damage_notes"),
+    damageMarkersJson: text("damage_markers_json"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull()
   },

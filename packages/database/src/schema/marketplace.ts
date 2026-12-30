@@ -118,6 +118,11 @@ export const listingConditions = sqliteTable("listing_conditions", {
     .default(false),
   declaredAnnualInsuranceMinor: integer("declared_annual_insurance_minor"),
   declaredInsuranceCurrency: text("declared_insurance_currency"),
+  noDamagesDeclared: integer("no_damages_declared", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  frontTiresCondition: text("front_tires_condition"),
+  rearTiresCondition: text("rear_tires_condition"),
   updatedAt: text("updated_at").notNull()
 });
 
