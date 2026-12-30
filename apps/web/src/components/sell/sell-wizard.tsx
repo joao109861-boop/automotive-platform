@@ -702,12 +702,13 @@ export function SellWizard({
     }
   }
 
-  async function refreshDraftState(draftId: string) {
+  async function refreshDraftState(draftId: string): Promise<boolean> {
     const [detailRes, creditsRes, draftsRes] = await Promise.all([
       fetch(`/api/autostudio/drafts/${encodeURIComponent(draftId)}`, { cache: "no-store" }),
       fetch("/api/autostudio/credits", { cache: "no-store" }),
       fetch("/api/autostudio/drafts", { cache: "no-store" })
     ]);
+    let loaded = false;
     if (detailRes.ok) {
       const detail = (await detailRes.json()) as AutoStudioDraftDetail;
       setActiveDetail(detail);
@@ -729,6 +730,20 @@ export function SellWizard({
         setPublishCurrency(cur);
         setPublishMajorPrice(formatMinorToMajorInput(detail.draft.askingPriceMinor, cur));
       }
+      loaded = true;
+    } else {
+      const errBody = (await detailRes.json().catch(() => null)) as {
+        detail?: { message?: string } | string;
+        error?: string;
+      } | null;
+      const errMsg =
+        typeof errBody?.detail === "string"
+          ? errBody.detail
+          : errBody?.detail?.message ?? errBody?.error;
+      setErrorMessage(
+        errMsg ??
+          "Não foi possível carregar o rascunho recém-salvo. Verifique se as migrations do banco estão aplicadas."
+      );
     }
     if (creditsRes.ok) {
       setCredits((await creditsRes.json()) as AutoStudioCreditAccount);
@@ -736,6 +751,7 @@ export function SellWizard({
     if (draftsRes.ok) {
       setDrafts((await draftsRes.json()) as AutoStudioDraftSummary[]);
     }
+    return loaded;
   }
 
   async function registerInlineVehicle(): Promise<string | null> {
@@ -855,7 +871,8 @@ export function SellWizard({
           setPublishCurrency(draftCurrency);
           setPublishMajorPrice(formatMinorToMajorInput(askingMinor, draftCurrency));
         }
-        await refreshDraftState(activeDetail.draft.id);
+        const loaded = await refreshDraftState(activeDetail.draft.id);
+        if (!loaded) return;
         setCurrentStep(2);
         setStatusMessage("Alterações salvas no rascunho! Siga com as fotos do veículo.");
         return;
@@ -887,7 +904,8 @@ export function SellWizard({
         setPublishMajorPrice(formatMinorToMajorInput(askingMinor, draftCurrency));
       }
       setPublishedListingId(null);
-      await refreshDraftState(body.id);
+      const loaded = await refreshDraftState(body.id);
+      if (!loaded) return;
       setCurrentStep(2);
       setStatusMessage("Rascunho salvo! Envie agora as fotos do veículo.");
     } finally {
