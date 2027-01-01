@@ -208,6 +208,9 @@ export interface AutoStudioMediaAsset {
   damageType?: string | null;
   damageNotes?: string | null;
   damageMarkers?: DamageMarkerPoint[];
+  damageRepaired?: boolean;
+  damagePhotoStage?: string | null;
+  damageGroupId?: string | null;
   versions: AutoStudioMediaVersion[];
   createdAt: string;
 }
@@ -244,9 +247,26 @@ export interface AutoStudioPresaleReport {
   createdAt: string;
 }
 
+export interface AutoStudioDraftDocument {
+  id: string;
+  draftId: string | null;
+  vehicleId: string;
+  listingId: string | null;
+  documentCategory: string;
+  originalFilename: string;
+  mimeType: string;
+  byteSize: number;
+  sha256Hash: string;
+  storageBackend: string;
+  notes: string | null;
+  contentUrl: string;
+  createdAt: string;
+}
+
 export interface AutoStudioDraftDetail {
   draft: AutoStudioDraftSummary;
   assets: AutoStudioMediaAsset[];
+  documents?: AutoStudioDraftDocument[];
   jobs: Array<{
     id: string;
     draftId: string;
