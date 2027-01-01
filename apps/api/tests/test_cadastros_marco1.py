@@ -217,6 +217,7 @@ def test_guest_restrictions_free_individual_quota_verifications_tradein_and_even
             "city": "Curitiba",
             "description": "Primeiro anúncio particular gratuito publicado sem custos.",
             "acceptsExchange": True,
+            "termsAccepted": True,
         },
     )
     assert pub1.status_code == 201, pub1.text
@@ -238,6 +239,7 @@ def test_guest_restrictions_free_individual_quota_verifications_tradein_and_even
             "city": "Curitiba",
             "description": "Tentativa de segundo anúncio simultâneo gratuito bloqueada.",
             "acceptsExchange": False,
+            "termsAccepted": True,
         },
     )
     assert pub2_blocked.status_code == 422
@@ -455,6 +457,7 @@ def test_guest_restrictions_free_individual_quota_verifications_tradein_and_even
             "city": "Curitiba",
             "description": "Segundo anúncio gratuito após encerrar o primeiro anúncio.",
             "acceptsExchange": False,
+            "termsAccepted": True,
         },
     )
     assert pub2_free_now.status_code == 201, pub2_free_now.text

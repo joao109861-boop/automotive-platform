@@ -342,6 +342,7 @@ def test_qr_sellers_full_commercial_flow_and_security(qr_harness) -> None:
             "responsibleSellerId": s1["id"],
             "backupSellerId": s2["id"],
             "stockCode": "PM-101",
+            "termsAccepted": True,
         },
     )
     assert pub1.status_code == 201, pub1.text
@@ -368,6 +369,7 @@ def test_qr_sellers_full_commercial_flow_and_security(qr_harness) -> None:
             "branchId": "br-prime-hq",
             "responsibleSellerId": s1["id"],
             "stockCode": "PM-102",
+            "termsAccepted": True,
         },
     )
     assert pub2.status_code == 201

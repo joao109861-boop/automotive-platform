@@ -1097,4 +1097,391 @@ def test_damage_markers_notes_no_damages_and_tire_conditions(studio_harness) -> 
     assert ok_again.json()["noDamagesDeclared"] is True
 
 
+def test_provisional_draft_identity_resolver_d12_hmac_mismatch_and_consent(
+    studio_harness,
+) -> None:
+    """Valida Fase 0 (GET puro), veículo provisório oculto (A2), revisão otimista,
+    HMAC dual (A6), placa opcional protegida (A5), divergência sem PII (A4),
+    múltiplos anúncios simultâneos por VIN (D12), termos (A7) e patrocínio (A11)."""
+    import hashlib
+    import sqlite3
+
+    client, db_path, make_jwt = studio_harness
+
+    # Dois vendedores independentes sem nenhum veículo cadastrado
+    conn = sqlite3.connect(db_path)
+    try:
+        for uid, email, name in (
+            ("seller-alpha", "alpha@example.com", "Alpha Vendedor"),
+            ("seller-beta", "beta@example.com", "Beta Vendedor"),
+        ):
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO user (
+                    id, name, email, email_verified, created_at, updated_at
+                ) VALUES (?, ?, ?, 1, '2026-12-12T00:00:00Z', '2026-12-12T00:00:00Z')
+                """,
+                (uid, name, email),
+            )
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO session (
+                    id, token, user_id, expires_at, created_at, updated_at
+                ) VALUES (
+                    ?, ?, ?, '2099-01-01T00:00:00Z',
+                    '2026-12-12T00:00:00Z', '2026-12-12T00:00:00Z'
+                )
+                """,
+                (f"sess-{uid}", f"tok-{uid}", uid),
+            )
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO profiles (
+                    id, user_id, profile_type, display_name, status,
+                    created_at, updated_at
+                ) VALUES (?, ?, 'private_seller', ?, 'active',
+                          '2026-12-12T00:00:00Z', '2026-12-12T00:00:00Z')
+                """,
+                (f"prof-{uid}", uid, name),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    headers_a = {"Authorization": f"Bearer {make_jwt('seller-alpha')}"}
+    headers_b = {"Authorization": f"Bearer {make_jwt('seller-beta')}"}
+
+    # 1. Seller A cria rascunho SEM vehicleId (idempotente + veículo provisório oculto)
+    create_payload = {
+        "title": "Toyota Corolla Altis 2023",
+        "askingPriceMinor": 14800000,
+        "currencyCode": "BRL",
+        "idempotencyKey": "idem-alpha-1",
+        "wizardStep": 1,
+        "manufactureYear": 2023,
+        "modelYear": 2023,
+        "originMarketCode": "BR",
+        "saleCountryCode": "BR",
+        "exteriorColor": "Prata",
+        "interiorColor": "Preto",
+        "currentOdometerKm": 10000,
+        "odometerUnit": "mi",
+    }
+    d1_res = client.post("/api/v1/autostudio/drafts", headers=headers_a, json=create_payload)
+    assert d1_res.status_code == 201, d1_res.text
+    d1 = d1_res.json()
+    draft_a_id = d1["id"]
+    prov_a_id = d1["vehicleId"]
+    assert d1["revision"] == 1
+    assert d1["wizardStep"] == 1
+    assert d1["vehicleSummary"]["status"] == "provisional_draft"
+    # 10000 mi -> ~16093 km
+    assert d1["vehicleSummary"]["currentOdometerKm"] == 16093
+
+    # Retry idempotente retorna exatamente o mesmo rascunho
+    d1_dup = client.post("/api/v1/autostudio/drafts", headers=headers_a, json=create_payload)
+    assert d1_dup.status_code == 201
+    assert d1_dup.json()["id"] == draft_a_id
+
+    # Fase 0: GET imediato retorna detalhe sem falha
+    get_a = client.get(f"/api/v1/autostudio/drafts/{draft_a_id}", headers=headers_a)
+    assert get_a.status_code == 200, get_a.text
+    assert get_a.json()["draft"]["id"] == draft_a_id
+
+    # Veículo provisório NÃO pode aparecer em /api/v1/vehicles (A2)
+    vehs_a = client.get("/api/v1/vehicles", headers=headers_a).json()
+    assert all(v["id"] != prov_a_id for v in vehs_a)
+
+    # Revisão otimista: PATCH válido incrementa para 2; expectedRevision=1 retorna 409
+    p_ok = client.patch(
+        f"/api/v1/autostudio/drafts/{draft_a_id}",
+        headers=headers_a,
+        json={"expectedRevision": 1, "wizardStep": 2, "title": "Toyota Corolla Altis 2023 Top"},
+    )
+    assert p_ok.status_code == 200
+    assert p_ok.json()["revision"] == 2
+    p_conflict = client.patch(
+        f"/api/v1/autostudio/drafts/{draft_a_id}",
+        headers=headers_a,
+        json={"expectedRevision": 1, "title": "Overwrite Stale"},
+    )
+    assert p_conflict.status_code == 409
+    assert p_conflict.json()["detail"]["code"] == "draft_revision_conflict"
+
+    # Upload foto com autoApprove=true (deixa pronto)
+    img = Image.new("RGB", (240, 160), color=(232, 236, 240))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([42, 54, 198, 130], fill=(42, 46, 52))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    raw_png = buf.getvalue()
+    sess_a = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers_a,
+        json={
+            "draftId": draft_a_id,
+            "captureStepCode": "front_left_34",
+            "originalFilename": "front_a.png",
+            "mimeType": "image/png",
+            "expectedByteSize": len(raw_png),
+        },
+    ).json()
+    up_a = client.post(
+        sess_a["uploadUrl"],
+        headers=headers_a,
+        data={"uploadToken": sess_a["uploadToken"], "autoApprove": "true"},
+        files={"file": ("front_a.png", raw_png, "image/png")},
+    )
+    assert up_a.status_code == 200
+
+    # Tentativa de publicar SEM VIN deve falhar (422)
+    pub_no_vin = client.post(
+        "/api/v1/listings/publish",
+        headers=headers_a,
+        json={
+            "draftId": draft_a_id,
+            "packageCode": "sandbox_private_30d",
+            "idempotencyKey": "pub-alpha-novin",
+            "amountMinor": 14800000,
+            "currencyCode": "BRL",
+            "countryCode": "BR",
+            "regionLabel": "Centro",
+            "city": "Curitiba",
+            "description": "Corolla híbrido impecável com revisão.",
+            "termsAccepted": True,
+        },
+    )
+    assert pub_no_vin.status_code == 422
+
+    # 2. Etapa 4: Resolve VIN inédito + placa opcional (A5)
+    vin_value = "9BRBLWHE0N0123456"
+    res_a = client.post(
+        f"/api/v1/autostudio/drafts/{draft_a_id}/resolve-identity",
+        headers=headers_a,
+        json={
+            "identifierType": "vin_iso17",
+            "identifierValue": vin_value,
+            "plateValue": "ABC1D23",
+            "plateCountryCode": "BR",
+        },
+    )
+    assert res_a.status_code == 200, res_a.text
+    resolved_a = res_a.json()
+    assert resolved_a["resolutionStatus"] == "resolved_new"
+    canonical_id = resolved_a["canonicalVehicleId"]
+    assert canonical_id == prov_a_id
+    assert resolved_a["maskedPlate"] == "AB***23"
+
+    # Garante que placa bruta NÃO foi persistida em vehicle_attribute_observations
+    conn = sqlite3.connect(db_path)
+    try:
+        plate_obs = conn.execute(
+            """
+            SELECT value_text, masked_value, hmac_digest
+            FROM vehicle_attribute_observations
+            WHERE vehicle_id = ? AND attribute_key = 'plate'
+            """,
+            (canonical_id,),
+        ).fetchone()
+        assert plate_obs is not None
+        assert plate_obs[0] is None
+        assert plate_obs[1] == "AB***23"
+        assert plate_obs[2] is not None and len(plate_obs[2]) == 64
+
+        # Simula registro LEGADO (sem hmac_digest) para validar lookup dual (A6)
+        legacy_sha = hashlib.sha256(vin_value.encode("utf-8")).hexdigest()
+        conn.execute(
+            """
+            UPDATE vehicle_identifiers
+            SET normalized_hash = ?, hmac_digest = NULL
+            WHERE vehicle_id = ?
+            """,
+            (legacy_sha, canonical_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    # Publicação SEM termsAccepted=True é bloqueada (A7)
+    pub_no_terms = client.post(
+        "/api/v1/listings/publish",
+        headers=headers_a,
+        json={
+            "draftId": draft_a_id,
+            "packageCode": "sandbox_private_30d",
+            "idempotencyKey": "pub-alpha-noterms",
+            "amountMinor": 14800000,
+            "currencyCode": "BRL",
+            "countryCode": "BR",
+            "regionLabel": "Centro",
+            "city": "Curitiba",
+            "description": "Corolla híbrido impecável com revisão.",
+            "termsAccepted": False,
+        },
+    )
+    assert pub_no_terms.status_code == 422
+
+    # Publica Seller A com patrocínio (A11) e termos aceitos (A7)
+    pub_a = client.post(
+        "/api/v1/listings/publish",
+        headers=headers_a,
+        json={
+            "draftId": draft_a_id,
+            "packageCode": "sandbox_private_30d",
+            "idempotencyKey": "pub-alpha-ok",
+            "amountMinor": 14800000,
+            "currencyCode": "BRL",
+            "countryCode": "BR",
+            "regionLabel": "Centro",
+            "city": "Curitiba",
+            "description": "Corolla híbrido impecável com revisão.",
+            "termsAccepted": True,
+            "termsVersion": "2026-12-v1",
+            "reportSponsorshipEnabled": True,
+            "reportSponsorshipMaxReports": 25,
+        },
+    )
+    assert pub_a.status_code == 201, pub_a.text
+    listing_a = pub_a.json()["summary"]
+    assert listing_a["reportSponsorshipEnabled"] is True
+    assert listing_a["reportSponsorshipMaxReports"] == 25
+
+    # 3. Seller B anuncia o MESMO VIN com ano divergente (A4 + A6 + D12)
+    d2 = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers_b,
+        json={
+            "title": "Corolla Altis 2022 Beta",
+            "manufactureYear": 2022,
+            "modelYear": 2023,
+            "originMarketCode": "BR",
+            "saleCountryCode": "BR",
+            "currentOdometerKm": 15000,
+        },
+    ).json()
+    draft_b_id = d2["id"]
+    prov_b_id = d2["vehicleId"]
+
+    sess_b = client.post(
+        "/api/v1/media/upload-sessions",
+        headers=headers_b,
+        json={
+            "draftId": draft_b_id,
+            "captureStepCode": "front_left_34",
+            "originalFilename": "front_b.png",
+            "mimeType": "image/png",
+            "expectedByteSize": len(raw_png),
+        },
+    ).json()
+    client.post(
+        sess_b["uploadUrl"],
+        headers=headers_b,
+        data={"uploadToken": sess_b["uploadToken"], "autoApprove": "true"},
+        files={"file": ("front_b.png", raw_png, "image/png")},
+    )
+
+    # Primeira chamada detecta divergência SEM expor PII do Seller A
+    res_b_mismatch = client.post(
+        f"/api/v1/autostudio/drafts/{draft_b_id}/resolve-identity",
+        headers=headers_b,
+        json={"identifierType": "vin_iso17", "identifierValue": vin_value},
+    )
+    assert res_b_mismatch.status_code == 200
+    mm = res_b_mismatch.json()
+    assert mm["resolutionStatus"] == "mismatch_detected"
+    assert "manufactureYear" in mm["mismatchedFields"]
+    assert "alpha@example.com" not in str(mm)
+    assert "Alpha Vendedor" not in str(mm)
+
+    # Confirmar divergência vincula ao mesmo canonical_id + promove hash legado para HMAC (A6)
+    res_b_ok = client.post(
+        f"/api/v1/autostudio/drafts/{draft_b_id}/resolve-identity",
+        headers=headers_b,
+        json={
+            "identifierType": "vin_iso17",
+            "identifierValue": vin_value,
+            "confirmMismatch": True,
+        },
+    )
+    assert res_b_ok.status_code == 200, res_b_ok.text
+    rb = res_b_ok.json()
+    assert rb["resolutionStatus"] == "mismatch_flagged"
+    assert rb["canonicalVehicleId"] == canonical_id
+    assert rb["upgradedLegacyHash"] is True
+
+    # Seller B publica SIMULTANEAMENTE sem bloqueio de duplicidade (D12)!
+    pub_b = client.post(
+        "/api/v1/listings/publish",
+        headers=headers_b,
+        json={
+            "draftId": draft_b_id,
+            "packageCode": "sandbox_private_30d",
+            "idempotencyKey": "pub-beta-ok",
+            "amountMinor": 14950000,
+            "currencyCode": "BRL",
+            "countryCode": "BR",
+            "regionLabel": "Batel",
+            "city": "Curitiba",
+            "description": "Mesmo veículo anunciado em paralelo por outro vendedor.",
+            "termsAccepted": True,
+        },
+    )
+    assert pub_b.status_code == 201, pub_b.text
+    assert pub_b.json()["summary"]["vehicleId"] == canonical_id
+
+    conn = sqlite3.connect(db_path)
+    try:
+        active_cnt = conn.execute(
+            "SELECT COUNT(*) FROM listings WHERE vehicle_id = ? AND status = 'published'",
+            (canonical_id,),
+        ).fetchone()[0]
+        assert active_cnt == 2
+
+        own_cnt = conn.execute(
+            "SELECT COUNT(*) FROM ownership_links WHERE vehicle_id = ?",
+            (canonical_id,),
+        ).fetchone()[0]
+        assert own_cnt == 0  # Anunciar NÃO cria proprietário comprovado
+
+        consent_cnt = conn.execute(
+            "SELECT COUNT(*) FROM consent_records WHERE vehicle_id = ?",
+            (canonical_id,),
+        ).fetchone()[0]
+        assert consent_cnt == 2
+
+        audit_row = conn.execute(
+            """
+            SELECT review_status, resolution_action
+            FROM vehicle_identity_audit
+            WHERE provisional_vehicle_id = ? AND canonical_vehicle_id = ?
+            """,
+            (prov_b_id, canonical_id),
+        ).fetchone()
+        assert audit_row == ("pending_review", "linked_existing_mismatch")
+
+        upgraded_hmac = conn.execute(
+            "SELECT hmac_digest FROM vehicle_identifiers WHERE vehicle_id = ?",
+            (canonical_id,),
+        ).fetchone()[0]
+        assert upgraded_hmac is not None and len(upgraded_hmac) == 64
+
+        prov_b_status = conn.execute(
+            "SELECT status, merged_into_vehicle_id FROM vehicles WHERE id = ?",
+            (prov_b_id,),
+        ).fetchone()
+        assert prov_b_status == ("merged_placeholder", canonical_id)
+        # Odômetro 15000 < 16093 deve ter sido sinalizado de forma não-acusatória
+        rollback_cnt = conn.execute(
+            """
+            SELECT COUNT(*) FROM odometer_records
+            WHERE vehicle_id = ? AND rollback_review_flagged = 1
+            """,
+            (canonical_id,),
+        ).fetchone()[0]
+        assert rollback_cnt == 1
+    finally:
+        conn.close()
+
+
+
 

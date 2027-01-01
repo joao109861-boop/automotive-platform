@@ -321,6 +321,7 @@ def test_commercial_packages_webhooks_subscriptions_offers_exchanges_b2b_and_cha
             "city": "Curitiba",
             "description": "Corolla Hybrid particular preparado e publicado via pacote pago.",
             "acceptsExchange": True,
+            "termsAccepted": True,
         },
     )
     assert pub_res.status_code == 201, pub_res.text
@@ -463,6 +464,7 @@ def test_commercial_packages_webhooks_subscriptions_offers_exchanges_b2b_and_cha
             "city": "Curitiba",
             "description": "Unidade de estoque de concessionária com histórico verificado.",
             "acceptsExchange": True,
+            "termsAccepted": True,
         },
     )
     assert pub_dealer.status_code == 201
@@ -576,6 +578,7 @@ def test_commercial_packages_webhooks_subscriptions_offers_exchanges_b2b_and_cha
             "city": "Curitiba",
             "description": "Tentativa de publicação com assinatura vencida no sandbox.",
             "acceptsExchange": False,
+            "termsAccepted": True,
         },
     )
     assert blocked_pub.status_code == 422

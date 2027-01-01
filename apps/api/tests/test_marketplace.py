@@ -199,6 +199,7 @@ def test_marketplace_controlled_publish_intent_search_compare_and_favorites(mkt_
             "city": "São Paulo",
             "description": "Corolla híbrido flex completo com revisões registradas.",
             "acceptsExchange": True,
+            "termsAccepted": True,
         },
     )
     assert unready_pub.status_code == 422
@@ -265,6 +266,7 @@ def test_marketplace_controlled_publish_intent_search_compare_and_favorites(mkt_
         "noDamagesDeclared": True,
         "frontTiresCondition": "50_pct",
         "rearTiresCondition": "75_pct",
+        "termsAccepted": True,
     }
     assert (
         client.post("/api/v1/listings/publish", headers=headers_buyer, json=pub_payload).status_code
@@ -449,6 +451,7 @@ def test_publish_blocked_without_vehicle_identifier_then_unlocked(mkt_harness) -
         "city": "São Paulo",
         "description": "Corolla pronto aguardando VIN para publicar.",
         "acceptsExchange": False,
+        "termsAccepted": True,
     }
 
     # Blocked until VIN/chassi is registered
