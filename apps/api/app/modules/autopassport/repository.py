@@ -14,6 +14,7 @@ from app.modules.autopassport.schemas import (
     AdminVehicleLookupRequest,
     AdminVehicleTimelineRead,
     AutoPassportEligibilityRead,
+    AutoPassportOperationalMetricsRead,
     DisputeCreateRequest,
     DisputeRead,
     DisputeResolveRequest,
@@ -146,11 +147,44 @@ class AutoPassportRepository:
             LIMIT 100
             """
         ).fetchall()
-        snap_cnt = int(
-            self.conn.execute("SELECT COUNT(*) FROM listing_snapshots").fetchone()[0] or 0
-        )
-        pass_cnt = int(
-            self.conn.execute("SELECT COUNT(*) FROM vehicle_commercial_passages").fetchone()[0] or 0
+        def _scalar_count(sql: str) -> int:
+            try:
+                row = self.conn.execute(sql).fetchone()
+                return int(row[0] or 0) if row is not None else 0
+            except Exception:
+                return 0
+
+        snap_cnt = _scalar_count("SELECT COUNT(*) FROM listing_snapshots")
+        pass_cnt = _scalar_count("SELECT COUNT(*) FROM vehicle_commercial_passages")
+        metrics = AutoPassportOperationalMetricsRead(
+            totalDraftsCount=_scalar_count("SELECT COUNT(*) FROM listing_drafts"),
+            draftsWithVinCount=_scalar_count(
+                "SELECT COUNT(*) FROM listing_drafts WHERE vehicle_id IS NOT NULL"
+            ),
+            publishedListingsCount=_scalar_count(
+                "SELECT COUNT(*) FROM listings WHERE status = 'published'"
+            ),
+            totalVehiclesCount=_scalar_count("SELECT COUNT(*) FROM vehicles"),
+            totalPhotoHistoryCount=_scalar_count(
+                "SELECT COUNT(*) FROM vehicle_photo_history WHERE status = 'active'"
+            ),
+            totalDamageRecordsCount=_scalar_count("SELECT COUNT(*) FROM vehicle_damage_records"),
+            totalMaintenanceDocumentsCount=_scalar_count(
+                "SELECT COUNT(*) FROM vehicle_documents WHERE status = 'active'"
+            ),
+            totalInspectionsCount=_scalar_count(
+                "SELECT COUNT(*) FROM vehicle_inspections WHERE status = 'active'"
+            ),
+            totalReportsGeneratedCount=_scalar_count("SELECT COUNT(*) FROM vehicle_reports"),
+            sponsoredReportsCount=_scalar_count(
+                "SELECT COUNT(*) FROM vehicle_reports WHERE sponsored_by_listing_id IS NOT NULL"
+            ),
+            totalAvailabilityChecksCount=_scalar_count(
+                "SELECT COUNT(*) FROM report_access_logs WHERE action = 'availability_check'"
+            ),
+            totalAcquisitionsEvaluatedCount=_scalar_count(
+                "SELECT COUNT(*) FROM acquisition_evaluations"
+            ),
         )
         return AdminAutoPassportOverviewRead(
             pendingIdentityAuditsCount=len(audit_rows),
@@ -173,6 +207,7 @@ class AutoPassportRepository:
                 )
                 for r in odo_rows
             ],
+            metrics=metrics,
         )
 
     def admin_lookup_vehicle(
@@ -367,10 +402,15 @@ class AutoPassportRepository:
                 "status": str(r[4]),
                 "notes": str(r[5]) if r[5] is not None else None,
                 "observedAt": str(r[6]),
+                "damageGroupId": str(r[7]) if r[7] is not None else None,
+                "isRepaired": bool(r[8]) if r[8] is not None else False,
+                "beforePhotoHistoryId": str(r[9]) if r[9] is not None else None,
+                "afterPhotoHistoryId": str(r[10]) if r[10] is not None else None,
             }
             for r in self.conn.execute(
                 """
-                SELECT id, component_zone, damage_type, severity, status, notes, observed_at
+                SELECT id, component_zone, damage_type, severity, status, notes, observed_at,
+                       damage_group_id, is_repaired, before_photo_history_id, after_photo_history_id
                 FROM vehicle_damage_records
                 WHERE vehicle_id = ?
                 ORDER BY observed_at DESC
@@ -474,6 +514,34 @@ class AutoPassportRepository:
                 (vehicle_id,),
             ).fetchall()
         ]
+        documents = [
+            {
+                "id": str(r[0]),
+                "draftId": str(r[1]) if r[1] is not None else None,
+                "listingId": str(r[2]) if r[2] is not None else None,
+                "documentCategory": str(r[3]),
+                "originalFilename": str(r[4]),
+                "mimeType": str(r[5]),
+                "byteSize": int(r[6]),
+                "sha256Hash": str(r[7]),
+                "storageBackend": str(r[8]),
+                "notes": str(r[9]) if r[9] is not None else None,
+                "evidenceLevel": str(r[10]),
+                "contentUrl": f"/api/v1/autostudio/documents/{r[0]}/content",
+                "createdAt": str(r[11]),
+            }
+            for r in self.conn.execute(
+                """
+                SELECT id, draft_id, listing_id, document_category, original_filename,
+                       mime_type, byte_size, sha256_hash, storage_backend, notes,
+                       evidence_level, created_at
+                FROM vehicle_documents
+                WHERE vehicle_id = ? AND status = 'active'
+                ORDER BY created_at DESC
+                """,
+                (vehicle_id,),
+            ).fetchall()
+        ]
 
         return AdminVehicleTimelineRead(
             vehicle=vehicle_summary,
@@ -487,6 +555,7 @@ class AutoPassportRepository:
             historyEvents=events,
             identityAudits=audits,
             disputes=disputes,
+            documents=documents,
         )
 
     def review_identity_audit(

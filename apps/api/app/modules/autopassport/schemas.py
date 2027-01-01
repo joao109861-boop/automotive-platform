@@ -179,6 +179,23 @@ class FlaggedOdometerRead(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class AutoPassportOperationalMetricsRead(BaseModel):
+    total_drafts_count: int = Field(alias="totalDraftsCount")
+    drafts_with_vin_count: int = Field(alias="draftsWithVinCount")
+    published_listings_count: int = Field(alias="publishedListingsCount")
+    total_vehicles_count: int = Field(alias="totalVehiclesCount")
+    total_photo_history_count: int = Field(alias="totalPhotoHistoryCount")
+    total_damage_records_count: int = Field(alias="totalDamageRecordsCount")
+    total_maintenance_documents_count: int = Field(alias="totalMaintenanceDocumentsCount")
+    total_inspections_count: int = Field(alias="totalInspectionsCount")
+    total_reports_generated_count: int = Field(alias="totalReportsGeneratedCount")
+    sponsored_reports_count: int = Field(alias="sponsoredReportsCount")
+    total_availability_checks_count: int = Field(alias="totalAvailabilityChecksCount")
+    total_acquisitions_evaluated_count: int = Field(alias="totalAcquisitionsEvaluatedCount")
+
+    model_config = {"populate_by_name": True}
+
+
 class AdminAutoPassportOverviewRead(BaseModel):
     pending_identity_audits_count: int = Field(alias="pendingIdentityAuditsCount")
     open_disputes_count: int = Field(alias="openDisputesCount")
@@ -188,6 +205,7 @@ class AdminAutoPassportOverviewRead(BaseModel):
     pending_identity_audits: list[IdentityAuditRead] = Field(alias="pendingIdentityAudits")
     open_disputes: list[DisputeRead] = Field(alias="openDisputes")
     flagged_odometers: list[FlaggedOdometerRead] = Field(alias="flaggedOdometerRecords")
+    metrics: AutoPassportOperationalMetricsRead | None = None
 
     model_config = {"populate_by_name": True}
 
@@ -204,5 +222,6 @@ class AdminVehicleTimelineRead(BaseModel):
     history_events: list[dict[str, Any]] = Field(alias="historyEvents")
     identity_audits: list[IdentityAuditRead] = Field(alias="identityAudits")
     disputes: list[DisputeRead]
+    documents: list[dict[str, Any]] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True}

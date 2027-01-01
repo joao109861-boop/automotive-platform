@@ -186,7 +186,8 @@ class AutoPassportCaptureService:
             """
             SELECT lm.media_version_id, lm.is_virtual_environment, lm.plate_anonymized,
                    ma.capture_step_code, ma.sha256_hash, ma.damage_type, ma.damage_notes,
-                   ma.damage_markers_json
+                   ma.damage_markers_json, ma.damage_repaired, ma.damage_photo_stage,
+                   ma.damage_group_id
             FROM listing_media lm
             JOIN media_versions mv ON mv.id = lm.media_version_id
             JOIN media_assets ma ON ma.id = mv.media_asset_id
@@ -197,6 +198,9 @@ class AutoPassportCaptureService:
             """,
             (listing_id,),
         ).fetchall()
+
+        damage_groups: dict[str, list[dict[str, Any]]] = {}
+        damage_group_order: list[str] = []
 
         for mr in media_rows:
             ver_id = str(mr[0])
@@ -244,46 +248,168 @@ class AutoPassportCaptureService:
                 )
                 counts["photos"] += 1
 
-            # Registro estruturado de avarias/reparos para o Mapa Top-View (Fase 5)
+            # Agrupa fotos de avaria por damage_group_id para consolidar antes/depois
             if step_code == "damages" or mr[5]:
+                raw_group_id = str(mr[10]).strip() if len(mr) > 10 and mr[10] else ""
+                group_key = raw_group_id or f"legacy:{photo_hist_id}"
+                if group_key not in damage_groups:
+                    damage_groups[group_key] = []
+                    damage_group_order.append(group_key)
+                damage_groups[group_key].append(
+                    {
+                        "photo_hist_id": photo_hist_id,
+                        "damage_type": str(mr[5] or "other"),
+                        "damage_notes": str(mr[6]) if mr[6] is not None else None,
+                        "damage_markers_json": str(mr[7]) if mr[7] is not None else None,
+                        "damage_repaired": (
+                            bool(mr[8]) if len(mr) > 8 and mr[8] is not None else False
+                        ),
+                        "damage_photo_stage": (
+                            str(mr[9]) if len(mr) > 9 and mr[9] is not None else None
+                        ),
+                        "damage_group_id": raw_group_id or None,
+                    }
+                )
+
+        # Registro consolidado de avarias/reparos (antes e depois) para AutoPassport/AutoReport
+        for group_key in damage_group_order:
+            items = damage_groups[group_key]
+            explicit_group_id = items[0]["damage_group_id"]
+            if explicit_group_id:
+                existing_dmg = self.conn.execute(
+                    """
+                    SELECT 1 FROM vehicle_damage_records
+                    WHERE vehicle_id = ? AND listing_id = ? AND damage_group_id = ?
+                    LIMIT 1
+                    """,
+                    (vehicle_id, listing_id, explicit_group_id),
+                ).fetchone()
+            else:
                 existing_dmg = self.conn.execute(
                     """
                     SELECT 1 FROM vehicle_damage_records
                     WHERE vehicle_id = ? AND listing_id = ? AND photo_history_id = ?
                     LIMIT 1
                     """,
-                    (vehicle_id, listing_id, photo_hist_id),
+                    (vehicle_id, listing_id, items[0]["photo_hist_id"]),
                 ).fetchone()
-                if existing_dmg is None:
-                    dmg_type = str(mr[5] or "other")
-                    zone = _DAMAGE_TYPE_TO_ZONE.get(dmg_type, "general")
-                    dmg_status = (
-                        "historical_repair" if dmg_type == "repaired_touchup" else "current_damage"
+            if existing_dmg is not None:
+                continue
+
+            is_repaired = any(
+                item["damage_repaired"] or item["damage_type"] == "repaired_touchup"
+                for item in items
+            )
+            before_item = next(
+                (item for item in items if item["damage_photo_stage"] == "before"),
+                None,
+            )
+            after_item = next(
+                (item for item in items if item["damage_photo_stage"] == "after"),
+                None,
+            )
+            if is_repaired:
+                before_photo_id = before_item["photo_hist_id"] if before_item else None
+                after_photo_id = after_item["photo_hist_id"] if after_item else None
+                primary_photo_id = after_photo_id or before_photo_id or items[0]["photo_hist_id"]
+                dmg_status = "historical_repair"
+            else:
+                before_photo_id = items[0]["photo_hist_id"]
+                after_photo_id = None
+                primary_photo_id = items[0]["photo_hist_id"]
+                dmg_status = "current_damage"
+
+            dmg_type = (
+                before_item["damage_type"]
+                if before_item
+                else items[0]["damage_type"]
+            )
+            zone = _DAMAGE_TYPE_TO_ZONE.get(dmg_type, "general")
+            notes = next((item["damage_notes"] for item in items if item["damage_notes"]), None)
+            markers_json = next(
+                (item["damage_markers_json"] for item in items if item["damage_markers_json"]),
+                None,
+            )
+
+            self.conn.execute(
+                """
+                INSERT INTO vehicle_damage_records (
+                    id, vehicle_id, listing_id, event_id, photo_history_id,
+                    damage_group_id, is_repaired, before_photo_history_id,
+                    after_photo_history_id, component_zone, damage_type,
+                    severity, status, notes, markers_json, evidence_level,
+                    observed_at, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'minor', ?, ?, ?, 'declared', ?, ?)
+                """,
+                (
+                    str(uuid4()),
+                    vehicle_id,
+                    listing_id,
+                    history_event_id,
+                    primary_photo_id,
+                    explicit_group_id,
+                    1 if is_repaired else 0,
+                    before_photo_id,
+                    after_photo_id,
+                    zone,
+                    dmg_type,
+                    dmg_status,
+                    notes,
+                    markers_json,
+                    now,
+                    now,
+                ),
+            )
+            counts["damages"] += 1
+
+        # Registra evento no AutoPassport se houver comprovantes/manuais anexados ao anúncio
+        doc_count_row = self.conn.execute(
+            """
+            SELECT COUNT(*) FROM vehicle_documents
+            WHERE listing_id = ? AND status = 'active'
+            """,
+            (listing_id,),
+        ).fetchone()
+        doc_count = int(doc_count_row[0] or 0) if doc_count_row else 0
+        if doc_count > 0:
+            existing_doc_evt = self.conn.execute(
+                """
+                SELECT 1 FROM vehicle_history_events
+                WHERE vehicle_id = ? AND event_type = 'maintenance_document_attached'
+                  AND source_id = ?
+                LIMIT 1
+                """,
+                (vehicle_id, listing_id),
+            ).fetchone()
+            if existing_doc_evt is None:
+                self.conn.execute(
+                    """
+                    INSERT INTO vehicle_history_events (
+                        id, vehicle_id, actor_user_id, event_type, evidence_level,
+                        title, summary, occurred_at, source_type, source_id,
+                        organization_id, country_code, status, metadata_json, created_at
+                    ) VALUES (
+                        ?, ?, ?, 'maintenance_document_attached', 'declared_document',
+                        ?, ?, ?, 'listing', ?, ?, ?, 'active', ?, ?
                     )
-                    self.conn.execute(
-                        """
-                        INSERT INTO vehicle_damage_records (
-                            id, vehicle_id, listing_id, event_id, photo_history_id,
-                            component_zone, damage_type, severity, status, notes,
-                            markers_json, evidence_level, observed_at, created_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'minor', ?, ?, ?, 'declared', ?, ?)
-                        """,
+                    """,
+                    (
+                        str(uuid4()),
+                        vehicle_id,
+                        owner_user_id,
+                        f"{doc_count} comprovante(s)/manual(is) anexado(s)",
                         (
-                            str(uuid4()),
-                            vehicle_id,
-                            listing_id,
-                            history_event_id,
-                            photo_hist_id,
-                            zone,
-                            dmg_type,
-                            dmg_status,
-                            str(mr[6]) if mr[6] is not None else None,
-                            str(mr[7]) if mr[7] is not None else None,
-                            now,
-                            now,
+                            f"Vendedor anexou {doc_count} documento(s) de manutenção/manual "
+                            "na publicação do anúncio."
                         ),
-                    )
-                    counts["damages"] += 1
+                        now,
+                        listing_id,
+                        organization_id,
+                        country_code,
+                        json.dumps({"documentCount": doc_count, "listingId": listing_id}),
+                        now,
+                    ),
+                )
 
         if commit:
             self.conn.commit()
