@@ -45,12 +45,25 @@ def open_libsql_connection(settings: Settings) -> Any:
                 pass
         conn.execute("PRAGMA synchronous = NORMAL")
         conn.execute("PRAGMA busy_timeout = 5000")
-    else:
-        auth_token = settings.turso_auth_token.strip() or None
-        conn = libsql.connect(target, auth_token=auth_token)
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
 
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    auth_token = settings.turso_auth_token.strip() or None
+    conn = libsql.connect(target, auth_token=auth_token)
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
+    except Exception as exc:
+        try:
+            conn.close()
+        except Exception:
+            pass
+        if "stream not found" in str(exc).lower() and target.startswith("libsql://"):
+            https_target = target.replace("libsql://", "https://", 1)
+            conn = libsql.connect(https_target, auth_token=auth_token)
+            conn.execute("PRAGMA foreign_keys = ON")
+            return conn
+        raise
 
 
 def run_with_lock_retry[T](operation: Callable[[], T], max_attempts: int = 8) -> T:
