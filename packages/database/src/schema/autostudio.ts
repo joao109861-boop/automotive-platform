@@ -179,6 +179,9 @@ export const mediaAssets = sqliteTable(
     damageType: text("damage_type"),
     damageNotes: text("damage_notes"),
     damageMarkersJson: text("damage_markers_json"),
+    damageRepaired: integer("damage_repaired", { mode: "boolean" }).notNull().default(false),
+    damagePhotoStage: text("damage_photo_stage"),
+    damageGroupId: text("damage_group_id"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull()
   },
