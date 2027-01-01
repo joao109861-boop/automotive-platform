@@ -24,6 +24,16 @@ REQUIRED_TABLES = (
     "profiles",
     "vehicle_configurations",
     "vehicles",
+    "consent_records",
+    "vehicle_identity_audit",
+    "listing_snapshots",
+    "vehicle_commercial_passages",
+    "vehicle_photo_history",
+    "vehicle_damage_records",
+    "vehicle_documents",
+    "vehicle_reports",
+    "report_entitlements",
+    "acquisition_evaluations",
 )
 
 
@@ -108,7 +118,7 @@ def main() -> None:
             conn.commit()
 
     print(
-        "[verify-turso] OK: Turso remoto validado (tabelas Drizzle 0000–0002, FK=ON, "
+        "[verify-turso] OK: Turso remoto validado (tabelas Drizzle 0000–0026, FK=ON, "
         "escrita/leitura FastAPI, bloqueio FK, rollback e limpeza concluídos)."
     )
 
