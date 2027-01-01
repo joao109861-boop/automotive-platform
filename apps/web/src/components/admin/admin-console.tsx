@@ -18,6 +18,7 @@ import {
   XCircle
 } from "lucide-react";
 import type { AdminSecurityStatus } from "@/components/admin/admin-stepup-gate";
+import { AutoPassportAdminPanel } from "@/components/admin/autopassport-admin-panel";
 import type { PendingIdentityVerificationItem } from "@/components/portal/account-hub";
 import { PasskeyManagerCard } from "@/components/portal/passkey-manager-card";
 import { formatMinorCurrency } from "@/lib/format";
@@ -180,7 +181,8 @@ export function AdminConsole({
   initialIdentityVerifications = [],
   initialWhatsAppTemplates = [],
   initialSecurityStatus,
-  currentAdminUserId
+  currentAdminUserId,
+  initialTab = "matrix"
 }: {
   initialMatrix: AdminPlanMatrixPayload;
   initialPhysicalVerifications: AdminBranchPhysicalVerificationItem[];
@@ -189,10 +191,13 @@ export function AdminConsole({
   initialWhatsAppTemplates?: AdminWhatsAppTemplateItem[];
   initialSecurityStatus?: AdminSecurityStatus;
   currentAdminUserId?: string;
+  initialTab?: "users" | "matrix" | "physical" | "security" | "autopassport";
 }) {
   const router = useRouter();
   const tM2 = useTranslations("marco2");
-  const [tab, setTab] = useState<"users" | "matrix" | "physical" | "security">("matrix");
+  const [tab, setTab] = useState<"users" | "matrix" | "physical" | "security" | "autopassport">(
+    initialTab
+  );
   const [matrix, setMatrix] = useState<AdminPlanMatrixPayload>(initialMatrix);
   const [physicalQueue, setPhysicalQueue] = useState<AdminBranchPhysicalVerificationItem[]>(
     initialPhysicalVerifications
@@ -619,6 +624,16 @@ export function AdminConsole({
               data-testid="admin-tab-security"
             >
               Templates & Segurança Admin
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={tab === "autopassport" ? "primary" : "secondary"}
+              onClick={() => setTab("autopassport")}
+              iconLeft={<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
+              data-testid="admin-tab-autopassport"
+            >
+              AutoPassport & Auditoria
             </Button>
           </div>
           {securityStatus?.isElevated ? (
@@ -1320,6 +1335,8 @@ export function AdminConsole({
           </div>
         </div>
       ) : null}
+
+      {tab === "autopassport" ? <AutoPassportAdminPanel /> : null}
     </div>
   );
 }
