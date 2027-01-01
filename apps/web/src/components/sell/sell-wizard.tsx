@@ -356,6 +356,21 @@ export function SellWizard({
     [hydrateFromDetail, refreshDraftsList]
   );
 
+  const refreshDraftDetailOnly = useCallback(
+    async (draftId: string): Promise<AutoStudioDraftDetail | null> => {
+      const res = await fetch(`/api/autostudio/drafts/${encodeURIComponent(draftId)}`, {
+        cache: "no-store"
+      });
+      if (!res.ok) return null;
+      const detail = (await res.json()) as AutoStudioDraftDetail;
+      setActiveDetail(detail);
+      setSyncedRevision(detail.draft.revision ?? 1);
+      await refreshDraftsList();
+      return detail;
+    },
+    [refreshDraftsList, setSyncedRevision]
+  );
+
   function handleStep1Change(patch: Partial<Step1BasicDataValues>) {
     setStep1((prev) => {
       const next = { ...prev, ...patch };
@@ -695,7 +710,20 @@ export function SellWizard({
 
   const approvedPreviewVersions = useMemo(() => {
     if (!activeDetail) return [];
-    return activeDetail.assets.flatMap((asset) =>
+    const orderByCode = new Map<string, number>();
+    for (const step of captureSteps) {
+      orderByCode.set(step.code, step.sortOrder);
+    }
+    const orderedAssets = [...activeDetail.assets].sort((a, b) => {
+      const aDmg = a.captureStepCode === "damages" ? 1 : 0;
+      const bDmg = b.captureStepCode === "damages" ? 1 : 0;
+      if (aDmg !== bDmg) return aDmg - bDmg;
+      const aOrder = orderByCode.get(a.captureStepCode) ?? 999;
+      const bOrder = orderByCode.get(b.captureStepCode) ?? 999;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      return a.createdAt.localeCompare(b.createdAt);
+    });
+    return orderedAssets.flatMap((asset) =>
       asset.versions
         .filter((v) => v.versionKind !== "original_private" && v.approvalStatus === "approved")
         .map((v) => ({
@@ -706,10 +734,13 @@ export function SellWizard({
           captureStepCode: asset.captureStepCode,
           damageType: asset.damageType,
           damageNotes: asset.damageNotes,
-          damageMarkers: asset.damageMarkers
+          damageMarkers: asset.damageMarkers,
+          damageRepaired: Boolean(asset.damageRepaired),
+          damagePhotoStage: asset.damagePhotoStage ?? null,
+          damageGroupId: asset.damageGroupId ?? null
         }))
     );
-  }, [activeDetail]);
+  }, [activeDetail, captureSteps]);
 
   const parsedMajorMinor = step1.majorPrice.trim()
     ? parseMajorToMinorCurrency(step1.majorPrice, step1.currencyCode)
@@ -996,6 +1027,7 @@ export function SellWizard({
 
       {!publishedListingId && currentStep === 2 && activeDetail ? (
         <Step2PhotosStudio
+          key={activeDetail.draft.id}
           locale={locale}
           draftDetail={activeDetail}
           captureSteps={captureSteps}
@@ -1016,6 +1048,8 @@ export function SellWizard({
       {!publishedListingId && currentStep === 3 && activeDetail ? (
         <Step3Qualification
           locale={locale}
+          draftId={activeDetail.draft.id}
+          documents={activeDetail.documents ?? []}
           values={step3}
           damagePhotoCount={
             activeDetail.assets.filter((a) => a.captureStepCode === "damages").length
@@ -1024,6 +1058,9 @@ export function SellWizard({
           storeBranches={initialStoreBranches}
           storeSellers={initialStoreSellers}
           onChange={handleStep3Change}
+          onRefreshDraft={async () => {
+            await refreshDraftDetailOnly(activeDetail.draft.id);
+          }}
           onBack={() => void goToStep(2)}
           onContinue={() => void goToStep(4)}
           autosaveBadge={autosaveBadge}

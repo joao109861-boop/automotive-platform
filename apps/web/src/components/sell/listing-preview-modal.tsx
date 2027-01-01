@@ -25,7 +25,11 @@ import type { MarketplaceTcoResult } from "@/components/marketplace/listing-deta
 import { SellerIdentityBadges } from "@/components/marketplace/seller-identity-badges";
 import { TireConditionDisplay } from "@/components/marketplace/tire-condition-display";
 import type { PhysicalVehicleItem } from "@/components/portal/vehicles-manager";
-import { getDamageTypeLabel, type DamageMarkerPoint } from "@/lib/damage-types";
+import {
+  getDamageRepairBadgeLabel,
+  getDamageTypeLabel,
+  type DamageMarkerPoint
+} from "@/lib/damage-types";
 import { formatMileageKm, formatMinorCurrency } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,6 +46,9 @@ export interface PreviewMediaVersion {
   damageType?: string | null;
   damageNotes?: string | null;
   damageMarkers?: readonly DamageMarkerPoint[];
+  damageRepaired?: boolean;
+  damagePhotoStage?: string | null;
+  damageGroupId?: string | null;
 }
 
 export interface ListingPreviewModalProps {
@@ -115,9 +122,18 @@ export function ListingPreviewModal({
 }: ListingPreviewModalProps) {
   const [activeTab, setActiveTab] = useState<"card" | "page">("page");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [prevOpen, setPrevOpen] = useState(open);
   const [catalogDetail, setCatalogDetail] = useState<CatalogConfigurationDetail | null>(null);
   const [tco, setTco] = useState<MarketplaceTcoResult | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setActiveTab("page");
+      setLightboxIndex(null);
+    }
+  }
 
   const isEs = locale === "es-PY";
   const resolvedSellerType = sellerType ?? "private_seller";
@@ -125,8 +141,6 @@ export function ListingPreviewModal({
 
   useEffect(() => {
     if (!open) return;
-    setActiveTab("page");
-    setLightboxIndex(null);
 
     let cancelled = false;
     async function loadPreviewData() {
@@ -505,9 +519,18 @@ export function ListingPreviewModal({
                               className="space-y-2 rounded-lg border border-amber-500/30 bg-[#121416] p-2.5"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                                <Badge variant="warning">
-                                  Avaria: {getDamageTypeLabel(m.damageType, isEs)}
-                                </Badge>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <Badge variant="warning">
+                                    Avaria: {getDamageTypeLabel(m.damageType, isEs)}
+                                  </Badge>
+                                  <Badge variant={m.damageRepaired ? "ok" : "warning"}>
+                                    {getDamageRepairBadgeLabel(
+                                      m.damageRepaired,
+                                      m.damagePhotoStage,
+                                      isEs
+                                    )}
+                                  </Badge>
+                                </div>
                                 <span className="text-[#969DA6]">
                                   Placa oculta: {m.plateAnonymized ? "Sim" : "N/A"}
                                 </span>

@@ -20,9 +20,14 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { CurrencyCode, SupportedLocale } from "@automotive-platform/types";
-import { getDamageTypeLabel, type DamageMarkerPoint } from "@/lib/damage-types";
+import {
+  getDamageRepairBadgeLabel,
+  getDamageTypeLabel,
+  type DamageMarkerPoint
+} from "@/lib/damage-types";
 import { useCompare } from "@/components/compare-context";
 import { useFavorites } from "@/components/favorites-context";
+import { ListingAutoReportCta } from "@/components/autoreport/listing-autoreport-cta";
 import { DamagePhotoOverlay } from "@/components/marketplace/damage-photo-overlay";
 import { TireConditionDisplay } from "@/components/marketplace/tire-condition-display";
 import {
@@ -91,6 +96,9 @@ export interface MarketplaceListingDetailPayload {
     damageType?: string | null;
     damageNotes?: string | null;
     damageMarkers?: DamageMarkerPoint[];
+    damageRepaired?: boolean;
+    damagePhotoStage?: string | null;
+    damageGroupId?: string | null;
     url: string;
   }>;
   specifications: Array<{
@@ -504,6 +512,11 @@ export function ListingDetailView({
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
+              <ListingAutoReportCta
+                listingId={s.id}
+                sponsoredBySeller={Boolean(s.reportSponsorshipEnabled)}
+                isAuthenticated={isAuthenticated}
+              />
               {(() => {
                 const isEs = locale === "es-PY";
                 const regularMedia = detail.media.filter((m) => m.captureStepCode !== "damages");
@@ -597,9 +610,18 @@ export function ListingDetailView({
                                 className="space-y-2 rounded-lg border border-amber-500/30 bg-[#121416] p-2.5"
                               >
                                 <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                                  <Badge variant="warning">
-                                    Avaria: {getDamageTypeLabel(m.damageType, isEs)}
-                                  </Badge>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <Badge variant="warning">
+                                      Avaria: {getDamageTypeLabel(m.damageType, isEs)}
+                                    </Badge>
+                                    <Badge variant={m.damageRepaired ? "ok" : "warning"}>
+                                      {getDamageRepairBadgeLabel(
+                                        m.damageRepaired,
+                                        m.damagePhotoStage,
+                                        isEs
+                                      )}
+                                    </Badge>
+                                  </div>
                                   <span className="text-[#969DA6]">
                                     Placa oculta: {m.plateAnonymized ? "Sim" : "N/A"}
                                   </span>
