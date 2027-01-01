@@ -96,6 +96,12 @@ export const listingDrafts = sqliteTable(
       .default(false),
     frontTiresCondition: text("front_tires_condition"),
     rearTiresCondition: text("rear_tires_condition"),
+    wizardStep: integer("wizard_step").notNull().default(1),
+    revision: integer("revision").notNull().default(1),
+    idempotencyKey: text("idempotency_key"),
+    wizardPayloadJson: text("wizard_payload_json"),
+    identityResolutionStatus: text("identity_resolution_status").notNull().default("pending"),
+    identityMismatchJson: text("identity_mismatch_json"),
     autoSavedAt: text("auto_saved_at").notNull(),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull()
@@ -104,7 +110,8 @@ export const listingDrafts = sqliteTable(
     index("idx_listing_drafts_owner").on(table.ownerUserId),
     index("idx_listing_drafts_org").on(table.organizationId),
     index("idx_listing_drafts_vehicle").on(table.vehicleId),
-    index("idx_listing_drafts_status").on(table.status)
+    index("idx_listing_drafts_status").on(table.status),
+    index("idx_listing_drafts_idempotency").on(table.ownerUserId, table.idempotencyKey)
   ]
 );
 

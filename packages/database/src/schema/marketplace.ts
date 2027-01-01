@@ -68,6 +68,10 @@ export const listings = sqliteTable(
       .default(true),
     acceptsExchange: integer("accepts_exchange", { mode: "boolean" }).notNull().default(false),
     exchangeNotes: text("exchange_notes"),
+    reportSponsorshipEnabled: integer("report_sponsorship_enabled", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    reportSponsorshipMaxReports: integer("report_sponsorship_max_reports"),
     publishedAt: text("published_at").notNull(),
     expiresAt: text("expires_at"),
     createdAt: text("created_at").notNull(),

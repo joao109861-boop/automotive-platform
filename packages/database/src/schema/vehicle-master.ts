@@ -247,14 +247,18 @@ export const vehicles = sqliteTable(
     steeringPosition: text("steering_position").notNull(),
     steeringConversionStatus: text("steering_conversion_status").notNull(),
     exteriorColor: text("exterior_color"),
+    interiorColor: text("interior_color"),
     currentOdometerKm: integer("current_odometer_km"),
+    odometerUnit: text("odometer_unit").notNull().default("km"),
+    mergedIntoVehicleId: text("merged_into_vehicle_id"),
     status: text("status").notNull().default("registered"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull()
   },
   (table) => [
     index("idx_vehicles_owner_user").on(table.ownerUserId),
-    index("idx_vehicles_organization").on(table.organizationId)
+    index("idx_vehicles_organization").on(table.organizationId),
+    index("idx_vehicles_status").on(table.status)
   ]
 );
 
@@ -267,6 +271,9 @@ export const vehicleIdentifiers = sqliteTable(
       .references(() => vehicles.id, { onDelete: "cascade" }),
     identifierType: text("identifier_type").notNull(),
     normalizedHash: text("normalized_hash").notNull(),
+    hmacDigest: text("hmac_digest"),
+    hmacKeyVersion: integer("hmac_key_version").notNull().default(1),
+    marketCode: text("market_code"),
     maskedValue: text("masked_value").notNull(),
     isIsoStandard: integer("is_iso_standard", { mode: "boolean" }).notNull(),
     validationStatus: text("validation_status").notNull(),
@@ -274,6 +281,7 @@ export const vehicleIdentifiers = sqliteTable(
   },
   (table) => [
     uniqueIndex("uq_vehicle_identifiers_type_hash").on(table.identifierType, table.normalizedHash),
-    index("idx_vehicle_identifiers_vehicle_id").on(table.vehicleId)
+    index("idx_vehicle_identifiers_vehicle_id").on(table.vehicleId),
+    index("idx_vehicle_identifiers_hmac").on(table.identifierType, table.hmacDigest)
   ]
 );
