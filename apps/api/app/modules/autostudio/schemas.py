@@ -17,6 +17,14 @@ DamageType = Literal[
     "glass_light",
     "other",
 ]
+DamagePhotoStage = Literal["single", "before", "after"]
+VehicleDocumentCategory = Literal[
+    "maintenance_receipt",
+    "owner_manual",
+    "inspection_report",
+    "service_invoice",
+    "other",
+]
 TireCondition = Literal[
     "at_limit",
     "25_pct",
@@ -322,6 +330,9 @@ class UploadSessionCreateRequest(BaseModel):
     damage_markers: list[DamageMarkerPoint] | None = Field(
         default=None, alias="damageMarkers", max_length=10
     )
+    damage_repaired: bool = Field(default=False, alias="damageRepaired")
+    damage_photo_stage: DamagePhotoStage | None = Field(default=None, alias="damagePhotoStage")
+    damage_group_id: str | None = Field(default=None, alias="damageGroupId", max_length=64)
 
     model_config = {"populate_by_name": True}
 
@@ -379,6 +390,9 @@ class MediaAssetRead(BaseModel):
     damage_type: str | None = Field(default=None, alias="damageType")
     damage_notes: str | None = Field(default=None, alias="damageNotes")
     damage_markers: list[DamageMarkerPoint] = Field(default_factory=list, alias="damageMarkers")
+    damage_repaired: bool = Field(default=False, alias="damageRepaired")
+    damage_photo_stage: str | None = Field(default=None, alias="damagePhotoStage")
+    damage_group_id: str | None = Field(default=None, alias="damageGroupId")
     versions: list[MediaVersionRead]
     created_at: str = Field(alias="createdAt")
 
@@ -407,6 +421,8 @@ class AssetDamageUpdateRequest(BaseModel):
     damage_markers: list[DamageMarkerPoint] | None = Field(
         default=None, alias="damageMarkers", max_length=10
     )
+    damage_repaired: bool | None = Field(default=None, alias="damageRepaired")
+    damage_photo_stage: DamagePhotoStage | None = Field(default=None, alias="damagePhotoStage")
 
     model_config = {"populate_by_name": True}
 
@@ -561,9 +577,35 @@ class DraftStatusHistoryRead(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class DraftDocumentRead(BaseModel):
+    id: str
+    draft_id: str | None = Field(default=None, alias="draftId")
+    vehicle_id: str = Field(alias="vehicleId")
+    listing_id: str | None = Field(default=None, alias="listingId")
+    document_category: str = Field(alias="documentCategory")
+    original_filename: str = Field(alias="originalFilename")
+    mime_type: str = Field(alias="mimeType")
+    byte_size: int = Field(alias="byteSize")
+    sha256_hash: str = Field(alias="sha256Hash")
+    storage_backend: str = Field(alias="storageBackend")
+    notes: str | None = None
+    content_url: str = Field(alias="contentUrl")
+    created_at: str = Field(alias="createdAt")
+
+    model_config = {"populate_by_name": True}
+
+
+class DraftDocumentDeleteRead(BaseModel):
+    deleted_document_id: str = Field(alias="deletedDocumentId")
+    draft_id: str | None = Field(default=None, alias="draftId")
+
+    model_config = {"populate_by_name": True}
+
+
 class DraftDetailRead(BaseModel):
     draft: DraftSummaryRead
     assets: list[MediaAssetRead]
+    documents: list[DraftDocumentRead] = Field(default_factory=list)
     jobs: list[ProcessingJobRead]
     moderation_cases: list[ModerationCaseRead] = Field(alias="moderationCases")
     approvals: list[ApprovalRecordRead]

@@ -42,6 +42,8 @@ from app.modules.autostudio.schemas import (
     DraftCreateRequest,
     DraftDeleteRead,
     DraftDetailRead,
+    DraftDocumentDeleteRead,
+    DraftDocumentRead,
     DraftIdentityResolutionRead,
     DraftIdentityResolutionRequest,
     DraftStatusHistoryRead,
@@ -698,6 +700,20 @@ class AutoStudioRepository:
 
         def _delete() -> int:
             for did in draft_ids:
+                doc_keys = self.conn.execute(
+                    "SELECT storage_key FROM vehicle_documents "
+                    "WHERE draft_id = ? AND listing_id IS NULL",
+                    (did,),
+                ).fetchall()
+                for dk in doc_keys:
+                    if dk[0]:
+                        self.conn.execute(
+                            "DELETE FROM media_blobs WHERE storage_key = ?", (str(dk[0]),)
+                        )
+                self.conn.execute(
+                    "DELETE FROM vehicle_documents WHERE draft_id = ? AND listing_id IS NULL",
+                    (did,),
+                )
                 self.conn.execute("DELETE FROM approvals WHERE draft_id = ?", (did,))
                 self.conn.execute("DELETE FROM moderation_cases WHERE draft_id = ?", (did,))
                 self.conn.execute(
@@ -1456,6 +1472,9 @@ class AutoStudioRepository:
         damage_type: str | None = None
         damage_notes: str | None = None
         damage_markers_json: str | None = None
+        damage_repaired = False
+        damage_photo_stage: str | None = None
+        damage_group_id: str | None = None
         if payload.capture_step_code == "damages":
             candidate_type = payload.damage_type or "other"
             if candidate_type not in ALLOWED_DAMAGE_TYPES:
@@ -1467,6 +1486,50 @@ class AutoStudioRepository:
                 damage_markers_json = json.dumps(
                     [m.model_dump() for m in payload.damage_markers[:MAX_DAMAGE_MARKERS_PER_ASSET]]
                 )
+            damage_repaired = bool(payload.damage_repaired)
+            req_group_id = (payload.damage_group_id or "").strip() or None
+            damage_group_id = req_group_id or str(uuid4())
+            if not damage_repaired:
+                if payload.damage_photo_stage in ("before", "after"):
+                    raise BusinessRuleError(
+                        "Avaria não reparada aceita somente uma foto única (sem antes/depois)."
+                    )
+                damage_photo_stage = "single"
+                if req_group_id is not None and not payload.replace_existing:
+                    dup_single = self.conn.execute(
+                        """
+                        SELECT COUNT(*) FROM media_assets
+                        WHERE draft_id = ? AND capture_step_code = 'damages'
+                          AND damage_group_id = ? AND upload_status = 'uploaded'
+                        """,
+                        (payload.draft_id, req_group_id),
+                    ).fetchone()
+                    if dup_single and int(dup_single[0]) > 0:
+                        raise BusinessRuleError(
+                            "Avaria não reparada permite somente uma foto."
+                        )
+            else:
+                stage = payload.damage_photo_stage or "before"
+                if stage not in ("before", "after"):
+                    raise BusinessRuleError(
+                        "Avaria reparada exige etapa 'before' (antes) ou 'after' (depois)."
+                    )
+                damage_photo_stage = stage
+                if req_group_id is not None and not payload.replace_existing:
+                    dup_stage = self.conn.execute(
+                        """
+                        SELECT COUNT(*) FROM media_assets
+                        WHERE draft_id = ? AND capture_step_code = 'damages'
+                          AND damage_group_id = ? AND damage_photo_stage = ?
+                          AND upload_status = 'uploaded'
+                        """,
+                        (payload.draft_id, req_group_id, stage),
+                    ).fetchone()
+                    if dup_stage and int(dup_stage[0]) > 0:
+                        raise BusinessRuleError(
+                            "Já existe uma foto para esta etapa (antes/depois) desta avaria."
+                        )
+
             dmg_count_row = self.conn.execute(
                 """
                 SELECT COUNT(*) FROM media_assets
@@ -1475,7 +1538,24 @@ class AutoStudioRepository:
                 """,
                 (payload.draft_id,),
             ).fetchone()
-            if dmg_count_row and int(dmg_count_row[0]) >= MAX_DAMAGE_PHOTOS_PER_DRAFT:
+            # Quando substitui uma foto do mesmo grupo/etapa, não bloqueia pelo limite
+            replacing_same_slot = False
+            if payload.replace_existing and req_group_id is not None:
+                slot_row = self.conn.execute(
+                    """
+                    SELECT COUNT(*) FROM media_assets
+                    WHERE draft_id = ? AND capture_step_code = 'damages'
+                      AND damage_group_id = ? AND damage_photo_stage = ?
+                      AND upload_status = 'uploaded'
+                    """,
+                    (payload.draft_id, req_group_id, damage_photo_stage),
+                ).fetchone()
+                replacing_same_slot = bool(slot_row and int(slot_row[0]) > 0)
+            if (
+                not replacing_same_slot
+                and dmg_count_row
+                and int(dmg_count_row[0]) >= MAX_DAMAGE_PHOTOS_PER_DRAFT
+            ):
                 raise BusinessRuleError(
                     f"Limite de {MAX_DAMAGE_PHOTOS_PER_DRAFT} fotos de avarias "
                     "atingido para este rascunho."
@@ -1512,9 +1592,12 @@ class AutoStudioRepository:
                     original_filename, mime_type, byte_size, width_px, height_px,
                     sha256_hash, exif_stripped, upload_status, moderation_status,
                     detected_vehicle_count, plate_detected, plate_bbox_json,
-                    damage_type, damage_notes, damage_markers_json, created_at, updated_at
+                    damage_type, damage_notes, damage_markers_json,
+                    damage_repaired, damage_photo_stage, damage_group_id,
+                    created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, 'private', 'pending', ?, ?, ?, ?, 0, 0,
-                          'pending', 1, 'pending_upload', 'pending', 1, 0, NULL, ?, ?, ?, ?, ?)
+                          'pending', 1, 'pending_upload', 'pending', 1, 0, NULL,
+                          ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     asset_id,
@@ -1530,6 +1613,9 @@ class AutoStudioRepository:
                     damage_type,
                     damage_notes,
                     damage_markers_json,
+                    1 if damage_repaired else 0,
+                    damage_photo_stage,
+                    damage_group_id,
                     now,
                     now,
                 ),
@@ -1561,7 +1647,8 @@ class AutoStudioRepository:
         asset_row = self.conn.execute(
             """
             SELECT id, draft_id, vehicle_id, owner_user_id, organization_id,
-                   capture_step_code, original_filename, upload_status
+                   capture_step_code, original_filename, upload_status,
+                   damage_group_id, damage_photo_stage
             FROM media_assets
             WHERE id = ?
             """,
@@ -1611,11 +1698,17 @@ class AutoStudioRepository:
         bbox_json = json.dumps(list(plate_bbox)) if plate_bbox else None
 
         capture_step_code = str(asset_row[5])
+        current_damage_group_id = (
+            str(asset_row[8]) if len(asset_row) > 8 and asset_row[8] is not None else None
+        )
+        current_damage_stage = (
+            str(asset_row[9]) if len(asset_row) > 9 and asset_row[9] is not None else None
+        )
 
         def _commit_upload() -> None:
             old_rows = self.conn.execute(
                 """
-                SELECT id, upload_status FROM media_assets
+                SELECT id, upload_status, damage_group_id, damage_photo_stage FROM media_assets
                 WHERE draft_id = ? AND capture_step_code = ? AND id != ?
                 """,
                 (draft_id, capture_step_code, asset_id),
@@ -1625,7 +1718,14 @@ class AutoStudioRepository:
                     self._delete_media_asset_tx(draft_id, str(old_r[0]))
             else:
                 for old_r in old_rows:
-                    if str(old_r[1]) == "pending_upload":
+                    old_status = str(old_r[1])
+                    old_group = str(old_r[2]) if old_r[2] is not None else None
+                    old_stage = str(old_r[3]) if old_r[3] is not None else None
+                    if old_status == "pending_upload" or (
+                        current_damage_group_id
+                        and old_group == current_damage_group_id
+                        and old_stage == current_damage_stage
+                    ):
                         self._delete_media_asset_tx(draft_id, str(old_r[0]))
 
             self.conn.execute(
@@ -2101,7 +2201,8 @@ class AutoStudioRepository:
     ) -> MediaAssetRead:
         asset_row = self.conn.execute(
             """
-            SELECT id, draft_id, capture_step_code, upload_status
+            SELECT id, draft_id, capture_step_code, upload_status,
+                   damage_repaired, damage_photo_stage
             FROM media_assets
             WHERE id = ?
             """,
@@ -2118,6 +2219,32 @@ class AutoStudioRepository:
         if payload.damage_type not in ALLOWED_DAMAGE_TYPES:
             raise BusinessRuleError(f"Invalid damage type: {payload.damage_type}.")
 
+        next_repaired = (
+            bool(payload.damage_repaired)
+            if "damage_repaired" in payload.model_fields_set
+            and payload.damage_repaired is not None
+            else bool(asset_row[4])
+        )
+        cur_stage = str(asset_row[5]) if asset_row[5] is not None else None
+        if not next_repaired:
+            if (
+                "damage_photo_stage" in payload.model_fields_set
+                and payload.damage_photo_stage in ("before", "after")
+            ):
+                raise BusinessRuleError(
+                    "Avaria não reparada aceita somente foto única (sem antes/depois)."
+                )
+            next_stage: str | None = "single"
+        else:
+            req_stage = (
+                payload.damage_photo_stage
+                if "damage_photo_stage" in payload.model_fields_set
+                else cur_stage
+            )
+            if req_stage not in ("before", "after"):
+                req_stage = "before"
+            next_stage = req_stage
+
         cleaned_notes = (payload.damage_notes or "").strip()
         damage_notes = cleaned_notes[:MAX_DAMAGE_NOTES_LEN] if cleaned_notes else None
         markers_list = payload.damage_markers or []
@@ -2132,10 +2259,19 @@ class AutoStudioRepository:
             self.conn.execute(
                 """
                 UPDATE media_assets
-                SET damage_type = ?, damage_notes = ?, damage_markers_json = ?, updated_at = ?
+                SET damage_type = ?, damage_notes = ?, damage_markers_json = ?,
+                    damage_repaired = ?, damage_photo_stage = ?, updated_at = ?
                 WHERE id = ?
                 """,
-                (payload.damage_type, damage_notes, markers_json, now, asset_id),
+                (
+                    payload.damage_type,
+                    damage_notes,
+                    markers_json,
+                    1 if next_repaired else 0,
+                    next_stage,
+                    now,
+                    asset_id,
+                ),
             )
             self.conn.commit()
 
@@ -2149,7 +2285,8 @@ class AutoStudioRepository:
                    storage_backend, original_filename, mime_type, byte_size,
                    width_px, height_px, exif_stripped, upload_status, moderation_status,
                    detected_vehicle_count, plate_detected, plate_bbox_json, created_at,
-                   damage_type, damage_notes, damage_markers_json
+                   damage_type, damage_notes, damage_markers_json,
+                   damage_repaired, damage_photo_stage, damage_group_id
             FROM media_assets
             WHERE id = ?
             """,
@@ -2228,6 +2365,9 @@ class AutoStudioRepository:
             damageType=str(row[18]) if len(row) > 18 and row[18] is not None else None,
             damageNotes=str(row[19]) if len(row) > 19 and row[19] is not None else None,
             damageMarkers=parsed_markers,
+            damageRepaired=bool(row[21]) if len(row) > 21 and row[21] is not None else False,
+            damagePhotoStage=str(row[22]) if len(row) > 22 and row[22] is not None else None,
+            damageGroupId=str(row[23]) if len(row) > 23 and row[23] is not None else None,
             versions=versions,
             createdAt=str(row[17]),
         )
@@ -3247,9 +3387,13 @@ class AutoStudioRepository:
             str(r[0])
             for r in self.conn.execute(
                 """
-                SELECT id FROM media_assets
-                WHERE draft_id = ? AND upload_status = 'uploaded'
-                ORDER BY created_at ASC
+                SELECT ma.id
+                FROM media_assets ma
+                LEFT JOIN photo_capture_steps pcs ON pcs.code = ma.capture_step_code
+                WHERE ma.draft_id = ? AND ma.upload_status = 'uploaded'
+                ORDER BY CASE WHEN ma.capture_step_code = 'damages' THEN 1 ELSE 0 END ASC,
+                         COALESCE(pcs.sort_order, 999) ASC,
+                         ma.created_at ASC
                 """,
                 (draft_id,),
             ).fetchall()
@@ -3369,12 +3513,244 @@ class AutoStudioRepository:
                 createdAt=str(rp_row[15]),
             )
 
+        documents = self._list_draft_documents(draft_id)
         return DraftDetailRead(
             draft=self._row_to_draft_summary(draft_row),
             assets=assets,
+            documents=documents,
             jobs=jobs,
             moderationCases=mod_cases,
             approvals=approvals,
             latestPresaleReport=latest_report,
             statusHistory=history,
         )
+
+    def _list_draft_documents(self, draft_id: str) -> list[DraftDocumentRead]:
+        rows = self.conn.execute(
+            """
+            SELECT id, draft_id, vehicle_id, listing_id, document_category,
+                   original_filename, mime_type, byte_size, sha256_hash,
+                   storage_backend, notes, created_at
+            FROM vehicle_documents
+            WHERE draft_id = ? AND status = 'active'
+            ORDER BY created_at ASC
+            """,
+            (draft_id,),
+        ).fetchall()
+        return [
+            DraftDocumentRead(
+                id=str(r[0]),
+                draftId=str(r[1]) if r[1] is not None else None,
+                vehicleId=str(r[2]),
+                listingId=str(r[3]) if r[3] is not None else None,
+                documentCategory=str(r[4]),
+                originalFilename=str(r[5]),
+                mimeType=str(r[6]),
+                byteSize=int(r[7]),
+                sha256Hash=str(r[8]),
+                storageBackend=str(r[9]),
+                notes=str(r[10]) if r[10] is not None else None,
+                contentUrl=f"/api/v1/autostudio/documents/{r[0]}/content",
+                createdAt=str(r[11]),
+            )
+            for r in rows
+        ]
+
+    def upload_draft_document(
+        self,
+        *,
+        user_id: str,
+        draft_id: str,
+        filename: str,
+        mime_type: str,
+        raw_bytes: bytes,
+        document_category: str = "maintenance_receipt",
+        notes: str | None = None,
+    ) -> DraftDocumentRead:
+        allowed_categories = {
+            "maintenance_receipt",
+            "owner_manual",
+            "inspection_report",
+            "service_invoice",
+            "other",
+        }
+        max_documents_per_draft = 10
+        max_document_bytes = 10 * 1024 * 1024
+
+        draft = self._assert_draft_access(draft_id, user_id)
+        if str(draft[5]) == "published":
+            raise BusinessRuleError("Rascunho já publicado não aceita novos anexos.")
+
+        category = (document_category or "maintenance_receipt").strip()
+        if category not in allowed_categories:
+            raise BusinessRuleError(f"Categoria de documento inválida: {category}.")
+
+        count_row = self.conn.execute(
+            """
+            SELECT COUNT(*) FROM vehicle_documents
+            WHERE draft_id = ? AND status = 'active'
+            """,
+            (draft_id,),
+        ).fetchone()
+        if count_row and int(count_row[0]) >= max_documents_per_draft:
+            raise BusinessRuleError(
+                f"Limite de {max_documents_per_draft} documentos atingido para este rascunho."
+            )
+
+        if not raw_bytes or len(raw_bytes) > max_document_bytes:
+            raise BusinessRuleError("O arquivo deve ter entre 1 byte e 10 MB.")
+
+        safe_name = os.path.basename((filename or "documento").strip())[:180] or "documento"
+        normalized_mime = (mime_type or "").split(";")[0].strip().lower()
+        if not normalized_mime and safe_name.lower().endswith(".pdf"):
+            normalized_mime = "application/pdf"
+
+        if normalized_mime == "application/pdf" or safe_name.lower().endswith(".pdf"):
+            if not raw_bytes.startswith(b"%PDF-"):
+                raise BusinessRuleError("Arquivo PDF inválido.")
+            final_bytes = raw_bytes
+            final_mime = "application/pdf"
+            ext = "pdf"
+            sha256_hex = hashlib.sha256(final_bytes).hexdigest()
+        elif normalized_mime in ("image/jpeg", "image/jpg", "image/png", "image/webp"):
+            try:
+                validated = validate_and_strip_exif(raw_bytes)
+            except MediaValidationError as exc:
+                raise BusinessRuleError(str(exc)) from exc
+            final_bytes = validated.sanitized_bytes
+            final_mime = validated.mime_type
+            ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[validated.output_format]
+            sha256_hex = validated.sha256_hash
+        else:
+            raise BusinessRuleError(
+                "Formato não suportado. Envie foto (JPEG, PNG, WebP) ou PDF."
+            )
+
+        doc_id = str(uuid4())
+        vehicle_id = str(draft[1])
+        org_id = str(draft[3]) if draft[3] is not None else None
+        storage_key = f"private/documents/{vehicle_id}/{doc_id}.{ext}"
+        cleaned_notes = (notes or "").strip()[:300] or None
+        now = _utc_now()
+
+        # Persiste o binário diretamente no banco (media_blobs) para garantir disponibilidade
+        backend = self.storage.put_bytes(
+            storage_key=storage_key,
+            storage_scope="private_document",
+            mime_type=final_mime,
+            content=final_bytes,
+            persist_to_db=True,
+        )
+
+        def _insert_doc() -> None:
+            self.conn.execute(
+                """
+                INSERT INTO vehicle_documents (
+                    id, vehicle_id, draft_id, listing_id, owner_user_id, organization_id,
+                    document_category, original_filename, mime_type, byte_size,
+                    sha256_hash, storage_scope, storage_backend, storage_key,
+                    notes, evidence_level, status, created_at, updated_at
+                ) VALUES (
+                    ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?,
+                    'private_document', ?, ?, ?, 'declared_document', 'active', ?, ?
+                )
+                """,
+                (
+                    doc_id,
+                    vehicle_id,
+                    draft_id,
+                    user_id,
+                    org_id,
+                    category,
+                    safe_name,
+                    final_mime,
+                    len(final_bytes),
+                    sha256_hex,
+                    backend,
+                    storage_key,
+                    cleaned_notes,
+                    now,
+                    now,
+                ),
+            )
+            self.conn.commit()
+
+        run_with_lock_retry(_insert_doc)
+        return DraftDocumentRead(
+            id=doc_id,
+            draftId=draft_id,
+            vehicleId=vehicle_id,
+            listingId=None,
+            documentCategory=category,
+            originalFilename=safe_name,
+            mimeType=final_mime,
+            byteSize=len(final_bytes),
+            sha256Hash=sha256_hex,
+            storageBackend=backend,
+            notes=cleaned_notes,
+            contentUrl=f"/api/v1/autostudio/documents/{doc_id}/content",
+            createdAt=now,
+        )
+
+    def read_draft_document_content(
+        self, user_id: str, document_id: str
+    ) -> tuple[bytes, str, str]:
+        row = self.conn.execute(
+            """
+            SELECT storage_key, mime_type, original_filename, owner_user_id,
+                   organization_id, draft_id
+            FROM vehicle_documents
+            WHERE id = ? AND status = 'active'
+            """,
+            (document_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("Documento não encontrado.")
+
+        owner_id = str(row[3])
+        org_id = str(row[4]) if row[4] is not None else None
+        allowed = owner_id == user_id or self._is_admin(user_id)
+        if not allowed and org_id:
+            allowed = self._has_org_membership(org_id, user_id)
+        if not allowed:
+            raise PermissionDeniedError("Você não tem permissão para acessar este documento.")
+
+        data = self.storage.get_bytes(str(row[0]))
+        if data is None:
+            raise ResourceNotFoundError("Conteúdo do documento não encontrado.")
+        return data, str(row[1]), str(row[2])
+
+    def delete_draft_document(
+        self, user_id: str, document_id: str
+    ) -> DraftDocumentDeleteRead:
+        row = self.conn.execute(
+            """
+            SELECT id, draft_id, listing_id, storage_key
+            FROM vehicle_documents
+            WHERE id = ? AND status = 'active'
+            """,
+            (document_id,),
+        ).fetchone()
+        if row is None:
+            raise ResourceNotFoundError("Documento não encontrado.")
+        draft_id = str(row[1]) if row[1] is not None else None
+        listing_id = str(row[2]) if row[2] is not None else None
+        if listing_id is not None:
+            raise BusinessRuleError(
+                "Não é possível excluir um documento vinculado a anúncio publicado."
+            )
+        if draft_id is not None:
+            draft_row = self._assert_draft_access(draft_id, user_id)
+            if str(draft_row[5]) == "published":
+                raise BusinessRuleError(
+                    "Não é possível excluir documentos de um rascunho já publicado."
+                )
+        storage_key = str(row[3])
+
+        def _delete_doc() -> None:
+            self.conn.execute("DELETE FROM media_blobs WHERE storage_key = ?", (storage_key,))
+            self.conn.execute("DELETE FROM vehicle_documents WHERE id = ?", (document_id,))
+            self.conn.commit()
+
+        run_with_lock_retry(_delete_doc)
+        return DraftDocumentDeleteRead(deletedDocumentId=document_id, draftId=draft_id)

@@ -781,6 +781,15 @@ class MarketplaceRepository:
                         now,
                     ),
                 )
+            # Vincula comprovantes/manuais anexados ao rascunho ao anúncio publicado
+            self.conn.execute(
+                """
+                UPDATE vehicle_documents
+                SET listing_id = ?, updated_at = ?
+                WHERE draft_id = ? AND status = 'active'
+                """,
+                (listing_id, now, payload.draft_id),
+            )
             # Captura histórica passiva (Fase 3): snapshot v1, passagem, fotos e avarias
             AutoPassportCaptureService(self.conn).capture_listing_published(
                 listing_id=listing_id,
@@ -1303,7 +1312,8 @@ class MarketplaceRepository:
             SELECT lm.id, lm.media_version_id, lm.sort_order, lm.is_cover,
                    lm.is_virtual_environment, lm.plate_anonymized,
                    ma.capture_step_code, ma.damage_type, ma.damage_notes,
-                   ma.damage_markers_json
+                   ma.damage_markers_json, ma.damage_repaired, ma.damage_photo_stage,
+                   ma.damage_group_id
             FROM listing_media lm
             JOIN media_versions mv ON mv.id = lm.media_version_id
             JOIN media_assets ma ON ma.id = mv.media_asset_id
@@ -1483,12 +1493,22 @@ class MarketplaceRepository:
                 return []
             return []
 
+        doc_count_row = self.conn.execute(
+            """
+            SELECT COUNT(*) FROM vehicle_documents
+            WHERE listing_id = ? AND status = 'active'
+            """,
+            (listing_id,),
+        ).fetchone()
+        maintenance_docs_count = int(doc_count_row[0] or 0) if doc_count_row else 0
+
         return ListingDetailRead(
             summary=summary,
             description=str(row[21]),
             exchangeNotes=str(row[22]) if row[22] is not None else None,
             conditionSummary=str(cond_row[0]) if cond_row else "Condição declarada pelo vendedor.",
             hasServiceRecords=bool(cond_row[1]) if cond_row else False,
+            maintenanceDocumentsCount=maintenance_docs_count,
             declaredAnnualInsuranceMinor=declared_insurance,
             noDamagesDeclared=(
                 bool(cond_row[3])
@@ -1529,6 +1549,9 @@ class MarketplaceRepository:
                     damageType=str(m[7]) if len(m) > 7 and m[7] is not None else None,
                     damageNotes=str(m[8]) if len(m) > 8 and m[8] is not None else None,
                     damageMarkers=_parse_damage_markers(m[9] if len(m) > 9 else None),
+                    damageRepaired=bool(m[10]) if len(m) > 10 and m[10] is not None else False,
+                    damagePhotoStage=str(m[11]) if len(m) > 11 and m[11] is not None else None,
+                    damageGroupId=str(m[12]) if len(m) > 12 and m[12] is not None else None,
                     url=f"/api/v1/marketplace/media/{m[1]}",
                 )
                 for m in media_rows

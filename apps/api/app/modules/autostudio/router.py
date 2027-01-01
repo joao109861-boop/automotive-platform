@@ -30,6 +30,8 @@ from app.modules.autostudio.schemas import (
     DraftCreateRequest,
     DraftDeleteRead,
     DraftDetailRead,
+    DraftDocumentDeleteRead,
+    DraftDocumentRead,
     DraftIdentityResolutionRead,
     DraftIdentityResolutionRequest,
     DraftSummaryRead,
@@ -511,4 +513,74 @@ def update_presale_recommendation(
                 user.user_id, rec_id, payload
             )
         except (PermissionDeniedError, ResourceNotFoundError) as exc:
+            raise _map_error(exc) from exc
+
+
+@router.post(
+    "/autostudio/drafts/{draft_id}/documents",
+    response_model=DraftDocumentRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_draft_document(
+    draft_id: str,
+    file: Annotated[UploadFile, File()],
+    user: ActiveUserDep,
+    settings: SettingsDep,
+    document_category: Annotated[str, Form(alias="documentCategory")] = "maintenance_receipt",
+    notes: Annotated[str | None, Form()] = None,
+) -> DraftDocumentRead:
+    raw_bytes = await file.read()
+    with get_db_connection(settings) as conn:
+        try:
+            return AutoStudioRepository(conn).upload_draft_document(
+                user_id=user.user_id,
+                draft_id=draft_id,
+                filename=file.filename or "documento",
+                mime_type=file.content_type or "",
+                raw_bytes=raw_bytes,
+                document_category=document_category,
+                notes=notes,
+            )
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _map_error(exc) from exc
+
+
+@router.get("/autostudio/documents/{document_id}/content")
+def get_draft_document_content(
+    document_id: str,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> Response:
+    with get_db_connection(settings) as conn:
+        try:
+            data, mime_type, filename = AutoStudioRepository(conn).read_draft_document_content(
+                user.user_id, document_id
+            )
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+            raise _map_error(exc) from exc
+    safe_name = filename.replace('"', "").replace("\r", "").replace("\n", "")
+    return Response(
+        content=data,
+        media_type=mime_type,
+        headers={
+            "Content-Disposition": f'inline; filename="{safe_name}"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.delete(
+    "/autostudio/documents/{document_id}",
+    response_model=DraftDocumentDeleteRead,
+)
+def delete_draft_document(
+    document_id: str,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> DraftDocumentDeleteRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return AutoStudioRepository(conn).delete_draft_document(user.user_id, document_id)
+        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
             raise _map_error(exc) from exc

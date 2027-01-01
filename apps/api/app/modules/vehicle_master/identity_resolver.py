@@ -501,6 +501,14 @@ class VehicleIdentityResolver:
                     """,
                     (canonical_vehicle_id, now, draft_id),
                 )
+                self.conn.execute(
+                    """
+                    UPDATE vehicle_documents
+                    SET vehicle_id = ?, updated_at = ?
+                    WHERE draft_id = ?
+                    """,
+                    (canonical_vehicle_id, now, draft_id),
+                )
                 if draft_veh["status"] == "provisional_draft":
                     other_draft = self.conn.execute(
                         "SELECT 1 FROM listing_drafts WHERE vehicle_id = ? AND id != ? LIMIT 1",

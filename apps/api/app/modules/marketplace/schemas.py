@@ -89,6 +89,9 @@ class PublicListingMediaRead(BaseModel):
     damage_type: str | None = Field(default=None, alias="damageType")
     damage_notes: str | None = Field(default=None, alias="damageNotes")
     damage_markers: list[DamageMarkerPoint] = Field(default_factory=list, alias="damageMarkers")
+    damage_repaired: bool = Field(default=False, alias="damageRepaired")
+    damage_photo_stage: str | None = Field(default=None, alias="damagePhotoStage")
+    damage_group_id: str | None = Field(default=None, alias="damageGroupId")
     url: str
 
     model_config = {"populate_by_name": True}
@@ -207,6 +210,7 @@ class ListingDetailRead(BaseModel):
     exchange_notes: str | None = Field(alias="exchangeNotes")
     condition_summary: str = Field(alias="conditionSummary")
     has_service_records: bool = Field(alias="hasServiceRecords")
+    maintenance_documents_count: int = Field(default=0, alias="maintenanceDocumentsCount")
     declared_annual_insurance_minor: int | None = Field(alias="declaredAnnualInsuranceMinor")
     no_damages_declared: bool = Field(default=False, alias="noDamagesDeclared")
     front_tires_condition: str | None = Field(default=None, alias="frontTiresCondition")

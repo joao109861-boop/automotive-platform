@@ -47,8 +47,9 @@ class MediaStorage:
         storage_scope: str,
         mime_type: str,
         content: bytes,
+        persist_to_db: bool = False,
     ) -> str:
-        backend = self.backend_name
+        backend = "turso_media_blobs" if persist_to_db else self.backend_name
         if backend == "turso_media_blobs":
             encoded = base64.b64encode(content).decode("ascii")
             now = _utc_now()
