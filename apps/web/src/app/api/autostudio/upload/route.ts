@@ -35,8 +35,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const autoApprove = String(incoming.get("autoApprove") ?? "false") === "true";
   const damageTypeRaw = incoming.get("damageType");
   const damageNotesRaw = incoming.get("damageNotes");
+  const damageRepairedRaw = incoming.get("damageRepaired");
+  const damagePhotoStageRaw = incoming.get("damagePhotoStage");
+  const damageGroupIdRaw = incoming.get("damageGroupId");
   const damageType = typeof damageTypeRaw === "string" ? damageTypeRaw.trim() : "";
   const damageNotes = typeof damageNotesRaw === "string" ? damageNotesRaw.trim() : "";
+  const damageRepaired = String(damageRepairedRaw ?? "false") === "true";
+  const damagePhotoStage =
+    typeof damagePhotoStageRaw === "string" ? damagePhotoStageRaw.trim() : "";
+  const damageGroupId = typeof damageGroupIdRaw === "string" ? damageGroupIdRaw.trim() : "";
 
   if (!(file instanceof File) || !draftId) {
     return NextResponse.json({ error: "missing_file_or_draft" }, { status: 400 });
@@ -55,6 +62,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
   if (damageNotes) {
     sessionBody.damageNotes = damageNotes;
+  }
+  if (captureStepCode === "damages") {
+    sessionBody.damageRepaired = damageRepaired;
+    if (damagePhotoStage) {
+      sessionBody.damagePhotoStage = damagePhotoStage;
+    }
+    if (damageGroupId) {
+      sessionBody.damageGroupId = damageGroupId;
+    }
   }
 
   const sessionRes = await callFastApiAuthenticated<UploadSessionResponse>(
