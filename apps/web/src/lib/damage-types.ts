@@ -39,10 +39,29 @@ export const DAMAGE_TYPE_OPTIONS: readonly DamageTypeOption[] = [
   { value: "other", labelPt: "Outro", labelEs: "Otro" }
 ];
 
+export type DamagePhotoStage = "single" | "before" | "after";
+
 export function getDamageTypeLabel(code: string | null | undefined, isEs = false): string {
   const found = DAMAGE_TYPE_OPTIONS.find((opt) => opt.value === code);
   if (found) return isEs ? found.labelEs : found.labelPt;
   return isEs ? "Otro" : "Outro";
+}
+
+export function getDamageRepairBadgeLabel(
+  repaired: boolean | null | undefined,
+  stage: string | null | undefined,
+  isEs = false
+): string {
+  if (repaired) {
+    if (stage === "before") {
+      return isEs ? "Reparado · Antes" : "Reparado · Antes";
+    }
+    if (stage === "after") {
+      return isEs ? "Reparado · Después" : "Reparado · Depois";
+    }
+    return isEs ? "Reparado" : "Reparado";
+  }
+  return isEs ? "No reparado" : "Não reparado";
 }
 
 export type TireConditionCode =
