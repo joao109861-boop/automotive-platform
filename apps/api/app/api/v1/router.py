@@ -10,7 +10,9 @@ from app.core.database import get_db_connection
 from app.core.security import AuthenticatedSubject, require_authenticated_subject
 from app.modules.autoparts.router import router as autoparts_router
 from app.modules.autopassport.router import router as autopassport_router
+from app.modules.autoreport.router import router as autoreport_router
 from app.modules.autostudio.router import router as autostudio_router
+from app.modules.autotrade.router import router as autotrade_router
 from app.modules.commercial.router import router as commercial_router
 from app.modules.garage_service.router import router as garage_service_router
 from app.modules.identity.router import router as identity_router
@@ -42,7 +44,9 @@ router.include_router(identity_router)
 router.include_router(vehicle_master_router)
 router.include_router(autoparts_router)
 router.include_router(autopassport_router)
+router.include_router(autoreport_router)
 router.include_router(autostudio_router)
+router.include_router(autotrade_router)
 router.include_router(commercial_router)
 router.include_router(garage_service_router)
 router.include_router(marketplace_router)
