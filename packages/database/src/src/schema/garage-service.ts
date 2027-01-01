@@ -55,6 +55,9 @@ export const odometerRecords = sqliteTable(
     recordedAt: text("recorded_at").notNull(),
     evidenceLevel: text("evidence_level").notNull().default("declared"),
     sourceLabel: text("source_label").notNull(),
+    sourceId: text("source_id"),
+    rawValue: integer("raw_value"),
+    originalUnit: text("original_unit").notNull().default("km"),
     rollbackReviewFlagged: integer("rollback_review_flagged", { mode: "boolean" })
       .notNull()
       .default(false),
@@ -77,6 +80,14 @@ export const vehicleHistoryEvents = sqliteTable(
     title: text("title").notNull(),
     summary: text("summary").notNull(),
     occurredAt: text("occurred_at").notNull(),
+    sourceType: text("source_type").notNull().default("platform"),
+    sourceId: text("source_id"),
+    organizationId: text("organization_id").references(() => organizations.id, {
+      onDelete: "set null"
+    }),
+    countryCode: text("country_code"),
+    status: text("status").notNull().default("active"),
+    supersedesEventId: text("supersedes_event_id"),
     metadataJson: text("metadata_json"),
     createdAt: text("created_at").notNull()
   },

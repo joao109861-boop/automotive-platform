@@ -91,6 +91,17 @@ export const listingDrafts = sqliteTable(
       onDelete: "set null"
     }),
     notes: text("notes"),
+    noDamagesDeclared: integer("no_damages_declared", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    frontTiresCondition: text("front_tires_condition"),
+    rearTiresCondition: text("rear_tires_condition"),
+    wizardStep: integer("wizard_step").notNull().default(1),
+    revision: integer("revision").notNull().default(1),
+    idempotencyKey: text("idempotency_key"),
+    wizardPayloadJson: text("wizard_payload_json"),
+    identityResolutionStatus: text("identity_resolution_status").notNull().default("pending"),
+    identityMismatchJson: text("identity_mismatch_json"),
     autoSavedAt: text("auto_saved_at").notNull(),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull()
@@ -99,7 +110,8 @@ export const listingDrafts = sqliteTable(
     index("idx_listing_drafts_owner").on(table.ownerUserId),
     index("idx_listing_drafts_org").on(table.organizationId),
     index("idx_listing_drafts_vehicle").on(table.vehicleId),
-    index("idx_listing_drafts_status").on(table.status)
+    index("idx_listing_drafts_status").on(table.status),
+    index("idx_listing_drafts_idempotency").on(table.ownerUserId, table.idempotencyKey)
   ]
 );
 
@@ -166,6 +178,10 @@ export const mediaAssets = sqliteTable(
     plateBboxJson: text("plate_bbox_json"),
     damageType: text("damage_type"),
     damageNotes: text("damage_notes"),
+    damageMarkersJson: text("damage_markers_json"),
+    damageRepaired: integer("damage_repaired", { mode: "boolean" }).notNull().default(false),
+    damagePhotoStage: text("damage_photo_stage"),
+    damageGroupId: text("damage_group_id"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull()
   },

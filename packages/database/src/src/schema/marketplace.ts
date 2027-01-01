@@ -68,6 +68,10 @@ export const listings = sqliteTable(
       .default(true),
     acceptsExchange: integer("accepts_exchange", { mode: "boolean" }).notNull().default(false),
     exchangeNotes: text("exchange_notes"),
+    reportSponsorshipEnabled: integer("report_sponsorship_enabled", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    reportSponsorshipMaxReports: integer("report_sponsorship_max_reports"),
     publishedAt: text("published_at").notNull(),
     expiresAt: text("expires_at"),
     createdAt: text("created_at").notNull(),
@@ -118,6 +122,11 @@ export const listingConditions = sqliteTable("listing_conditions", {
     .default(false),
   declaredAnnualInsuranceMinor: integer("declared_annual_insurance_minor"),
   declaredInsuranceCurrency: text("declared_insurance_currency"),
+  noDamagesDeclared: integer("no_damages_declared", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  frontTiresCondition: text("front_tires_condition"),
+  rearTiresCondition: text("rear_tires_condition"),
   updatedAt: text("updated_at").notNull()
 });
 
