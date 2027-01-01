@@ -243,12 +243,26 @@ class MarketplaceRepository:
             )
         )
 
+        if not payload.terms_accepted:
+            raise BusinessRuleError(
+                "É obrigatório aceitar os Termos de Publicação para concluir e publicar o anúncio."
+            )
+
         veh_row = self.conn.execute(
-            "SELECT id, configuration_id, organization_id FROM vehicles WHERE id = ?",
+            """
+            SELECT id, configuration_id, organization_id, status, current_odometer_km
+            FROM vehicles WHERE id = ?
+            """,
             (str(draft[1]),),
         ).fetchone()
         if veh_row is None:
             raise ResourceNotFoundError("Physical vehicle not found.")
+
+        if str(veh_row[3] or "") != "registered":
+            raise BusinessRuleError(
+                "Informe e valide o VIN / Chassi na etapa de Identificação "
+                "antes de concluir e publicar o anúncio."
+            )
 
         ident_row = self.conn.execute(
             """
@@ -260,15 +274,12 @@ class MarketplaceRepository:
         ).fetchone()
         if ident_row is None:
             raise BusinessRuleError(
-                "Informe e valide o VIN / Chassi da unidade física "
+                "Informe e valide o VIN / Chassi do veículo "
                 "antes de concluir e publicar o anúncio."
             )
 
-        org_id = (
-            str(draft[3])
-            if draft[3] is not None
-            else (str(veh_row[2]) if veh_row[2] is not None else None)
-        )
+        # D12: nunca herdar organization_id de outro proprietário do veículo canônico
+        org_id = str(draft[3]) if draft[3] is not None else None
         seller_profile_type = self._resolve_seller_profile_type(user_id, org_id)
         if org_id is None and seller_profile_type == "dealer":
             org_mem_row = self.conn.execute(
@@ -438,6 +449,11 @@ class MarketplaceRepository:
             (now_dt + timedelta(days=int(pkg_row[1]))).isoformat().replace("+00:00", "Z")
         )
 
+        sponsorship_enabled = bool(payload.report_sponsorship_enabled)
+        sponsorship_max = (
+            payload.report_sponsorship_max_reports if sponsorship_enabled else None
+        )
+
         def _publish_tx() -> None:
             if seller_profile_type == "private_seller" and validated_order_id is None:
                 tx_active_row = self.conn.execute(
@@ -459,10 +475,11 @@ class MarketplaceRepository:
                     branch_id, public_id, responsible_seller_id, backup_seller_id, stock_code,
                     seller_profile_type, slug, title, description, status, country_code,
                     region_label, city, approximate_location_only, accepts_exchange,
-                    exchange_notes, published_at, expires_at, created_at, updated_at
+                    exchange_notes, report_sponsorship_enabled, report_sponsorship_max_reports,
+                    published_at, expires_at, created_at, updated_at
                 ) VALUES (
                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                    'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                    'published', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
                 )
                 """,
                 (
@@ -487,6 +504,8 @@ class MarketplaceRepository:
                     1 if approx_location else 0,
                     1 if payload.accepts_exchange else 0,
                     payload.exchange_notes.strip() if payload.exchange_notes else None,
+                    1 if sponsorship_enabled else 0,
+                    sponsorship_max,
                     now,
                     expires_at,
                     now,
@@ -628,6 +647,116 @@ class MarketplaceRepository:
                     """,
                     (listing_id, now, expires_at, now, validated_order_id),
                 )
+            # Consentimento obrigatório versionado (Decisão A7)
+            self.conn.execute(
+                """
+                INSERT INTO consent_records (
+                    id, user_id, organization_id, vehicle_id, listing_id,
+                    purpose, scope, terms_version, accepted_at, revoked_at, metadata_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+                """,
+                (
+                    str(uuid4()),
+                    user_id,
+                    org_id,
+                    str(veh_row[0]),
+                    listing_id,
+                    "listing_publication_and_historical_media",
+                    "anonymized_history_autoreport",
+                    payload.terms_version,
+                    now,
+                    json.dumps(
+                        {
+                            "sellerProfileType": seller_profile_type,
+                            "reportSponsorshipEnabled": sponsorship_enabled,
+                            "reportSponsorshipMaxReports": sponsorship_max,
+                        }
+                    ),
+                ),
+            )
+            # Evento inicial sanitizado no AutoPassport (sem fabricar ownership_links!)
+            self.conn.execute(
+                """
+                INSERT INTO vehicle_history_events (
+                    id, vehicle_id, actor_user_id, event_type, evidence_level,
+                    title, summary, occurred_at, metadata_json, created_at
+                ) VALUES (?, ?, ?, 'listing_published', 'declared', ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(uuid4()),
+                    str(veh_row[0]),
+                    user_id,
+                    "Anúncio publicado",
+                    (
+                        f"Registro comercial declarado ({seller_profile_type}) em "
+                        f"{payload.city.strip()}/{payload.country_code}."
+                    ),
+                    now,
+                    json.dumps(
+                        {
+                            "listingId": listing_id,
+                            "countryCode": payload.country_code,
+                            "city": payload.city.strip(),
+                            "sellerProfileType": seller_profile_type,
+                            "amountMinor": payload.amount_minor,
+                            "currencyCode": payload.currency_code,
+                        }
+                    ),
+                    now,
+                ),
+            )
+            # Leitura de hodômetro declarada no anúncio (revisão não-acusatória em queda).
+            # Prioriza declaredOdometerKm preservado no draft em casos D12 (múltiplos vendedores).
+            odo_km_val: int | None = None
+            wp_row = self.conn.execute(
+                "SELECT wizard_payload_json FROM listing_drafts WHERE id = ?",
+                (payload.draft_id,),
+            ).fetchone()
+            if wp_row and wp_row[0]:
+                try:
+                    wp_data = json.loads(str(wp_row[0]))
+                    if isinstance(wp_data, dict) and wp_data.get("declaredOdometerKm") is not None:
+                        odo_km_val = int(wp_data["declaredOdometerKm"])
+                except (ValueError, TypeError):
+                    odo_km_val = None
+            if odo_km_val is None and veh_row[4] is not None:
+                odo_km_val = int(veh_row[4])
+            if odo_km_val is not None:
+                prev_odo_row = self.conn.execute(
+                    "SELECT MAX(reading_km) FROM odometer_records WHERE vehicle_id = ?",
+                    (str(veh_row[0]),),
+                ).fetchone()
+                prev_max_km = (
+                    int(prev_odo_row[0])
+                    if prev_odo_row and prev_odo_row[0] is not None
+                    else None
+                )
+                rollback_flag = 1 if (prev_max_km is not None and odo_km_val < prev_max_km) else 0
+                review_note = (
+                    "Leitura inferior a registro anterior — encaminhada para revisão técnica "
+                    "não-acusatória."
+                    if rollback_flag
+                    else None
+                )
+                self.conn.execute(
+                    """
+                    INSERT INTO odometer_records (
+                        id, vehicle_id, recorded_by_user_id, reading_km, recorded_at,
+                        evidence_level, source_label, rollback_review_flagged,
+                        review_note, created_at
+                    ) VALUES (?, ?, ?, ?, ?, 'declared', 'listing_publish', ?, ?, ?)
+                    """,
+                    (
+                        str(uuid4()),
+                        str(veh_row[0]),
+                        user_id,
+                        odo_km_val,
+                        now,
+                        rollback_flag,
+                        review_note,
+                        now,
+                    ),
+                )
             self.conn.commit()
 
         run_with_lock_retry(_publish_tx)
@@ -673,7 +802,9 @@ class MarketplaceRepository:
                     WHERE lsl.listing_id = l.id
                       AND lsl.source = 'qr_vehicle'
                       AND lsl.status = 'active'
-                    ORDER BY lsl.created_at ASC LIMIT 1)
+                    ORDER BY lsl.created_at ASC LIMIT 1),
+                   l.report_sponsorship_enabled,
+                   l.report_sponsorship_max_reports
             FROM listings l
             JOIN listing_prices p ON p.listing_id = l.id AND p.is_current = 1
             JOIN vehicles v ON v.id = l.vehicle_id
@@ -808,6 +939,12 @@ class MarketplaceRepository:
             sheetGeneratedCount=int(row[43]) if row[43] is not None else 0,
             responsibleSeller=responsible_seller,
             backupSeller=backup_seller,
+            reportSponsorshipEnabled=(
+                bool(row[57]) if len(row) > 57 and row[57] is not None else False
+            ),
+            reportSponsorshipMaxReports=(
+                int(row[58]) if len(row) > 58 and row[58] is not None else None
+            ),
         )
 
     def search_listings(
@@ -1301,13 +1438,19 @@ class MarketplaceRepository:
             hasServiceRecords=bool(cond_row[1]) if cond_row else False,
             declaredAnnualInsuranceMinor=declared_insurance,
             noDamagesDeclared=(
-                bool(cond_row[3]) if cond_row and len(cond_row) > 3 and cond_row[3] is not None else False
+                bool(cond_row[3])
+                if cond_row and len(cond_row) > 3 and cond_row[3] is not None
+                else False
             ),
             frontTiresCondition=(
-                str(cond_row[4]) if cond_row and len(cond_row) > 4 and cond_row[4] is not None else None
+                str(cond_row[4])
+                if cond_row and len(cond_row) > 4 and cond_row[4] is not None
+                else None
             ),
             rearTiresCondition=(
-                str(cond_row[5]) if cond_row and len(cond_row) > 5 and cond_row[5] is not None else None
+                str(cond_row[5])
+                if cond_row and len(cond_row) > 5 and cond_row[5] is not None
+                else None
             ),
             organizationId=org_public_id,
             organizationSlug=org_slug,

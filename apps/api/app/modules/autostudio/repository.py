@@ -42,9 +42,12 @@ from app.modules.autostudio.schemas import (
     DraftCreateRequest,
     DraftDeleteRead,
     DraftDetailRead,
+    DraftIdentityResolutionRead,
+    DraftIdentityResolutionRequest,
     DraftStatusHistoryRead,
     DraftSummaryRead,
     DraftUpdateRequest,
+    DraftVehicleSummaryRead,
     JobQuoteRead,
     JobQuoteRequest,
     MediaApprovalRequest,
@@ -72,6 +75,22 @@ from app.modules.identity.repository import (
     PermissionDeniedError,
     ResourceNotFoundError,
 )
+from app.modules.vehicle_master.identity_resolver import (
+    ProvisionalVehicleInput,
+    VehicleIdentityResolver,
+)
+from app.modules.vehicle_master.normalization import normalize_odometer_km
+
+
+class DraftRevisionConflictError(Exception):
+    """Lançada quando uma aba tenta salvar um rascunho com revisão desatualizada (HTTP 409)."""
+
+    def __init__(self, current_revision: int, message: str | None = None) -> None:
+        self.current_revision = current_revision
+        super().__init__(
+            message
+            or "Este rascunho foi atualizado em outra aba ou sessão. Recarregue antes de salvar."
+        )
 
 DRAFT_RETENTION_HOURS = 48
 
@@ -255,7 +274,9 @@ class AutoStudioRepository:
             SELECT id, vehicle_id, owner_user_id, organization_id, title, status,
                    asking_price_minor, currency_code, selected_template_id,
                    notes, auto_saved_at, created_at, updated_at,
-                   no_damages_declared, front_tires_condition, rear_tires_condition
+                   no_damages_declared, front_tires_condition, rear_tires_condition,
+                   wizard_step, revision, idempotency_key, wizard_payload_json,
+                   identity_resolution_status, identity_mismatch_json
             FROM listing_drafts
             WHERE id = ?
             """,
@@ -533,11 +554,109 @@ class AutoStudioRepository:
             for r in rows
         ]
 
+    def _load_draft_vehicle_summary(
+        self, vehicle_id: str, draft_id: str | None = None
+    ) -> DraftVehicleSummaryRead | None:
+        row = self.conn.execute(
+            """
+            SELECT v.id, v.status, v.configuration_id, v.manufacture_year, v.model_year,
+                   v.origin_market_code, v.sale_country_code, v.steering_position,
+                   v.steering_conversion_status, v.exterior_color, v.interior_color,
+                   v.current_odometer_km, v.odometer_unit,
+                   vi.identifier_type, vi.masked_value,
+                   mk.name, vm.name, trm.name
+            FROM vehicles v
+            LEFT JOIN vehicle_identifiers vi ON vi.vehicle_id = v.id
+            LEFT JOIN vehicle_configurations vc ON vc.id = v.configuration_id
+            LEFT JOIN trims trm ON trm.id = vc.trim_id
+            LEFT JOIN model_years my ON my.id = trm.model_year_id
+            LEFT JOIN generations gen ON gen.id = my.generation_id
+            LEFT JOIN vehicle_models vm ON vm.id = gen.model_id
+            LEFT JOIN makes mk ON mk.id = vm.make_id
+            WHERE v.id = ?
+            """,
+            (vehicle_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        masked_plate: str | None = None
+        if draft_id:
+            plate_row = self.conn.execute(
+                """
+                SELECT masked_value FROM vehicle_attribute_observations
+                WHERE vehicle_id = ? AND attribute_key = 'plate' AND source_id = ?
+                ORDER BY recorded_at DESC LIMIT 1
+                """,
+                (vehicle_id, draft_id),
+            ).fetchone()
+            if plate_row and plate_row[0]:
+                masked_plate = str(plate_row[0])
+        cfg_summary = f"{row[15]} {row[16]} · {row[17]}" if row[15] else None
+        has_identifier = row[14] is not None
+        odo_unit = "mi" if str(row[12] or "km") == "mi" else "km"
+        return DraftVehicleSummaryRead(
+            id=str(row[0]),
+            status=str(row[1]),
+            configurationId=str(row[2]) if row[2] is not None else None,
+            configurationSummary=cfg_summary,
+            manufactureYear=int(row[3]),
+            modelYear=int(row[4]),
+            originMarketCode=str(row[5]),
+            saleCountryCode=str(row[6]),
+            steeringPosition=str(row[7]),
+            steeringConversionStatus=str(row[8]),
+            exteriorColor=str(row[9]) if row[9] is not None else None,
+            interiorColor=str(row[10]) if row[10] is not None else None,
+            currentOdometerKm=int(row[11]) if row[11] is not None else None,
+            odometerUnit=odo_unit,
+            identifierType=str(row[13]) if row[13] is not None else None,
+            hasIdentifier=has_identifier,
+            maskedIdentifier=str(row[14]) if has_identifier else "VIN/chassi pendente",
+            maskedPlate=masked_plate,
+        )
+
+    def _load_draft_cover_thumbnail(self, draft_id: str) -> str | None:
+        row = self.conn.execute(
+            """
+            SELECT mv.id
+            FROM media_versions mv
+            JOIN media_assets ma ON ma.id = mv.media_asset_id
+            LEFT JOIN photo_capture_steps pcs ON pcs.code = ma.capture_step_code
+            WHERE ma.draft_id = ?
+              AND ma.upload_status = 'uploaded'
+              AND mv.version_kind != 'original_private'
+            ORDER BY CASE WHEN ma.capture_step_code = 'damages' THEN 1 ELSE 0 END ASC,
+                     COALESCE(pcs.sort_order, 999) ASC,
+                     mv.created_at ASC
+            LIMIT 1
+            """,
+            (draft_id,),
+        ).fetchone()
+        return f"/api/v1/media/versions/{row[0]}/content" if row and row[0] else None
+
     def _row_to_draft_summary(self, row: tuple[Any, ...]) -> DraftSummaryRead:
         created_at_str = str(row[11])
+        draft_id = str(row[0])
+        vehicle_id = str(row[1])
+        wizard_payload: dict[str, Any] | None = None
+        if len(row) > 19 and row[19]:
+            try:
+                parsed = json.loads(str(row[19]))
+                if isinstance(parsed, dict):
+                    wizard_payload = parsed
+            except (ValueError, TypeError):
+                wizard_payload = None
+        identity_mismatch: dict[str, Any] | None = None
+        if len(row) > 21 and row[21]:
+            try:
+                parsed_m = json.loads(str(row[21]))
+                if isinstance(parsed_m, dict):
+                    identity_mismatch = parsed_m
+            except (ValueError, TypeError):
+                identity_mismatch = None
         return DraftSummaryRead(
-            id=str(row[0]),
-            vehicleId=str(row[1]),
+            id=draft_id,
+            vehicleId=vehicle_id,
             ownerUserId=str(row[2]),
             organizationId=str(row[3]) if row[3] is not None else None,
             title=str(row[4]),
@@ -553,6 +672,15 @@ class AutoStudioRepository:
             rearTiresCondition=(
                 str(row[15]) if len(row) > 15 and row[15] is not None else None
             ),
+            wizardStep=int(row[16]) if len(row) > 16 and row[16] is not None else 1,
+            revision=int(row[17]) if len(row) > 17 and row[17] is not None else 1,
+            wizardPayload=wizard_payload,
+            identityResolutionStatus=(
+                str(row[20]) if len(row) > 20 and row[20] is not None else "pending"
+            ),
+            identityMismatch=identity_mismatch,
+            coverThumbnailUrl=self._load_draft_cover_thumbnail(draft_id),
+            vehicleSummary=self._load_draft_vehicle_summary(vehicle_id, draft_id),
             autoSavedAt=str(row[10]),
             createdAt=created_at_str,
             updatedAt=str(row[12]),
@@ -596,6 +724,13 @@ class AutoStudioRepository:
 
             removed_vehicles = 0
             for vid in candidate_vehicle_ids:
+                veh_status_row = self.conn.execute(
+                    "SELECT status, owner_user_id FROM vehicles WHERE id = ?", (vid,)
+                ).fetchone()
+                if veh_status_row is None:
+                    continue
+                veh_status = str(veh_status_row[0] or "")
+                # Nunca apaga veículo canônico vinculado a auditoria/consentimento/observação
                 has_ref = False
                 for table_name, col_name in _VEHICLE_REF_CHECKS:
                     row = self.conn.execute(
@@ -605,6 +740,19 @@ class AutoStudioRepository:
                     if row is not None:
                         has_ref = True
                         break
+                if not has_ref and veh_status == "registered":
+                    for protected_tbl, protected_col in (
+                        ("consent_records", "vehicle_id"),
+                        ("vehicle_identity_audit", "canonical_vehicle_id"),
+                        ("vehicle_attribute_observations", "vehicle_id"),
+                    ):
+                        prow = self.conn.execute(
+                            f"SELECT 1 FROM {protected_tbl} WHERE {protected_col} = ? LIMIT 1",
+                            (vid,),
+                        ).fetchone()
+                        if prow is not None:
+                            has_ref = True
+                            break
                 if not has_ref:
                     self.conn.execute("DELETE FROM vehicles WHERE id = ?", (vid,))
                     removed_vehicles += 1
@@ -673,19 +821,20 @@ class AutoStudioRepository:
 
     def create_draft(self, user_id: str, payload: DraftCreateRequest) -> DraftSummaryRead:
         self.ensure_catalog_seeded()
-        veh_row = self.conn.execute(
-            "SELECT id, owner_user_id, organization_id FROM vehicles WHERE id = ?",
-            (payload.vehicle_id,),
-        ).fetchone()
-        if veh_row is None:
-            raise ResourceNotFoundError("Physical vehicle not found.")
 
-        veh_owner = str(veh_row[1])
-        veh_org = str(veh_row[2]) if veh_row[2] is not None else None
-        if veh_owner != user_id and not (
-            veh_org and self._has_org_membership(veh_org, user_id)
-        ):
-            raise PermissionDeniedError("You do not have permission for this vehicle.")
+        # Idempotência para criação de rascunho em retries / autosave inicial
+        if payload.idempotency_key:
+            existing_idem = self.conn.execute(
+                """
+                SELECT id FROM listing_drafts
+                WHERE owner_user_id = ? AND idempotency_key = ?
+                LIMIT 1
+                """,
+                (user_id, payload.idempotency_key),
+            ).fetchone()
+            if existing_idem is not None:
+                row = self._assert_draft_access(str(existing_idem[0]), user_id)
+                return self._row_to_draft_summary(row)
 
         tpl_id = payload.selected_template_id or "tpl-neutral-studio"
         tpl_row = self.conn.execute(
@@ -695,21 +844,76 @@ class AutoStudioRepository:
         if tpl_row is None:
             raise BusinessRuleError("Selected showroom template does not exist.")
 
+        veh_id: str | None = payload.vehicle_id
+        veh_org: str | None = payload.organization_id
+
+        if veh_id is not None:
+            veh_row = self.conn.execute(
+                "SELECT id, owner_user_id, organization_id FROM vehicles WHERE id = ?",
+                (veh_id,),
+            ).fetchone()
+            if veh_row is None:
+                raise ResourceNotFoundError("Physical vehicle not found.")
+            veh_owner = str(veh_row[1])
+            veh_org = str(veh_row[2]) if veh_row[2] is not None else None
+            if veh_owner != user_id and not (
+                veh_org and self._has_org_membership(veh_org, user_id)
+            ):
+                raise PermissionDeniedError("You do not have permission for this vehicle.")
+        elif veh_org is not None and not self._has_org_membership(veh_org, user_id):
+            raise PermissionDeniedError("No active membership in organization.")
+
         draft_id = str(uuid4())
         now = _utc_now()
+        current_year = datetime.now(UTC).year
+        mfg_year = payload.manufacture_year or current_year
+        mdl_year = payload.model_year or mfg_year
+        wizard_payload_json = (
+            json.dumps(payload.wizard_payload, ensure_ascii=False)
+            if payload.wizard_payload is not None
+            else None
+        )
+        initial_res_status = "resolved_existing" if veh_id is not None else "pending"
 
-        def _insert() -> None:
+        def _insert() -> str:
+            target_veh_id = veh_id
+            if target_veh_id is None:
+                target_veh_id = VehicleIdentityResolver(self.conn).create_provisional_vehicle(
+                    ProvisionalVehicleInput(
+                        owner_user_id=user_id,
+                        organization_id=veh_org,
+                        configuration_id=payload.configuration_id,
+                        manufacture_year=mfg_year,
+                        model_year=mdl_year,
+                        origin_market_code=payload.origin_market_code,
+                        sale_country_code=payload.sale_country_code,
+                        steering_position=payload.steering_position,
+                        steering_conversion_status=payload.steering_conversion_status,
+                        exterior_color=payload.exterior_color,
+                        interior_color=payload.interior_color,
+                        current_odometer_km=payload.current_odometer_km,
+                        odometer_unit=payload.odometer_unit,
+                    ),
+                    commit=False,
+                )
+
             self.conn.execute(
                 """
                 INSERT INTO listing_drafts (
                     id, vehicle_id, owner_user_id, organization_id, title, status,
                     asking_price_minor, currency_code, selected_template_id,
-                    notes, auto_saved_at, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?)
+                    notes, no_damages_declared, front_tires_condition, rear_tires_condition,
+                    wizard_step, revision, idempotency_key, wizard_payload_json,
+                    identity_resolution_status, identity_mismatch_json,
+                    auto_saved_at, created_at, updated_at
+                ) VALUES (
+                    ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, 0, NULL, NULL,
+                    ?, 1, ?, ?, ?, NULL, ?, ?, ?
+                )
                 """,
                 (
                     draft_id,
-                    payload.vehicle_id,
+                    target_veh_id,
                     user_id,
                     veh_org,
                     payload.title.strip(),
@@ -717,6 +921,10 @@ class AutoStudioRepository:
                     payload.currency_code,
                     tpl_id,
                     payload.notes,
+                    payload.wizard_step,
+                    payload.idempotency_key,
+                    wizard_payload_json,
+                    initial_res_status,
                     now,
                     now,
                     now,
@@ -724,13 +932,14 @@ class AutoStudioRepository:
             )
             self._record_status_history(draft_id, None, "draft", user_id, "draft_created")
             self.conn.commit()
+            return target_veh_id
 
-        run_with_lock_retry(_insert)
+        resolved_vehicle_id = run_with_lock_retry(_insert)
         self.get_or_create_credit_account(user_id, veh_org)
         return self._row_to_draft_summary(
             (
                 draft_id,
-                payload.vehicle_id,
+                resolved_vehicle_id,
                 user_id,
                 veh_org,
                 payload.title.strip(),
@@ -742,17 +951,32 @@ class AutoStudioRepository:
                 now,
                 now,
                 now,
+                0,
+                None,
+                None,
+                payload.wizard_step,
+                1,
+                payload.idempotency_key,
+                wizard_payload_json,
+                initial_res_status,
+                None,
             )
         )
 
     def list_drafts(self, user_id: str) -> list[DraftSummaryRead]:
-        self.purge_expired_drafts(owner_user_id=user_id)
+        try:
+            self.purge_expired_drafts(owner_user_id=user_id)
+        except Exception:
+            # Limpeza de expirados nunca deve impedir a listagem de rascunhos ativos
+            pass
         rows = self.conn.execute(
             """
             SELECT DISTINCT d.id, d.vehicle_id, d.owner_user_id, d.organization_id, d.title,
                    d.status, d.asking_price_minor, d.currency_code, d.selected_template_id,
                    d.notes, d.auto_saved_at, d.created_at, d.updated_at,
-                   d.no_damages_declared, d.front_tires_condition, d.rear_tires_condition
+                   d.no_damages_declared, d.front_tires_condition, d.rear_tires_condition,
+                   d.wizard_step, d.revision, d.idempotency_key, d.wizard_payload_json,
+                   d.identity_resolution_status, d.identity_mismatch_json
             FROM listing_drafts d
             LEFT JOIN memberships m
               ON m.organization_id = d.organization_id
@@ -768,6 +992,9 @@ class AutoStudioRepository:
         self, user_id: str, draft_id: str, payload: DraftUpdateRequest
     ) -> DraftSummaryRead:
         current = self._assert_draft_access(draft_id, user_id)
+        current_revision = int(current[17]) if len(current) > 17 and current[17] is not None else 1
+        if payload.expected_revision is not None and payload.expected_revision != current_revision:
+            raise DraftRevisionConflictError(current_revision)
         current_status = str(current[5])
         next_status = current_status
 
@@ -832,8 +1059,13 @@ class AutoStudioRepository:
             if "notes" in payload.model_fields_set
             else (str(current[9]) if current[9] is not None else None)
         )
-        cur_no_damages = bool(current[13]) if len(current) > 13 and current[13] is not None else False
-        if "no_damages_declared" in payload.model_fields_set and payload.no_damages_declared is True:
+        cur_no_damages = (
+            bool(current[13]) if len(current) > 13 and current[13] is not None else False
+        )
+        if (
+            "no_damages_declared" in payload.model_fields_set
+            and payload.no_damages_declared is True
+        ):
             dmg_cnt_row = self.conn.execute(
                 """
                 SELECT COUNT(*) FROM media_assets
@@ -869,6 +1101,23 @@ class AutoStudioRepository:
             else cur_rear_tires
         )
 
+        next_wizard_step = (
+            payload.wizard_step
+            if payload.wizard_step is not None
+            else (int(current[16]) if len(current) > 16 and current[16] is not None else 1)
+        )
+        next_wizard_payload_json = (
+            json.dumps(payload.wizard_payload, ensure_ascii=False)
+            if "wizard_payload" in payload.model_fields_set and payload.wizard_payload is not None
+            else (
+                None
+                if "wizard_payload" in payload.model_fields_set and payload.wizard_payload is None
+                else (str(current[19]) if len(current) > 19 and current[19] is not None else None)
+            )
+        )
+        next_revision = current_revision + 1
+        linked_vehicle_id = str(current[1])
+
         def _update() -> None:
             self.conn.execute(
                 """
@@ -876,6 +1125,7 @@ class AutoStudioRepository:
                 SET title = ?, status = ?, asking_price_minor = ?, currency_code = ?,
                     selected_template_id = ?, notes = ?, no_damages_declared = ?,
                     front_tires_condition = ?, rear_tires_condition = ?,
+                    wizard_step = ?, revision = ?, wizard_payload_json = ?,
                     auto_saved_at = ?, updated_at = ?
                 WHERE id = ?
                 """,
@@ -889,11 +1139,125 @@ class AutoStudioRepository:
                     1 if next_no_damages else 0,
                     next_front_tires,
                     next_rear_tires,
+                    next_wizard_step,
+                    next_revision,
+                    next_wizard_payload_json,
                     now,
                     now,
                     draft_id,
                 ),
             )
+            # Sincroniza campos básicos apenas se o veículo vinculado ainda for provisório
+            veh_fields_touched = payload.model_fields_set.intersection(
+                {
+                    "configuration_id",
+                    "manufacture_year",
+                    "model_year",
+                    "origin_market_code",
+                    "sale_country_code",
+                    "steering_position",
+                    "steering_conversion_status",
+                    "exterior_color",
+                    "interior_color",
+                    "current_odometer_km",
+                    "odometer_unit",
+                }
+            )
+            if veh_fields_touched:
+                veh_row = self.conn.execute(
+                    """
+                    SELECT status, configuration_id, manufacture_year, model_year,
+                           origin_market_code, sale_country_code, steering_position,
+                           steering_conversion_status, exterior_color, interior_color,
+                           current_odometer_km, odometer_unit
+                    FROM vehicles WHERE id = ?
+                    """,
+                    (linked_vehicle_id,),
+                ).fetchone()
+                if veh_row is not None and str(veh_row[0]) == "provisional_draft":
+                    v_cfg = (
+                        payload.configuration_id
+                        if "configuration_id" in payload.model_fields_set
+                        else veh_row[1]
+                    )
+                    v_mfg = (
+                        payload.manufacture_year
+                        if payload.manufacture_year is not None
+                        else int(veh_row[2])
+                    )
+                    v_mdl = (
+                        payload.model_year
+                        if payload.model_year is not None
+                        else int(veh_row[3])
+                    )
+                    v_org_mkt = (
+                        payload.origin_market_code
+                        if payload.origin_market_code is not None
+                        else str(veh_row[4])
+                    )
+                    v_sale_cc = (
+                        payload.sale_country_code
+                        if payload.sale_country_code is not None
+                        else str(veh_row[5])
+                    )
+                    v_steer = (
+                        payload.steering_position
+                        if payload.steering_position is not None
+                        else str(veh_row[6])
+                    )
+                    v_conv = (
+                        payload.steering_conversion_status
+                        if payload.steering_conversion_status is not None
+                        else str(veh_row[7])
+                    )
+                    v_ext = (
+                        payload.exterior_color
+                        if "exterior_color" in payload.model_fields_set
+                        else veh_row[8]
+                    )
+                    v_int = (
+                        payload.interior_color
+                        if "interior_color" in payload.model_fields_set
+                        else veh_row[9]
+                    )
+                    v_odo_unit = (
+                        payload.odometer_unit
+                        if payload.odometer_unit is not None
+                        else str(veh_row[11] or "km")
+                    )
+                    if "current_odometer_km" in payload.model_fields_set:
+                        v_odo_km = (
+                            normalize_odometer_km(payload.current_odometer_km, v_odo_unit)
+                            if payload.current_odometer_km is not None
+                            else None
+                        )
+                    else:
+                        v_odo_km = veh_row[10]
+                    self.conn.execute(
+                        """
+                        UPDATE vehicles
+                        SET configuration_id = ?, manufacture_year = ?, model_year = ?,
+                            origin_market_code = ?, sale_country_code = ?, steering_position = ?,
+                            steering_conversion_status = ?, exterior_color = ?, interior_color = ?,
+                            current_odometer_km = ?, odometer_unit = ?, updated_at = ?
+                        WHERE id = ? AND status = 'provisional_draft'
+                        """,
+                        (
+                            v_cfg,
+                            v_mfg,
+                            v_mdl,
+                            v_org_mkt,
+                            v_sale_cc,
+                            v_steer,
+                            v_conv,
+                            v_ext,
+                            v_int,
+                            v_odo_km,
+                            v_odo_unit,
+                            now,
+                            linked_vehicle_id,
+                        ),
+                    )
             if next_status != current_status:
                 self._record_status_history(
                     draft_id,
@@ -907,6 +1271,25 @@ class AutoStudioRepository:
         run_with_lock_retry(_update)
         updated = self._assert_draft_access(draft_id, user_id)
         return self._row_to_draft_summary(updated)
+
+    def resolve_draft_identity(
+        self,
+        user_id: str,
+        draft_id: str,
+        payload: DraftIdentityResolutionRequest,
+    ) -> DraftIdentityResolutionRead:
+        self._assert_draft_access(draft_id, user_id)
+        result = VehicleIdentityResolver(self.conn).resolve_draft_identity(
+            user_id=user_id,
+            draft_id=draft_id,
+            identifier_type=payload.identifier_type,
+            identifier_value=payload.identifier_value,
+            plate_value=payload.plate_value,
+            plate_country_code=payload.plate_country_code,
+            confirm_mismatch=payload.confirm_mismatch,
+            apply_canonical_attributes=payload.apply_canonical_attributes,
+        )
+        return DraftIdentityResolutionRead.model_validate(result)
 
     def _delete_media_asset_tx(self, draft_id: str, asset_id: str) -> None:
         active_job = self.conn.execute(
@@ -2858,7 +3241,7 @@ class AutoStudioRepository:
         )
 
     def get_draft_detail(self, user_id: str, draft_id: str) -> DraftDetailRead:
-        self.purge_expired_drafts(owner_user_id=user_id)
+        # Fase 0: leitura pura — nunca disparar escrita/purge colateral durante GET
         draft_row = self._assert_draft_access(draft_id, user_id)
         asset_ids = [
             str(r[0])

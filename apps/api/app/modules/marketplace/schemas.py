@@ -57,6 +57,12 @@ class ListingPublishRequest(BaseModel):
     responsible_seller_id: str | None = Field(default=None, alias="responsibleSellerId")
     backup_seller_id: str | None = Field(default=None, alias="backupSellerId")
     stock_code: str | None = Field(default=None, alias="stockCode", max_length=60)
+    terms_accepted: bool = Field(default=False, alias="termsAccepted")
+    terms_version: str = Field(default="2026-12-v1", alias="termsVersion", max_length=40)
+    report_sponsorship_enabled: bool = Field(default=False, alias="reportSponsorshipEnabled")
+    report_sponsorship_max_reports: int | None = Field(
+        default=None, alias="reportSponsorshipMaxReports", ge=1, le=10000
+    )
 
     model_config = {"populate_by_name": True}
 
@@ -150,6 +156,10 @@ class ListingSummaryRead(BaseModel):
     )
     backup_seller: ListingSellerBadgeRead | None = Field(
         default=None, alias="backupSeller"
+    )
+    report_sponsorship_enabled: bool = Field(default=False, alias="reportSponsorshipEnabled")
+    report_sponsorship_max_reports: int | None = Field(
+        default=None, alias="reportSponsorshipMaxReports"
     )
 
     model_config = {"populate_by_name": True}

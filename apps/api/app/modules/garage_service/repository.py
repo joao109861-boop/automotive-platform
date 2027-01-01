@@ -146,12 +146,13 @@ class GarageServiceRepository:
             SELECT v.id, v.configuration_id, v.owner_user_id, v.organization_id,
                    v.model_year, v.origin_market_code, v.current_odometer_km,
                    (SELECT vi.masked_value FROM vehicle_identifiers vi
-                    WHERE vi.vehicle_id = v.id LIMIT 1)
+                    WHERE vi.vehicle_id = v.id LIMIT 1),
+                   v.status
             FROM vehicles v WHERE v.id = ?
             """,
             (vehicle_id,),
         ).fetchone()
-        if row is None:
+        if row is None or str(row[8] or "") in ("provisional_draft", "merged_placeholder"):
             raise ResourceNotFoundError("Veículo físico não encontrado.")
         owner_id = str(row[2])
         org_id = str(row[3]) if row[3] is not None else None

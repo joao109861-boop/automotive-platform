@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -130,13 +130,103 @@ class CreditAccountRead(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class DraftVehicleSummaryRead(BaseModel):
+    id: str
+    status: str
+    configuration_id: str | None = Field(default=None, alias="configurationId")
+    configuration_summary: str | None = Field(default=None, alias="configurationSummary")
+    manufacture_year: int = Field(alias="manufactureYear")
+    model_year: int = Field(alias="modelYear")
+    origin_market_code: str = Field(alias="originMarketCode")
+    sale_country_code: str = Field(alias="saleCountryCode")
+    steering_position: str = Field(default="LHD", alias="steeringPosition")
+    steering_conversion_status: str = Field(default="original", alias="steeringConversionStatus")
+    exterior_color: str | None = Field(default=None, alias="exteriorColor")
+    interior_color: str | None = Field(default=None, alias="interiorColor")
+    current_odometer_km: int | None = Field(default=None, alias="currentOdometerKm")
+    odometer_unit: Literal["km", "mi"] = Field(default="km", alias="odometerUnit")
+    identifier_type: str | None = Field(default=None, alias="identifierType")
+    has_identifier: bool = Field(default=False, alias="hasIdentifier")
+    masked_identifier: str = Field(default="VIN/chassi pendente", alias="maskedIdentifier")
+    masked_plate: str | None = Field(default=None, alias="maskedPlate")
+
+    model_config = {"populate_by_name": True}
+
+
+class VehicleIdentitySnapshotRead(BaseModel):
+    configuration_id: str | None = Field(default=None, alias="configurationId")
+    configuration_summary: str | None = Field(default=None, alias="configurationSummary")
+    manufacture_year: int = Field(alias="manufactureYear")
+    model_year: int = Field(alias="modelYear")
+
+    model_config = {"populate_by_name": True}
+
+
+class DraftIdentityResolutionRequest(BaseModel):
+    identifier_type: Literal["vin_iso17", "chassis_jdm", "chassis_non_standard"] = Field(
+        default="vin_iso17", alias="identifierType"
+    )
+    identifier_value: str = Field(alias="identifierValue", min_length=6, max_length=32)
+    plate_value: str | None = Field(default=None, alias="plateValue", max_length=16)
+    plate_country_code: Literal["BR", "PY"] | None = Field(default=None, alias="plateCountryCode")
+    confirm_mismatch: bool = Field(default=False, alias="confirmMismatch")
+    apply_canonical_attributes: bool = Field(default=False, alias="applyCanonicalAttributes")
+
+    model_config = {"populate_by_name": True}
+
+
+class DraftIdentityResolutionRead(BaseModel):
+    resolution_status: Literal[
+        "resolved_new",
+        "resolved_existing",
+        "mismatch_detected",
+        "mismatch_flagged",
+    ] = Field(alias="resolutionStatus")
+    canonical_vehicle_id: str | None = Field(default=None, alias="canonicalVehicleId")
+    masked_identifier: str = Field(alias="maskedIdentifier")
+    masked_plate: str | None = Field(default=None, alias="maskedPlate")
+    identifier_type: str = Field(alias="identifierType")
+    validation_status: str = Field(alias="validationStatus")
+    upgraded_legacy_hash: bool = Field(default=False, alias="upgradedLegacyHash")
+    mismatched_fields: list[str] = Field(default_factory=list, alias="mismatchedFields")
+    draft_summary: VehicleIdentitySnapshotRead | None = Field(default=None, alias="draftSummary")
+    canonical_summary: VehicleIdentitySnapshotRead | None = Field(
+        default=None, alias="canonicalSummary"
+    )
+    message: str
+
+    model_config = {"populate_by_name": True}
+
+
 class DraftCreateRequest(BaseModel):
-    vehicle_id: str = Field(alias="vehicleId", min_length=1)
+    vehicle_id: str | None = Field(default=None, alias="vehicleId")
+    organization_id: str | None = Field(default=None, alias="organizationId")
     title: str = Field(min_length=3, max_length=160)
     asking_price_minor: int | None = Field(default=None, alias="askingPriceMinor", ge=0)
     currency_code: CurrencyCode = Field(default="BRL", alias="currencyCode")
     selected_template_id: str | None = Field(default=None, alias="selectedTemplateId")
     notes: str | None = Field(default=None, max_length=4000)
+    idempotency_key: str | None = Field(default=None, alias="idempotencyKey", max_length=120)
+    wizard_step: int = Field(default=1, alias="wizardStep", ge=1, le=5)
+    wizard_payload: dict[str, Any] | None = Field(default=None, alias="wizardPayload")
+    # Campos opcionais para criar veículo provisório oculto quando vehicleId é omitido (A2)
+    configuration_id: str | None = Field(default=None, alias="configurationId")
+    manufacture_year: int | None = Field(default=None, alias="manufactureYear", ge=1950, le=2028)
+    model_year: int | None = Field(default=None, alias="modelYear", ge=1950, le=2029)
+    origin_market_code: Literal["BR", "PY", "JP", "US", "AR", "EU"] = Field(
+        default="BR", alias="originMarketCode"
+    )
+    sale_country_code: Literal["BR", "PY"] = Field(default="BR", alias="saleCountryCode")
+    steering_position: Literal["LHD", "RHD"] = Field(default="LHD", alias="steeringPosition")
+    steering_conversion_status: Literal[
+        "original", "converted_documented", "converted_unverified"
+    ] = Field(default="original", alias="steeringConversionStatus")
+    exterior_color: str | None = Field(default=None, alias="exteriorColor", max_length=60)
+    interior_color: str | None = Field(default=None, alias="interiorColor", max_length=60)
+    current_odometer_km: int | None = Field(
+        default=None, alias="currentOdometerKm", ge=0, le=2_000_000
+    )
+    odometer_unit: Literal["km", "mi"] = Field(default="km", alias="odometerUnit")
 
     model_config = {"populate_by_name": True}
 
@@ -152,6 +242,27 @@ class DraftUpdateRequest(BaseModel):
     rear_tires_condition: TireCondition | None = Field(default=None, alias="rearTiresCondition")
     status: str | None = Field(default=None, min_length=2, max_length=40)
     transition_reason: str | None = Field(default=None, alias="transitionReason", max_length=200)
+    expected_revision: int | None = Field(default=None, alias="expectedRevision", ge=1)
+    wizard_step: int | None = Field(default=None, alias="wizardStep", ge=1, le=5)
+    wizard_payload: dict[str, Any] | None = Field(default=None, alias="wizardPayload")
+    # Sincronização de campos básicos no veículo provisório enquanto não vinculado
+    configuration_id: str | None = Field(default=None, alias="configurationId")
+    manufacture_year: int | None = Field(default=None, alias="manufactureYear", ge=1950, le=2028)
+    model_year: int | None = Field(default=None, alias="modelYear", ge=1950, le=2029)
+    origin_market_code: Literal["BR", "PY", "JP", "US", "AR", "EU"] | None = Field(
+        default=None, alias="originMarketCode"
+    )
+    sale_country_code: Literal["BR", "PY"] | None = Field(default=None, alias="saleCountryCode")
+    steering_position: Literal["LHD", "RHD"] | None = Field(default=None, alias="steeringPosition")
+    steering_conversion_status: Literal[
+        "original", "converted_documented", "converted_unverified"
+    ] | None = Field(default=None, alias="steeringConversionStatus")
+    exterior_color: str | None = Field(default=None, alias="exteriorColor", max_length=60)
+    interior_color: str | None = Field(default=None, alias="interiorColor", max_length=60)
+    current_odometer_km: int | None = Field(
+        default=None, alias="currentOdometerKm", ge=0, le=2_000_000
+    )
+    odometer_unit: Literal["km", "mi"] | None = Field(default=None, alias="odometerUnit")
 
     model_config = {"populate_by_name": True}
 
@@ -170,6 +281,13 @@ class DraftSummaryRead(BaseModel):
     no_damages_declared: bool = Field(default=False, alias="noDamagesDeclared")
     front_tires_condition: str | None = Field(default=None, alias="frontTiresCondition")
     rear_tires_condition: str | None = Field(default=None, alias="rearTiresCondition")
+    wizard_step: int = Field(default=1, alias="wizardStep")
+    revision: int = Field(default=1)
+    wizard_payload: dict[str, Any] | None = Field(default=None, alias="wizardPayload")
+    identity_resolution_status: str = Field(default="pending", alias="identityResolutionStatus")
+    identity_mismatch: dict[str, Any] | None = Field(default=None, alias="identityMismatch")
+    cover_thumbnail_url: str | None = Field(default=None, alias="coverThumbnailUrl")
+    vehicle_summary: DraftVehicleSummaryRead | None = Field(default=None, alias="vehicleSummary")
     auto_saved_at: str = Field(alias="autoSavedAt")
     created_at: str = Field(alias="createdAt")
     updated_at: str = Field(alias="updatedAt")

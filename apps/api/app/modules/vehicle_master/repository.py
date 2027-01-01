@@ -663,9 +663,13 @@ class VehicleMasterRepository:
             existing_hash = self.conn.execute(
                 """
                 SELECT id FROM vehicle_identifiers
-                WHERE identifier_type = ? AND normalized_hash = ?
+                WHERE identifier_type = ? AND (hmac_digest = ? OR normalized_hash = ?)
                 """,
-                (validated_id.identifier_type, validated_id.normalized_hash),
+                (
+                    validated_id.identifier_type,
+                    validated_id.hmac_digest,
+                    validated_id.normalized_hash,
+                ),
             ).fetchone()
             if existing_hash is not None:
                 raise DuplicateIdentifierError(
@@ -683,9 +687,10 @@ class VehicleMasterRepository:
                     id, configuration_id, owner_user_id, organization_id,
                     manufacture_year, model_year, origin_market_code, sale_country_code,
                     steering_position, steering_conversion_status, exterior_color,
-                    current_odometer_km, status, created_at, updated_at
+                    interior_color, current_odometer_km, odometer_unit,
+                    status, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     vehicle_id,
@@ -699,7 +704,9 @@ class VehicleMasterRepository:
                     payload.steering_position,
                     payload.steering_conversion_status,
                     payload.exterior_color,
+                    payload.interior_color,
                     payload.current_odometer_km,
+                    payload.odometer_unit,
                     "registered",
                     now,
                     now,
@@ -709,16 +716,20 @@ class VehicleMasterRepository:
                 self.conn.execute(
                     """
                     INSERT INTO vehicle_identifiers (
-                        id, vehicle_id, identifier_type, normalized_hash, masked_value,
-                        is_iso_standard, validation_status, created_at
+                        id, vehicle_id, identifier_type, normalized_hash,
+                        hmac_digest, hmac_key_version, market_code,
+                        masked_value, is_iso_standard, validation_status, created_at
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         ident_id,
                         vehicle_id,
                         validated_id.identifier_type,
                         validated_id.normalized_hash,
+                        validated_id.hmac_digest,
+                        validated_id.hmac_key_version,
+                        payload.origin_market_code,
                         validated_id.masked_value,
                         1 if validated_id.is_iso_standard else 0,
                         validated_id.validation_status,
@@ -762,9 +773,15 @@ class VehicleMasterRepository:
         existing_hash = self.conn.execute(
             """
             SELECT id FROM vehicle_identifiers
-            WHERE identifier_type = ? AND normalized_hash = ? AND vehicle_id != ?
+            WHERE identifier_type = ? AND (hmac_digest = ? OR normalized_hash = ?)
+              AND vehicle_id != ?
             """,
-            (validated_id.identifier_type, validated_id.normalized_hash, vehicle_id),
+            (
+                validated_id.identifier_type,
+                validated_id.hmac_digest,
+                validated_id.normalized_hash,
+                vehicle_id,
+            ),
         ).fetchone()
         if existing_hash is not None:
             raise DuplicateIdentifierError(
@@ -783,13 +800,17 @@ class VehicleMasterRepository:
                 self.conn.execute(
                     """
                     UPDATE vehicle_identifiers
-                    SET identifier_type = ?, normalized_hash = ?, masked_value = ?,
+                    SET identifier_type = ?, normalized_hash = ?, hmac_digest = ?,
+                        hmac_key_version = ?, market_code = ?, masked_value = ?,
                         is_iso_standard = ?, validation_status = ?
                     WHERE vehicle_id = ?
                     """,
                     (
                         validated_id.identifier_type,
                         validated_id.normalized_hash,
+                        validated_id.hmac_digest,
+                        validated_id.hmac_key_version,
+                        existing_vehicle.origin_market_code,
                         validated_id.masked_value,
                         1 if validated_id.is_iso_standard else 0,
                         validated_id.validation_status,
@@ -800,16 +821,20 @@ class VehicleMasterRepository:
                 self.conn.execute(
                     """
                     INSERT INTO vehicle_identifiers (
-                        id, vehicle_id, identifier_type, normalized_hash, masked_value,
-                        is_iso_standard, validation_status, created_at
+                        id, vehicle_id, identifier_type, normalized_hash,
+                        hmac_digest, hmac_key_version, market_code,
+                        masked_value, is_iso_standard, validation_status, created_at
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         ident_id,
                         vehicle_id,
                         validated_id.identifier_type,
                         validated_id.normalized_hash,
+                        validated_id.hmac_digest,
+                        validated_id.hmac_key_version,
+                        existing_vehicle.origin_market_code,
                         validated_id.masked_value,
                         1 if validated_id.is_iso_standard else 0,
                         validated_id.validation_status,
@@ -852,7 +877,9 @@ class VehicleMasterRepository:
             steering_position=r[8],
             steering_conversion_status=r[9],
             exterior_color=str(r[10]) if r[10] else None,
+            interior_color=str(r[21]) if len(r) > 21 and r[21] else None,
             current_odometer_km=int(r[11]) if r[11] is not None else None,
+            odometer_unit="mi" if len(r) > 22 and str(r[22] or "km") == "mi" else "km",
             status=str(r[12]),
             created_at=str(r[13]),
             identifier_type=r[14] if has_identifier else None,
@@ -870,7 +897,8 @@ class VehicleMasterRepository:
                    v.steering_position, v.steering_conversion_status, v.exterior_color,
                    v.current_odometer_km, v.status, v.created_at,
                    vi.identifier_type, vi.masked_value, vi.is_iso_standard,
-                   mk.name, vm.name, trm.name, vi.validation_status
+                   mk.name, vm.name, trm.name, vi.validation_status,
+                   v.interior_color, v.odometer_unit
             FROM vehicles v
             LEFT JOIN vehicle_identifiers vi ON vi.vehicle_id = v.id
             LEFT JOIN vehicle_configurations vc ON vc.id = v.configuration_id
@@ -879,10 +907,13 @@ class VehicleMasterRepository:
             LEFT JOIN generations gen ON gen.id = my.generation_id
             LEFT JOIN vehicle_models vm ON vm.id = gen.model_id
             LEFT JOIN makes mk ON mk.id = vm.make_id
-            WHERE v.owner_user_id = ?
-               OR v.organization_id IN (
+            WHERE v.status NOT IN ('provisional_draft', 'merged_placeholder')
+              AND (
+                v.owner_user_id = ?
+                OR v.organization_id IN (
                     SELECT organization_id FROM memberships WHERE user_id = ? AND status = 'active'
-               )
+                )
+              )
             ORDER BY v.created_at DESC
             """,
             (user_id, user_id),
@@ -897,7 +928,8 @@ class VehicleMasterRepository:
                    v.steering_position, v.steering_conversion_status, v.exterior_color,
                    v.current_odometer_km, v.status, v.created_at,
                    vi.identifier_type, vi.masked_value, vi.is_iso_standard,
-                   mk.name, vm.name, trm.name, vi.validation_status
+                   mk.name, vm.name, trm.name, vi.validation_status,
+                   v.interior_color, v.odometer_unit
             FROM vehicles v
             LEFT JOIN vehicle_identifiers vi ON vi.vehicle_id = v.id
             LEFT JOIN vehicle_configurations vc ON vc.id = v.configuration_id

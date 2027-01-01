@@ -19,8 +19,9 @@ from fastapi import (
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_connection
+from app.core.logging import correlation_id_ctx
 from app.core.security import ActiveUserContext, require_active_user
-from app.modules.autostudio.repository import AutoStudioRepository
+from app.modules.autostudio.repository import AutoStudioRepository, DraftRevisionConflictError
 from app.modules.autostudio.schemas import (
     ApprovalRecordRead,
     AssetDamageUpdateRequest,
@@ -29,6 +30,8 @@ from app.modules.autostudio.schemas import (
     DraftCreateRequest,
     DraftDeleteRead,
     DraftDetailRead,
+    DraftIdentityResolutionRead,
+    DraftIdentityResolutionRequest,
     DraftSummaryRead,
     DraftUpdateRequest,
     ExpiredDraftCleanupRead,
@@ -63,6 +66,15 @@ ActiveUserDep = Annotated[ActiveUserContext, Depends(require_active_user)]
 
 
 def _map_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, DraftRevisionConflictError):
+        return HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "draft_revision_conflict",
+                "message": str(exc),
+                "currentRevision": exc.current_revision,
+            },
+        )
     if isinstance(exc, PermissionDeniedError):
         return HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -78,9 +90,26 @@ def _map_error(exc: Exception) -> HTTPException:
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"code": "business_rule_violation", "message": str(exc)},
         )
+    err_text = str(exc).lower()
+    if "no such column" in err_text or "no such table" in err_text:
+        return HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "code": "database_schema_outdated",
+                "message": (
+                    "O schema do banco de dados está desatualizado em relação à aplicação. "
+                    "Aplique as migrations pendentes."
+                ),
+                "correlationId": correlation_id_ctx.get("-"),
+            },
+        )
     return HTTPException(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        detail={"code": "internal_error", "message": "Unexpected error"},
+        detail={
+            "code": "internal_error",
+            "message": "Unexpected error",
+            "correlationId": correlation_id_ctx.get("-"),
+        },
     )
 
 
@@ -143,7 +172,7 @@ def create_autostudio_draft(
     with get_db_connection(settings) as conn:
         try:
             return AutoStudioRepository(conn).create_draft(user.user_id, payload)
-        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+        except Exception as exc:
             raise _map_error(exc) from exc
 
 
@@ -153,7 +182,10 @@ def list_autostudio_drafts(
     settings: SettingsDep,
 ) -> list[DraftSummaryRead]:
     with get_db_connection(settings) as conn:
-        return AutoStudioRepository(conn).list_drafts(user.user_id)
+        try:
+            return AutoStudioRepository(conn).list_drafts(user.user_id)
+        except Exception as exc:
+            raise _map_error(exc) from exc
 
 
 @router.post("/autostudio/drafts/cleanup-expired", response_model=ExpiredDraftCleanupRead)
@@ -180,7 +212,7 @@ def get_autostudio_draft(
     with get_db_connection(settings) as conn:
         try:
             return AutoStudioRepository(conn).get_draft_detail(user.user_id, draft_id)
-        except (PermissionDeniedError, ResourceNotFoundError) as exc:
+        except Exception as exc:
             raise _map_error(exc) from exc
 
 
@@ -194,7 +226,26 @@ def update_autostudio_draft(
     with get_db_connection(settings) as conn:
         try:
             return AutoStudioRepository(conn).update_draft(user.user_id, draft_id, payload)
-        except (PermissionDeniedError, ResourceNotFoundError, BusinessRuleError) as exc:
+        except Exception as exc:
+            raise _map_error(exc) from exc
+
+
+@router.post(
+    "/autostudio/drafts/{draft_id}/resolve-identity",
+    response_model=DraftIdentityResolutionRead,
+)
+def resolve_autostudio_draft_identity(
+    draft_id: str,
+    payload: DraftIdentityResolutionRequest,
+    user: ActiveUserDep,
+    settings: SettingsDep,
+) -> DraftIdentityResolutionRead:
+    with get_db_connection(settings) as conn:
+        try:
+            return AutoStudioRepository(conn).resolve_draft_identity(
+                user.user_id, draft_id, payload
+            )
+        except Exception as exc:
             raise _map_error(exc) from exc
 
 
