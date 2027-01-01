@@ -20,7 +20,22 @@ import { callFastApiAuthenticated, getServerAuthenticatedSession } from "@/lib/s
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminConsolePage() {
+export default async function AdminConsolePage({
+  searchParams
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
+  const resolvedParams = searchParams ? await searchParams : {};
+  const tabParam = resolvedParams?.tab;
+  const initialTab: "users" | "matrix" | "physical" | "security" | "autopassport" =
+    tabParam === "users" ||
+    tabParam === "matrix" ||
+    tabParam === "physical" ||
+    tabParam === "security" ||
+    tabParam === "autopassport"
+      ? tabParam
+      : "matrix";
+
   const session = await getServerAuthenticatedSession();
   if (!session) {
     redirect("/auth/login?next=/app/admin-console");
@@ -101,6 +116,7 @@ export default async function AdminConsolePage() {
       initialWhatsAppTemplates={waTemplatesRes.data ?? []}
       initialSecurityStatus={securityRes.data}
       currentAdminUserId={session.user.id}
+      initialTab={initialTab}
     />
   );
 }
