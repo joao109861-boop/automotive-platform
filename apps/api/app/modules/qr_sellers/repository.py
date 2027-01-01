@@ -9,6 +9,7 @@ from typing import Any, Literal, cast
 from uuid import uuid4
 
 from app.core.database import run_with_lock_retry
+from app.modules.autopassport.capture import AutoPassportCaptureService
 from app.modules.identity.repository import (
     BusinessRuleError,
     IdentityRepository,
@@ -1330,6 +1331,13 @@ class QrSellersRepository:
                     ) VALUES (?, ?, ?, ?, NULL, NULL, 1, ?)
                     """,
                     (str(uuid4()), listing_id, payload.amount_minor, currency, now),
+                )
+                AutoPassportCaptureService(self.conn).capture_listing_price_changed(
+                    listing_id=listing_id,
+                    new_amount_minor=payload.amount_minor,
+                    currency_code=currency,
+                    actor_user_id=user_id,
+                    commit=False,
                 )
 
             if payload.odometer_km is not None:

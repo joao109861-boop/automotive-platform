@@ -9,6 +9,7 @@ from typing import Any
 from uuid import uuid4
 
 from app.core.database import run_with_lock_retry
+from app.modules.autopassport.capture import AutoPassportCaptureService
 from app.modules.autostudio.repository import AutoStudioRepository
 from app.modules.autostudio.schemas import DamageMarkerPoint
 from app.modules.autostudio.storage import MediaStorage
@@ -648,6 +649,8 @@ class MarketplaceRepository:
                     (listing_id, now, expires_at, now, validated_order_id),
                 )
             # Consentimento obrigatório versionado (Decisão A7)
+            consent_record_id = str(uuid4())
+            history_event_id = str(uuid4())
             self.conn.execute(
                 """
                 INSERT INTO consent_records (
@@ -656,7 +659,7 @@ class MarketplaceRepository:
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
                 """,
                 (
-                    str(uuid4()),
+                    consent_record_id,
                     user_id,
                     org_id,
                     str(veh_row[0]),
@@ -679,11 +682,16 @@ class MarketplaceRepository:
                 """
                 INSERT INTO vehicle_history_events (
                     id, vehicle_id, actor_user_id, event_type, evidence_level,
-                    title, summary, occurred_at, metadata_json, created_at
-                ) VALUES (?, ?, ?, 'listing_published', 'declared', ?, ?, ?, ?, ?)
+                    title, summary, occurred_at, source_type, source_id,
+                    organization_id, country_code, status, supersedes_event_id,
+                    metadata_json, created_at
+                ) VALUES (
+                    ?, ?, ?, 'listing_published', 'declared', ?, ?, ?,
+                    'listing', ?, ?, ?, 'active', NULL, ?, ?
+                )
                 """,
                 (
-                    str(uuid4()),
+                    history_event_id,
                     str(veh_row[0]),
                     user_id,
                     "Anúncio publicado",
@@ -692,6 +700,9 @@ class MarketplaceRepository:
                         f"{payload.city.strip()}/{payload.country_code}."
                     ),
                     now,
+                    listing_id,
+                    org_id,
+                    payload.country_code,
                     json.dumps(
                         {
                             "listingId": listing_id,
@@ -708,6 +719,8 @@ class MarketplaceRepository:
             # Leitura de hodômetro declarada no anúncio (revisão não-acusatória em queda).
             # Prioriza declaredOdometerKm preservado no draft em casos D12 (múltiplos vendedores).
             odo_km_val: int | None = None
+            odo_raw_val: int | None = None
+            odo_unit_val = "km"
             wp_row = self.conn.execute(
                 "SELECT wizard_payload_json FROM listing_drafts WHERE id = ?",
                 (payload.draft_id,),
@@ -715,12 +728,20 @@ class MarketplaceRepository:
             if wp_row and wp_row[0]:
                 try:
                     wp_data = json.loads(str(wp_row[0]))
-                    if isinstance(wp_data, dict) and wp_data.get("declaredOdometerKm") is not None:
-                        odo_km_val = int(wp_data["declaredOdometerKm"])
+                    if isinstance(wp_data, dict):
+                        if wp_data.get("declaredOdometerKm") is not None:
+                            odo_km_val = int(wp_data["declaredOdometerKm"])
+                        if wp_data.get("odometerUnit") in ("km", "mi"):
+                            odo_unit_val = str(wp_data["odometerUnit"])
+                        raw_str = wp_data.get("odometerRaw")
+                        if raw_str is not None and str(raw_str).strip().isdigit():
+                            odo_raw_val = int(str(raw_str).strip())
                 except (ValueError, TypeError):
                     odo_km_val = None
             if odo_km_val is None and veh_row[4] is not None:
                 odo_km_val = int(veh_row[4])
+            if odo_raw_val is None:
+                odo_raw_val = odo_km_val
             if odo_km_val is not None:
                 prev_odo_row = self.conn.execute(
                     "SELECT MAX(reading_km) FROM odometer_records WHERE vehicle_id = ?",
@@ -742,9 +763,9 @@ class MarketplaceRepository:
                     """
                     INSERT INTO odometer_records (
                         id, vehicle_id, recorded_by_user_id, reading_km, recorded_at,
-                        evidence_level, source_label, rollback_review_flagged,
-                        review_note, created_at
-                    ) VALUES (?, ?, ?, ?, ?, 'declared', 'listing_publish', ?, ?, ?)
+                        evidence_level, source_label, source_id, raw_value, original_unit,
+                        rollback_review_flagged, review_note, created_at
+                    ) VALUES (?, ?, ?, ?, ?, 'declared', 'listing_publish', ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         str(uuid4()),
@@ -752,11 +773,37 @@ class MarketplaceRepository:
                         user_id,
                         odo_km_val,
                         now,
+                        listing_id,
+                        odo_raw_val,
+                        odo_unit_val,
                         rollback_flag,
                         review_note,
                         now,
                     ),
                 )
+            # Captura histórica passiva (Fase 3): snapshot v1, passagem, fotos e avarias
+            AutoPassportCaptureService(self.conn).capture_listing_published(
+                listing_id=listing_id,
+                vehicle_id=str(veh_row[0]),
+                owner_user_id=user_id,
+                organization_id=org_id,
+                seller_profile_type=seller_profile_type,
+                amount_minor=payload.amount_minor,
+                currency_code=payload.currency_code,
+                country_code=payload.country_code,
+                city=payload.city.strip(),
+                region_label=payload.region_label.strip(),
+                odometer_km=odo_km_val,
+                odometer_unit=odo_unit_val,
+                front_tires_condition=final_front_tires,
+                rear_tires_condition=final_rear_tires,
+                no_damages_declared=final_no_damages,
+                consent_record_id=consent_record_id,
+                history_event_id=history_event_id,
+                effective_at=now,
+                trigger_event="published",
+                commit=False,
+            )
             self.conn.commit()
 
         run_with_lock_retry(_publish_tx)
@@ -1167,6 +1214,12 @@ class MarketplaceRepository:
                     ),
                     now,
                 ),
+            )
+            AutoPassportCaptureService(self.conn).capture_listing_status_changed(
+                listing_id=listing_id,
+                new_status=payload.status,
+                actor_user_id=user_id,
+                commit=False,
             )
             self.conn.commit()
 
