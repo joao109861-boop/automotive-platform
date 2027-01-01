@@ -93,6 +93,8 @@ export interface MarketplaceListingSummary {
     availabilityStatus: string;
     status: string;
   } | null;
+  reportSponsorshipEnabled?: boolean;
+  reportSponsorshipMaxReports?: number | null;
 }
 
 interface ExtractedIntentInfo {

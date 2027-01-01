@@ -486,6 +486,14 @@ export function ListingDetailView({
                   <div className="flex flex-wrap gap-1.5">
                     <Badge variant="default">Mercado origem: {s.originMarketCode}</Badge>
                     {s.acceptsExchange ? <Badge variant="ok">Aceita permuta</Badge> : null}
+                    {s.reportSponsorshipEnabled ? (
+                      <Badge variant="ok" data-testid="listing-report-sponsored-badge">
+                        <ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />
+                        {locale === "es-PY"
+                          ? "Informe Liberado por el Vendedor"
+                          : "Relatório Liberado pelo Vendedor"}
+                      </Badge>
+                    ) : null}
                   </div>
                   <h1 className="mt-2 text-2xl font-bold text-[#F4F5F7]">{s.title}</h1>
                   <p className="text-sm text-[#969DA6]">{detail.description}</p>

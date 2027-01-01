@@ -106,6 +106,27 @@ export interface AutoStudioCreditAccount {
   }>;
 }
 
+export interface DraftVehicleSummary {
+  id: string;
+  status: string;
+  configurationId: string | null;
+  configurationSummary: string | null;
+  manufactureYear: number;
+  modelYear: number;
+  originMarketCode: string;
+  saleCountryCode: string;
+  steeringPosition: string;
+  steeringConversionStatus: string;
+  exteriorColor: string | null;
+  interiorColor: string | null;
+  currentOdometerKm: number | null;
+  odometerUnit: "km" | "mi";
+  identifierType: string | null;
+  hasIdentifier: boolean;
+  maskedIdentifier: string;
+  maskedPlate: string | null;
+}
+
 export interface AutoStudioDraftSummary {
   id: string;
   vehicleId: string;
@@ -120,6 +141,27 @@ export interface AutoStudioDraftSummary {
   noDamagesDeclared?: boolean;
   frontTiresCondition?: string | null;
   rearTiresCondition?: string | null;
+  wizardStep?: number;
+  revision?: number;
+  wizardPayload?: Record<string, unknown> | null;
+  identityResolutionStatus?: string;
+  identityMismatch?: {
+    mismatchedFields?: string[];
+    draftSummary?: {
+      configurationId?: string | null;
+      configurationSummary?: string | null;
+      manufactureYear?: number;
+      modelYear?: number;
+    };
+    canonicalSummary?: {
+      configurationId?: string | null;
+      configurationSummary?: string | null;
+      manufactureYear?: number;
+      modelYear?: number;
+    };
+  } | null;
+  coverThumbnailUrl?: string | null;
+  vehicleSummary?: DraftVehicleSummary | null;
   autoSavedAt: string;
   createdAt: string;
   updatedAt: string;

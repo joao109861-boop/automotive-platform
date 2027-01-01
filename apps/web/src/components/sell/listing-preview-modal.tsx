@@ -73,6 +73,7 @@ export interface ListingPreviewModalProps {
   approvedMediaVersions: readonly PreviewMediaVersion[];
   expiresAt?: string;
   interiorColor?: string;
+  reportSponsorshipEnabled?: boolean;
   onConfirmPublish?: () => void;
   publishing?: boolean;
   publishDisabled?: boolean;
@@ -107,6 +108,7 @@ export function ListingPreviewModal({
   approvedMediaVersions,
   expiresAt,
   interiorColor,
+  reportSponsorshipEnabled = false,
   onConfirmPublish,
   publishing = false,
   publishDisabled = false
@@ -347,6 +349,14 @@ export function ListingPreviewModal({
                   responsibleSeller={responsibleSeller}
                   compact
                 />
+                {reportSponsorshipEnabled ? (
+                  <Badge variant="ok" data-testid="preview-report-sponsored-badge">
+                    <ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />
+                    {isEs
+                      ? "Informe Liberado por el Vendedor"
+                      : "Relatório Liberado pelo Vendedor"}
+                  </Badge>
+                ) : null}
                 <p className="text-lg font-bold text-[#FF9140] tabular-nums">{formattedPrice}</p>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-[#969DA6] tabular-nums">
                   {vehicle ? (
@@ -396,6 +406,14 @@ export function ListingPreviewModal({
                         <Badge variant="default">
                           Mercado origem: {vehicle?.originMarketCode ?? countryCode}
                         </Badge>
+                        {reportSponsorshipEnabled ? (
+                          <Badge variant="ok" data-testid="preview-report-sponsored-badge">
+                            <ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />
+                            {isEs
+                              ? "Informe Liberado por el Vendedor"
+                              : "Relatório Liberado pelo Vendedor"}
+                          </Badge>
+                        ) : null}
                         {acceptsExchange ? (
                           <Badge variant="ok">
                             <Repeat className="h-3 w-3" aria-hidden="true" />
