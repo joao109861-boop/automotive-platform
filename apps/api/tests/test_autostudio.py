@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
+import sqlite3
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -1479,6 +1481,274 @@ def test_provisional_draft_identity_resolver_d12_hmac_mismatch_and_consent(
             (canonical_id,),
         ).fetchone()[0]
         assert rollback_cnt == 1
+    finally:
+        conn.close()
+
+
+def test_draft_detail_orders_assets_by_capture_step_sort_order(studio_harness) -> None:
+    """Mesmo enviando traseira antes da frontal diagonal esquerda, GET retorna em sort_order."""
+    client, db_path, make_jwt = studio_harness
+    veh_id = _seed_user_and_vehicle(db_path, "order-user", "order-user@example.com")
+    headers = {"Authorization": f"Bearer {make_jwt('order-user')}"}
+
+    draft_id = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers,
+        json={"vehicleId": veh_id, "title": "Teste Ordem Fotos"},
+    ).json()["id"]
+
+    img = Image.new("RGB", (240, 160), color=(220, 226, 232))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    raw_png = buf.getvalue()
+
+    def _upload(step_code: str, filename: str) -> None:
+        sess = client.post(
+            "/api/v1/media/upload-sessions",
+            headers=headers,
+            json={
+                "draftId": draft_id,
+                "captureStepCode": step_code,
+                "originalFilename": filename,
+                "mimeType": "image/png",
+                "expectedByteSize": len(raw_png),
+            },
+        )
+        assert sess.status_code == 201
+        sj = sess.json()
+        up = client.post(
+            sj["uploadUrl"],
+            headers=headers,
+            data={"uploadToken": sj["uploadToken"], "plateDetected": "false"},
+            files={"file": (filename, raw_png, "image/png")},
+        )
+        assert up.status_code == 200
+
+    # Envia fora de ordem: damages (16), rear (6), front_left_34 (1)
+    _upload("damages", "dmg.png")
+    _upload("rear", "rear.png")
+    _upload("front_left_34", "front_left_34.png")
+
+    detail = client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers)
+    assert detail.status_code == 200
+    codes = [a["captureStepCode"] for a in detail.json()["assets"]]
+    assert codes == ["front_left_34", "rear", "damages"]
+
+
+def test_damage_repair_single_vs_before_after_rules(studio_harness) -> None:
+    """Não reparado aceita somente 1 foto ('single'); reparado aceita par antes/depois."""
+    client, db_path, make_jwt = studio_harness
+    veh_id = _seed_user_and_vehicle(db_path, "dmg-repair", "dmg-repair@example.com")
+    headers = {"Authorization": f"Bearer {make_jwt('dmg-repair')}"}
+
+    draft_id = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers,
+        json={"vehicleId": veh_id, "title": "Teste Avaria Reparada"},
+    ).json()["id"]
+
+    img = Image.new("RGB", (240, 160), color=(210, 215, 220))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    raw_png = buf.getvalue()
+
+    def _upload_damage(
+        *,
+        group_id: str,
+        repaired: bool,
+        stage: str | None = None,
+        replace: bool = False,
+    ):
+        body = {
+            "draftId": draft_id,
+            "captureStepCode": "damages",
+            "originalFilename": "dmg.png",
+            "mimeType": "image/png",
+            "expectedByteSize": len(raw_png),
+            "damageType": "scratch",
+            "damageNotes": "Risco no para-lama",
+            "damageRepaired": repaired,
+            "damageGroupId": group_id,
+            "replaceExisting": replace,
+        }
+        if stage is not None:
+            body["damagePhotoStage"] = stage
+        return client.post("/api/v1/media/upload-sessions", headers=headers, json=body)
+
+    # 1. Não reparado com stage='before' deve ser bloqueado (422)
+    bad_stage = _upload_damage(group_id="grp-unrepaired", repaired=False, stage="before")
+    assert bad_stage.status_code == 422
+
+    # 2. Não reparado -> 1 foto única permitida
+    s_unrep = _upload_damage(group_id="grp-unrepaired", repaired=False)
+    assert s_unrep.status_code == 201
+    sj = s_unrep.json()
+    u_unrep = client.post(
+        sj["uploadUrl"],
+        headers=headers,
+        data={"uploadToken": sj["uploadToken"], "plateDetected": "false"},
+        files={"file": ("unrep.png", raw_png, "image/png")},
+    )
+    assert u_unrep.status_code == 200
+    assert u_unrep.json()["damageRepaired"] is False
+    assert u_unrep.json()["damagePhotoStage"] == "single"
+
+    # 3. 2ª foto no mesmo grupo não reparado deve ser bloqueada (422)
+    dup_unrep = _upload_damage(group_id="grp-unrepaired", repaired=False)
+    assert dup_unrep.status_code == 422
+
+    # 4. Reparado -> permite Antes e Depois no mesmo damageGroupId
+    s_before = _upload_damage(group_id="grp-repaired", repaired=True, stage="before")
+    assert s_before.status_code == 201
+    sbj = s_before.json()
+    u_before = client.post(
+        sbj["uploadUrl"],
+        headers=headers,
+        data={"uploadToken": sbj["uploadToken"], "plateDetected": "false"},
+        files={"file": ("before.png", raw_png, "image/png")},
+    )
+    assert u_before.status_code == 200
+    assert u_before.json()["damageRepaired"] is True
+    assert u_before.json()["damagePhotoStage"] == "before"
+
+    s_after = _upload_damage(group_id="grp-repaired", repaired=True, stage="after")
+    assert s_after.status_code == 201
+    saj = s_after.json()
+    u_after = client.post(
+        saj["uploadUrl"],
+        headers=headers,
+        data={"uploadToken": saj["uploadToken"], "plateDetected": "false"},
+        files={"file": ("after.png", raw_png, "image/png")},
+    )
+    assert u_after.status_code == 200
+    assert u_after.json()["damageRepaired"] is True
+    assert u_after.json()["damagePhotoStage"] == "after"
+    assert u_after.json()["damageGroupId"] == "grp-repaired"
+
+
+def test_draft_maintenance_documents_persisted_in_db_and_repointed_on_vin(
+    studio_harness,
+) -> None:
+    """Anexos (PDF/foto) ficam em vehicle_documents + media_blobs e acompanham o VIN."""
+    client, db_path, make_jwt = studio_harness
+    _seed_user_and_vehicle(db_path, "doc-owner", "doc-owner@example.com")
+    headers = {"Authorization": f"Bearer {make_jwt('doc-owner')}"}
+
+    created = client.post(
+        "/api/v1/autostudio/drafts",
+        headers=headers,
+        json={"title": "Rascunho Com Comprovantes", "manufactureYear": 2023, "modelYear": 2023},
+    )
+    assert created.status_code == 201
+    draft_id = created.json()["id"]
+    prov_vehicle_id = created.json()["vehicleId"]
+
+    pdf_bytes = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+    img = Image.new("RGB", (240, 160), color=(215, 220, 225))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    png_bytes = buf.getvalue()
+
+    # 1. Rejeita arquivo inválido (.exe)
+    bad = client.post(
+        f"/api/v1/autostudio/drafts/{draft_id}/documents",
+        headers=headers,
+        data={"documentCategory": "maintenance_receipt"},
+        files={"file": ("virus.exe", b"MZ\x90\x00invalid", "application/octet-stream")},
+    )
+    assert bad.status_code == 422
+
+    # 2. Envia PDF válido e foto PNG válida
+    up_pdf = client.post(
+        f"/api/v1/autostudio/drafts/{draft_id}/documents",
+        headers=headers,
+        data={"documentCategory": "owner_manual", "notes": "Manual completo"},
+        files={"file": ("manual-2023.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert up_pdf.status_code == 201, up_pdf.text
+    pdf_doc = up_pdf.json()
+    assert pdf_doc["storageBackend"] == "turso_media_blobs"
+    assert pdf_doc["mimeType"] == "application/pdf"
+    assert pdf_doc["documentCategory"] == "owner_manual"
+
+    up_png = client.post(
+        f"/api/v1/autostudio/drafts/{draft_id}/documents",
+        headers=headers,
+        data={"documentCategory": "maintenance_receipt"},
+        files={"file": ("revisao-40k.png", png_bytes, "image/png")},
+    )
+    assert up_png.status_code == 201, up_png.text
+    png_doc = up_png.json()
+
+    # 3. Confirma gravação nas duas tabelas do banco (vehicle_documents + media_blobs)
+    conn = sqlite3.connect(db_path)
+    try:
+        doc_rows = conn.execute(
+            "SELECT storage_key, vehicle_id FROM vehicle_documents WHERE draft_id = ?",
+            (draft_id,),
+        ).fetchall()
+        assert len(doc_rows) == 2
+        for key, vid in doc_rows:
+            assert vid == prov_vehicle_id
+            blob = conn.execute(
+                "SELECT byte_size FROM media_blobs WHERE storage_key = ?", (key,)
+            ).fetchone()
+            assert blob is not None and blob[0] > 0
+    finally:
+        conn.close()
+
+    # 4. Download com headers seguros
+    dl = client.get(pdf_doc["contentUrl"], headers=headers)
+    assert dl.status_code == 200
+    assert dl.content == pdf_bytes
+    assert dl.headers.get("x-content-type-options") == "nosniff"
+
+    # 5. Exclui o PNG e confirma remoção em vehicle_documents + media_blobs
+    del_res = client.delete(f"/api/v1/autostudio/documents/{png_doc['id']}", headers=headers)
+    assert del_res.status_code == 200
+
+    detail = client.get(f"/api/v1/autostudio/drafts/{draft_id}", headers=headers)
+    assert detail.status_code == 200
+    assert len(detail.json()["documents"]) == 1
+    assert detail.json()["documents"][0]["id"] == pdf_doc["id"]
+
+    # 6. Resolve VIN vinculando a outro veículo existente -> reaponta vehicle_documents
+    canon_id = _seed_user_and_vehicle(db_path, "doc-canon", "doc-canon@example.com")
+    conn = sqlite3.connect(db_path)
+    try:
+        vin = "9BRBLWHE0N0999111"
+        norm_hash = hashlib.sha256(vin.encode("utf-8")).hexdigest()
+        conn.execute(
+            """
+            INSERT INTO vehicle_identifiers (
+                id, vehicle_id, identifier_type, normalized_hash, masked_value,
+                is_iso_standard, validation_status, market_code, created_at
+            ) VALUES ('id-doc-canon', ?, 'vin_iso17', ?, '9BRBLW******9111',
+                      1, 'valid', 'BR', '2026-01-01T00:00:00Z')
+            """,
+            (canon_id, norm_hash),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    res_id = client.post(
+        f"/api/v1/autostudio/drafts/{draft_id}/resolve-identity",
+        headers=headers,
+        json={
+            "identifierType": "vin_iso17",
+            "identifierValue": "9BRBLWHE0N0999111",
+            "confirmMismatch": True,
+        },
+    )
+    assert res_id.status_code == 200, res_id.text
+
+    conn = sqlite3.connect(db_path)
+    try:
+        new_vid = conn.execute(
+            "SELECT vehicle_id FROM vehicle_documents WHERE id = ?", (pdf_doc["id"],)
+        ).fetchone()[0]
+        assert new_vid == canon_id
     finally:
         conn.close()
 
