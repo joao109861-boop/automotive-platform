@@ -67,6 +67,16 @@ class Settings(BaseSettings):
     payments_test_mode: bool = Field(default=True, alias="PAYMENTS_TEST_MODE")
     geoapify_api_key: str = Field(default="", alias="GEOAPIFY_API_KEY")
 
+    # Identidade veicular protegida (HMAC-SHA-256 versionado) e flags AutoReport/AutoTrade
+    vin_hmac_secret: str = Field(default="", alias="VIN_HMAC_SECRET")
+    vin_hmac_key_version: int = Field(default=1, alias="VIN_HMAC_KEY_VERSION", ge=1)
+    autoreport_paywall_enabled: bool = Field(default=False, alias="AUTOREPORT_PAYWALL_ENABLED")
+    autotrade_paywall_enabled: bool = Field(default=False, alias="AUTOTRADE_PAYWALL_ENABLED")
+    autoreport_ai_vision_enabled: bool = Field(default=False, alias="AUTOREPORT_AI_VISION_ENABLED")
+    autoreport_max_vehicle_age_years: int = Field(
+        default=10, alias="AUTOREPORT_MAX_VEHICLE_AGE_YEARS", ge=1, le=50
+    )
+
     @model_validator(mode="after")
     def _harden_vercel_runtime(self) -> "Settings":
         """Na Vercel, ignora loopback/`development` herdados de `.env.example`."""
