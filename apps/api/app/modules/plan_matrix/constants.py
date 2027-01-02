@@ -301,6 +301,34 @@ FEATURE_CATALOG: tuple[dict[str, object], ...] = (
         "requiresVerification": False,
         "isPremiumFlag": True,
     },
+    {
+        "key": "autotrade_intelligence",
+        "category": "busca_ia",
+        "namePt": "AutoTrade Intelligence (avaliação de aquisição e margem)",
+        "nameEs": "AutoTrade Intelligence (evaluación de adquisición y margen)",
+        "descriptionPt": (
+            "Análise de margem bruta/líquida, demanda 15d e comparáveis de loja "
+            "integrada ao AutoPassport."
+        ),
+        "descriptionEs": (
+            "Análisis de margen bruto/neto, demanda 15d y comparables de tienda "
+            "integrada a AutoPassport."
+        ),
+        "valueType": "boolean",
+        "requiresVerification": False,
+        "isPremiumFlag": True,
+    },
+    {
+        "key": "autoreport_monthly_quota",
+        "category": "busca_ia",
+        "namePt": "Cota mensal de relatórios AutoReport",
+        "nameEs": "Cupo mensual de reportes AutoReport",
+        "descriptionPt": "Quantidade mensal de emissões/consultas completas do AutoReport.",
+        "descriptionEs": "Cantidad mensual de emisiones/consultas completas de AutoReport.",
+        "valueType": "quota",
+        "requiresVerification": False,
+        "isPremiumFlag": True,
+    },
 )
 
 DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
@@ -320,6 +348,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("excluded", None),
         "b2b_market": ("excluded", None),
         "api_integrations": ("excluded", None),
+        "autotrade_intelligence": ("excluded", None),
+        "autoreport_monthly_quota": ("addon", None),
     },
     "individual_premium": {
         "free_individual_listing": ("quota", 5),
@@ -337,6 +367,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("excluded", None),
         "b2b_market": ("excluded", None),
         "api_integrations": ("excluded", None),
+        "autotrade_intelligence": ("excluded", None),
+        "autoreport_monthly_quota": ("quota", 3),
     },
     "prof_basic": {
         "free_individual_listing": ("quota", 15),
@@ -354,6 +386,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("included", None),
         "b2b_market": ("excluded", None),
         "api_integrations": ("excluded", None),
+        "autotrade_intelligence": ("addon", None),
+        "autoreport_monthly_quota": ("quota", 5),
     },
     "prof_plus": {
         "free_individual_listing": ("unlimited", None),
@@ -371,6 +405,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("included", None),
         "b2b_market": ("verification_required", None),
         "api_integrations": ("excluded", None),
+        "autotrade_intelligence": ("included", None),
+        "autoreport_monthly_quota": ("quota", 20),
     },
     "prof_full_premium": {
         "free_individual_listing": ("unlimited", None),
@@ -388,6 +424,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("included", None),
         "b2b_market": ("verification_required", None),
         "api_integrations": ("addon", None),
+        "autotrade_intelligence": ("included", None),
+        "autoreport_monthly_quota": ("quota", 50),
     },
     "enterprise": {
         "free_individual_listing": ("unlimited", None),
@@ -405,6 +443,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("included", None),
         "b2b_market": ("included", None),
         "api_integrations": ("custom", None),
+        "autotrade_intelligence": ("included", None),
+        "autoreport_monthly_quota": ("unlimited", None),
     },
     "pro_10": {
         "free_individual_listing": ("quota", 10),
@@ -422,6 +462,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("excluded", None),
         "b2b_market": ("excluded", None),
         "api_integrations": ("excluded", None),
+        "autotrade_intelligence": ("addon", None),
+        "autoreport_monthly_quota": ("quota", 3),
     },
     "pro_25": {
         "free_individual_listing": ("quota", 25),
@@ -439,6 +481,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("included", None),
         "b2b_market": ("excluded", None),
         "api_integrations": ("excluded", None),
+        "autotrade_intelligence": ("included", None),
+        "autoreport_monthly_quota": ("quota", 10),
     },
     "dealer_start_50": {
         "free_individual_listing": ("quota", 50),
@@ -456,6 +500,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("included", None),
         "b2b_market": ("addon", None),
         "api_integrations": ("excluded", None),
+        "autotrade_intelligence": ("included", None),
+        "autoreport_monthly_quota": ("quota", 15),
     },
     "dealer_pro_100": {
         "free_individual_listing": ("quota", 100),
@@ -473,6 +519,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("included", None),
         "b2b_market": ("addon", None),
         "api_integrations": ("excluded", None),
+        "autotrade_intelligence": ("included", None),
+        "autoreport_monthly_quota": ("quota", 30),
     },
     "dealer_scale_200": {
         "free_individual_listing": ("quota", 200),
@@ -490,6 +538,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("included", None),
         "b2b_market": ("included", None),
         "api_integrations": ("addon", None),
+        "autotrade_intelligence": ("included", None),
+        "autoreport_monthly_quota": ("quota", 60),
     },
     "dealer_unlimited": {
         "free_individual_listing": ("unlimited", None),
@@ -507,6 +557,8 @@ DEFAULT_MATRIX_CELLS: dict[str, dict[str, tuple[str, int | None]]] = {
         "crm_full": ("included", None),
         "b2b_market": ("included", None),
         "api_integrations": ("custom", None),
+        "autotrade_intelligence": ("included", None),
+        "autoreport_monthly_quota": ("unlimited", None),
     },
 }
 
