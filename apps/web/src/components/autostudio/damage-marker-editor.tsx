@@ -246,13 +246,13 @@ export function DamageMarkerEditor({
       </div>
 
       <Select
-        label="Tipo de avaria / detalhe"
+        label={isEs ? "Tipo de daño / detalle" : "Tipo de avaria / detalhe"}
         value={damageType}
         onChange={(e) =>
           onChange({
             damageType: e.target.value as DamageTypeCode,
             damageNotes,
-            markers: [...markers]
+            markers: markers as DamageMarkerPoint[]
           })
         }
         data-testid="damage-editor-type-select"
@@ -265,7 +265,9 @@ export function DamageMarkerEditor({
       <div className="space-y-1">
         <div className="flex items-center justify-between text-xs">
           <label htmlFor="damage-editor-notes" className="font-medium text-[#F4F5F7]">
-            Nota explicativa (única para esta foto)
+            {isEs
+              ? "Nota explicativa (única para esta foto)"
+              : "Nota explicativa (única para esta foto)"}
           </label>
           <span className="text-[11px] text-[#969DA6] tabular-nums">
             {damageNotes.length}/{MAX_DAMAGE_NOTES_LEN}
@@ -280,10 +282,14 @@ export function DamageMarkerEditor({
             onChange({
               damageType,
               damageNotes: e.target.value.slice(0, MAX_DAMAGE_NOTES_LEN),
-              markers: [...markers]
+              markers: markers as DamageMarkerPoint[]
             })
           }
-          placeholder="Ex.: Para-choque com pintura feita, não houve choque e somente ralado."
+          placeholder={
+            isEs
+              ? "Ej.: Paragolpes repintado, sin choque, solo roce."
+              : "Ex.: Para-choque com pintura feita, não houve choque e somente ralado."
+          }
           data-testid="damage-editor-notes-input"
           className="w-full rounded-lg border border-[#363B42] bg-[#1C1F23] px-3 py-2 text-xs text-[#F4F5F7] placeholder:text-[#6B7280] focus:border-[#FF6B00] focus:outline-none focus:ring-1 focus:ring-[#FF6B00]"
         />

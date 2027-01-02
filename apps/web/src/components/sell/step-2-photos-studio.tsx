@@ -137,6 +137,124 @@ function buildUploadStepQueue(
   return queue;
 }
 
+interface DamageEditSavePayload {
+  damageType: DamageTypeCode;
+  damageNotes: string;
+  damageMarkers: DamageMarkerPoint[];
+  damageRepaired: boolean;
+  damagePhotoStage: DamagePhotoStage;
+}
+
+function DamageEditModalBody({
+  asset,
+  isEs,
+  saving,
+  onCancel,
+  onSave
+}: {
+  asset: AutoStudioMediaAsset;
+  isEs: boolean;
+  saving: boolean;
+  onCancel: () => void;
+  onSave: (payload: DamageEditSavePayload) => void;
+}) {
+  const initialRepaired = Boolean(asset.damageRepaired);
+  const [damageType, setDamageType] = useState<DamageTypeCode>(
+    (asset.damageType as DamageTypeCode) ?? "scratch"
+  );
+  const [damageNotes, setDamageNotes] = useState<string>(asset.damageNotes ?? "");
+  const [damageMarkers, setDamageMarkers] = useState<DamageMarkerPoint[]>(
+    asset.damageMarkers ?? []
+  );
+  const [damageRepaired, setDamageRepaired] = useState<boolean>(initialRepaired);
+  const [damageStage, setDamageStage] = useState<DamagePhotoStage>(
+    initialRepaired ? (asset.damagePhotoStage === "after" ? "after" : "before") : "single"
+  );
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#363B42] bg-[#141619] p-2.5">
+        <span className="text-xs font-semibold text-[#F3F4F6]">
+          {isEs ? "¿Reparado?" : "Reparado?"}
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setDamageRepaired(false);
+              setDamageStage("single");
+            }}
+            className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+              !damageRepaired ? "bg-amber-500 text-[#141619]" : "bg-[#25292F] text-[#A7ADB7]"
+            }`}
+          >
+            {isEs ? "No" : "Não"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDamageRepaired(true);
+              setDamageStage((prev) => (prev === "after" ? "after" : "before"));
+            }}
+            className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+              damageRepaired ? "bg-emerald-500 text-[#141619]" : "bg-[#25292F] text-[#A7ADB7]"
+            }`}
+          >
+            {isEs ? "Sí" : "Sim"}
+          </button>
+          {damageRepaired ? (
+            <select
+              aria-label={isEs ? "Etapa del reparo" : "Etapa do reparo"}
+              value={damageStage === "after" ? "after" : "before"}
+              onChange={(e) => setDamageStage(e.target.value === "after" ? "after" : "before")}
+              className="rounded-md border border-[#363B42] bg-[#25292F] px-2 py-1 text-xs text-[#F3F4F6]"
+            >
+              <option value="before">{isEs ? "Antes" : "Antes"}</option>
+              <option value="after">{isEs ? "Después" : "Depois"}</option>
+            </select>
+          ) : null}
+        </div>
+      </div>
+      <DamageMarkerEditor
+        imageUrl={`/api/autostudio/media/${encodeURIComponent(asset.versions[0]?.id ?? "")}`}
+        damageType={damageType}
+        damageNotes={damageNotes}
+        markers={damageMarkers}
+        isEs={isEs}
+        onChange={(next) => {
+          setDamageType(next.damageType);
+          setDamageNotes(next.damageNotes);
+          setDamageMarkers(next.markers);
+        }}
+      />
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button
+          variant="primary"
+          loading={saving}
+          onClick={() =>
+            onSave({
+              damageType,
+              damageNotes,
+              damageMarkers,
+              damageRepaired,
+              damagePhotoStage: damageRepaired
+                ? damageStage === "after"
+                  ? "after"
+                  : "before"
+                : "single"
+            })
+          }
+        >
+          Salvar
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function Step2PhotosStudio({
   locale,
   draftDetail,
@@ -187,11 +305,6 @@ export function Step2PhotosStudio({
       : `dmg-${Date.now()}`
   );
   const [editingDamageAsset, setEditingDamageAsset] = useState<AutoStudioMediaAsset | null>(null);
-  const [editDamageType, setEditDamageType] = useState<DamageTypeCode>("scratch");
-  const [editDamageNotes, setEditDamageNotes] = useState("");
-  const [editDamageMarkers, setEditDamageMarkers] = useState<DamageMarkerPoint[]>([]);
-  const [editDamageRepaired, setEditDamageRepaired] = useState<boolean>(false);
-  const [editDamageStage, setEditDamageStage] = useState<DamagePhotoStage>("single");
 
   function generateDamageGroupId(): string {
     return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -516,29 +629,21 @@ export function Step2PhotosStudio({
     }
   }
 
-  async function handleSaveDamageDetails() {
-    if (!editingDamageAsset) return;
-    setBusyAssetId(editingDamageAsset.id);
+  async function handleSaveDamageDetails(assetId: string, payload: DamageEditSavePayload) {
+    setBusyAssetId(assetId);
     setErrorMsg(null);
     try {
-      const res = await fetch(
-        `/api/autostudio/assets/${encodeURIComponent(editingDamageAsset.id)}/damage`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            damageType: editDamageType,
-            damageNotes: editDamageNotes.trim() || null,
-            damageMarkers: editDamageMarkers,
-            damageRepaired: editDamageRepaired,
-            damagePhotoStage: editDamageRepaired
-              ? editDamageStage === "after"
-                ? "after"
-                : "before"
-              : "single"
-          })
-        }
-      );
+      const res = await fetch(`/api/autostudio/assets/${encodeURIComponent(assetId)}/damage`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          damageType: payload.damageType,
+          damageNotes: payload.damageNotes.trim() || null,
+          damageMarkers: payload.damageMarkers,
+          damageRepaired: payload.damageRepaired,
+          damagePhotoStage: payload.damagePhotoStage
+        })
+      });
       if (!res.ok) {
         setErrorMsg("Falha ao salvar detalhes da avaria.");
         return;
@@ -1190,21 +1295,7 @@ export function Step2PhotosStudio({
                           size="sm"
                           variant="outline"
                           disabled={isBusy}
-                          onClick={() => {
-                            setEditingDamageAsset(asset);
-                            setEditDamageType((asset.damageType as DamageTypeCode) ?? "scratch");
-                            setEditDamageNotes(asset.damageNotes ?? "");
-                            setEditDamageMarkers(asset.damageMarkers ?? []);
-                            const repaired = Boolean(asset.damageRepaired);
-                            setEditDamageRepaired(repaired);
-                            setEditDamageStage(
-                              repaired
-                                ? asset.damagePhotoStage === "after"
-                                  ? "after"
-                                  : "before"
-                                : "single"
-                            );
-                          }}
+                          onClick={() => setEditingDamageAsset(asset)}
                         >
                           <Pencil className="h-3 w-3" aria-hidden="true" />
                           Avaria
@@ -1287,97 +1378,14 @@ export function Step2PhotosStudio({
         title={isEs ? "Marcar daño" : "Marcar avaria"}
       >
         {editingDamageAsset ? (
-          <div className="space-y-3">
-            <Select
-              label={isEs ? "Tipo de daño" : "Tipo de avaria"}
-              value={editDamageType}
-              onChange={(e) => setEditDamageType(e.target.value as DamageTypeCode)}
-              options={DAMAGE_TYPE_OPTIONS.map((o) => ({
-                value: o.value,
-                label: isEs ? o.labelEs : o.labelPt
-              }))}
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#363B42] bg-[#141619] p-2.5">
-              <span className="text-xs font-semibold text-[#F3F4F6]">
-                {isEs ? "¿Reparado?" : "Reparado?"}
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditDamageRepaired(false);
-                    setEditDamageStage("single");
-                  }}
-                  className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
-                    !editDamageRepaired
-                      ? "bg-amber-500 text-[#141619]"
-                      : "bg-[#25292F] text-[#A7ADB7]"
-                  }`}
-                >
-                  {isEs ? "No" : "Não"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditDamageRepaired(true);
-                    setEditDamageStage((prev) => (prev === "after" ? "after" : "before"));
-                  }}
-                  className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
-                    editDamageRepaired
-                      ? "bg-emerald-500 text-[#141619]"
-                      : "bg-[#25292F] text-[#A7ADB7]"
-                  }`}
-                >
-                  {isEs ? "Sí" : "Sim"}
-                </button>
-                {editDamageRepaired ? (
-                  <select
-                    aria-label={isEs ? "Etapa del reparo" : "Etapa do reparo"}
-                    value={editDamageStage === "after" ? "after" : "before"}
-                    onChange={(e) =>
-                      setEditDamageStage(e.target.value === "after" ? "after" : "before")
-                    }
-                    className="rounded-md border border-[#363B42] bg-[#25292F] px-2 py-1 text-xs text-[#F3F4F6]"
-                  >
-                    <option value="before">{isEs ? "Antes" : "Antes"}</option>
-                    <option value="after">{isEs ? "Después" : "Depois"}</option>
-                  </select>
-                ) : null}
-              </div>
-            </div>
-            <Input
-              label={isEs ? "Nota" : "Nota"}
-              maxLength={MAX_DAMAGE_NOTES_LEN}
-              value={editDamageNotes}
-              onChange={(e) => setEditDamageNotes(e.target.value)}
-            />
-            <DamageMarkerEditor
-              imageUrl={`/api/autostudio/media/${encodeURIComponent(
-                editingDamageAsset.versions[0]?.id ?? ""
-              )}`}
-              damageType={editDamageType}
-              damageNotes={editDamageNotes}
-              markers={editDamageMarkers}
-              isEs={isEs}
-              onChange={(next) => {
-                setEditDamageType(next.damageType);
-                setEditDamageNotes(next.damageNotes);
-                setEditDamageMarkers(next.markers);
-              }}
-            />
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setEditingDamageAsset(null)}>
-                Cancelar
-              </Button>
-              <Button
-                variant="primary"
-                loading={busyAssetId === editingDamageAsset.id}
-                onClick={() => void handleSaveDamageDetails()}
-              >
-                Salvar
-              </Button>
-            </div>
-          </div>
+          <DamageEditModalBody
+            key={editingDamageAsset.id}
+            asset={editingDamageAsset}
+            isEs={isEs}
+            saving={busyAssetId === editingDamageAsset.id}
+            onCancel={() => setEditingDamageAsset(null)}
+            onSave={(payload) => void handleSaveDamageDetails(editingDamageAsset.id, payload)}
+          />
         ) : null}
       </Dialog>
 
