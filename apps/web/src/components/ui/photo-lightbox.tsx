@@ -33,8 +33,18 @@ export function PhotoLightbox({
   const [internalIndex, setInternalIndex] = useState<number>(activeIndex ?? 0);
   const [zoomed, setZoomed] = useState<boolean>(false);
   const [showMarkers, setShowMarkers] = useState<boolean>(true);
+  const [prevActiveIndex, setPrevActiveIndex] = useState<number | null>(activeIndex);
   const touchStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const lastTapRef = useRef<{ x: number; y: number; t: number } | null>(null);
+
+  if (activeIndex !== prevActiveIndex) {
+    setPrevActiveIndex(activeIndex);
+    setZoomed(false);
+    setShowMarkers(true);
+    if (activeIndex !== null) {
+      setInternalIndex(Math.max(0, Math.min(Math.max(0, items.length - 1), activeIndex)));
+    }
+  }
 
   const isOpen = activeIndex !== null && items.length > 0;
   const currentIndex =
@@ -43,24 +53,11 @@ export function PhotoLightbox({
       : 0;
   const currentItem = isOpen ? items[currentIndex] : null;
 
-  useEffect(() => {
-    if (activeIndex !== null) {
-      setInternalIndex(Math.max(0, Math.min(Math.max(0, items.length - 1), activeIndex)));
-      setZoomed(false);
-    } else {
-      setZoomed(false);
-    }
-  }, [activeIndex, items.length]);
-
-  useEffect(() => {
-    setZoomed(false);
-    setShowMarkers(true);
-  }, [currentIndex]);
-
   function goToIndex(next: number) {
     if (items.length <= 1) return;
     const wrapped = (next + items.length) % items.length;
     setZoomed(false);
+    setShowMarkers(true);
     if (onIndexChange) {
       onIndexChange(wrapped);
     } else {
