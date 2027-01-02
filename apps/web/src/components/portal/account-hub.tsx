@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Building2, Check, CheckCircle2, Pencil, ShieldAlert, ShieldCheck, Trash2, UserCheck, X } from "lucide-react";
+import { Building2, Check, CheckCircle2, Pencil, ShieldCheck, UserCheck, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { CurrencyCode, OrganizationType, ProfileType, SupportedLocale } from "@automotive-platform/types";
 import { PROFILE_TO_AREA_SLUG } from "@/lib/areas";
 import { REGIONS_BY_COUNTRY } from "@/lib/regions";
-import { formatMinorCurrency,  } from "@/lib/format";
 import { PasskeyManagerCard } from "@/components/portal/passkey-manager-card";
 import { VirtualStoreEditor } from "@/components/portal/virtual-store-editor";
 import { Badge } from "@/components/ui/badge";
@@ -560,6 +559,13 @@ export function AccountHub({
               className="rounded-lg border border-[#363B42] bg-[#282C31] px-3.5 py-2 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
             >
               Minha Garagem (Etapa 08)
+            </Link>
+            <Link
+              href="/app/reports"
+              data-testid="hub-reports-link"
+              className="rounded-lg border border-[#363B42] bg-[#282C31] px-3.5 py-2 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              Meus Relatórios AutoReport
             </Link>
             <Link
               href="/app/workshops"

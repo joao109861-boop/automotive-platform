@@ -40,6 +40,7 @@ export function SiteHeader({ initialUser }: { initialUser: HeaderUserSummary | n
   const primaryNavItems = [
     { href: "/", label: tNav("home") },
     { href: "/marketplace", label: tNav("marketplace") },
+    { href: "/historico-veicular", label: tNav("vehicleHistory") },
     { href: "/compare", label: tNav("compare") },
     { href: "/catalog", label: tNav("catalog") },
     { href: "/plans", label: tNav("plans") }
