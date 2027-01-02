@@ -132,6 +132,12 @@ export default async function PermanentPublicListingPage({
             >
               Explorar veículos disponíveis
             </Link>
+            <Link
+              href="/historico-veicular"
+              className="inline-flex h-9 items-center rounded-lg border border-[#363B42] bg-[#282C31] px-4 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              Consultar histórico veicular
+            </Link>
           </div>
         </CardContent>
       </Card>
