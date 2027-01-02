@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { type AutoTradeEvaluationPayload } from "@/components/intelligence/autotrade-panel";
 import {
   IntelligenceConsole,
   type AiAgentsCatalogPayload,
@@ -14,12 +15,16 @@ export default async function IntelligencePage() {
     redirect("/auth/login?next=/app/intelligence");
   }
 
-  const [marketRes, catalogRes] = await Promise.all([
+  const [marketRes, catalogRes, evaluationsRes] = await Promise.all([
     callFastApiAuthenticated<MarketIntelligencePayload>("/api/v1/intelligence/market", {
       method: "GET",
       token: session.token
     }),
     callFastApiAuthenticated<AiAgentsCatalogPayload>("/api/v1/ai-agents/catalog", {
+      method: "GET",
+      token: session.token
+    }),
+    callFastApiAuthenticated<AutoTradeEvaluationPayload[]>("/api/v1/autotrade/evaluations", {
       method: "GET",
       token: session.token
     })
@@ -60,6 +65,7 @@ export default async function IntelligencePage() {
     <IntelligenceConsole
       initialMarket={fallbackMarket}
       initialCatalog={fallbackCatalog}
+      initialEvaluations={Array.isArray(evaluationsRes.data) ? evaluationsRes.data : []}
       currentUserId={session.user.id}
     />
   );
