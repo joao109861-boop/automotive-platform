@@ -6,6 +6,10 @@ import { type FormEvent, useState } from "react";
 import { Bot, Calculator, Gauge, Search, ShieldCheck, Star } from "lucide-react";
 import type { CurrencyCode, SupportedLocale } from "@automotive-platform/types";
 import { formatMinorCurrency, parseMajorToMinorCurrency } from "@/lib/format";
+import {
+  AutoTradePanel,
+  type AutoTradeEvaluationPayload
+} from "@/components/intelligence/autotrade-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -114,6 +118,7 @@ interface ReputationPayload {
 interface Props {
   initialMarket: MarketIntelligencePayload;
   initialCatalog: AiAgentsCatalogPayload;
+  initialEvaluations?: AutoTradeEvaluationPayload[];
   currentUserId: string;
 }
 
@@ -124,6 +129,7 @@ function resolveLocaleTag(locale: string): SupportedLocale {
 export function IntelligenceConsole({
   initialMarket,
   initialCatalog,
+  initialEvaluations = [],
   currentUserId
 }: Props) {
   const locale = resolveLocaleTag(useLocale());
@@ -285,6 +291,8 @@ export function IntelligenceConsole({
           </Link>
         </div>
       </div>
+
+      <AutoTradePanel initialEvaluations={initialEvaluations} />
 
       <Card className="border-[#363B42] bg-[#1C1F23]" data-testid="intel-ipd-section">
         <CardHeader>
