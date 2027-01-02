@@ -217,6 +217,12 @@ export function WorkshopsWorkspace({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link
+              href="/historico-veicular"
+              className="rounded-lg border border-[#363B42] bg-[#282C31] px-3.5 py-2 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              Histórico Veicular
+            </Link>
+            <Link
               href="/app/garage"
               className="rounded-lg border border-[#363B42] bg-[#282C31] px-3.5 py-2 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
             >
