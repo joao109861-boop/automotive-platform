@@ -220,6 +220,12 @@ export function PartsBuyerWorkspace({
               Portal do Fornecedor
             </Link>
             <Link
+              href="/app/intelligence"
+              className="rounded-lg border border-[#363B42] bg-[#282C31] px-4 py-2 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
+            >
+              AutoTrade Intelligence
+            </Link>
+            <Link
               href="/app/garage"
               className="rounded-lg border border-[#363B42] bg-[#282C31] px-4 py-2 text-xs font-semibold text-[#F4F5F7] hover:border-[#FF9140]"
             >
